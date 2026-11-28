@@ -1,0 +1,14 @@
+#edition-search { margin-top: 2.5rem; }
+#edition-search label { display: block; font-size: 1.125rem; font-weight: 600; margin-bottom: .65rem; }
+#edition-search form > div { display: flex; gap: .5rem; }
+#edition-phrase { min-width: 0; flex: 1; border-radius: .5rem; padding: .5rem .75rem; border: 1px solid #94a3b8; background: transparent; }
+#edition-search button[type=submit] { padding: .5rem 1rem; border-radius: .5rem; background: #2563eb; color: white; }
+#edition-search [role=status] { margin-top: .5rem; font-size: .875rem; }
+.edition-results section { margin-top: 1.25rem; }
+.edition-results h3 { font-weight: 650; }
+.edition-results li { border-bottom: 1px solid #94a3b855; }
+.edition-results a { display: block; padding: .65rem 0; line-height: 1.55; }
+.edition-results a:hover { text-decoration: underline; }
+.edition-results a span { display: block; font-size: .8rem; font-weight: 650; }
+.edition-results mark { background: #fef08a; color: #292524; }
+.edition-results button { padding: .6rem 0; text-decoration: underline; }

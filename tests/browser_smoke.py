@@ -294,6 +294,31 @@ class BrowserRegressionTests(unittest.TestCase):
             page.reload(wait_until="networkidle")
             self.assertTrue(page.evaluate("document.documentElement.classList.contains('light')"))
 
+    def test_edition_search_groups_results_and_links_to_static_passages(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                page.goto(self.urls[mode])
+                phrase = page.locator("#edition-phrase")
+                phrase.fill("Spengler")
+                phrase.press("Enter")
+                groups = page.locator(".edition-results section")
+                expect(groups).to_have_count(3)
+                thesis = groups.first
+                expect(thesis.get_by_role("heading")).to_contain_text("Thesis")
+                expect(thesis.get_by_role("link")).to_have_count(8)
+                thesis.get_by_role("button").click()
+                expect(thesis.get_by_role("link")).to_have_count(16)
+                phrase.fill("[]*")
+                phrase.press("Enter")
+                expect(page.locator("#edition-search [role=status]")).to_contain_text("0 matching passages")
+                phrase.fill("in the life of every person")
+                phrase.press("Enter")
+                result = groups.first.get_by_role("link").first
+                expect(result.locator("mark")).to_have_text("In the life of every person")
+                result.click()
+                expect(page.locator(":target")).to_contain_text("In the life of every person")
+                self.assertIn("kissinger_thesis.html#", page.url)
+
     def test_landing_remains_usable_without_scripts_or_external_services(self):
         for mode in self.urls:
             for mobile in [False, True]:

@@ -273,7 +273,7 @@
     let textNode;
     while ((textNode = walker.nextNode())) {
       const parent = textNode.parentElement;
-      if (!parent || parent.closest('script,style,.footnote-ref,.footnote-backref,.heading-permalink,[data-reader-exclude]')) continue;
+      if (!parent || parent.closest('script,style,.footnote-ref,.footnote-backref,.heading-permalink,.related-reading,.outline-map-link,[data-reader-exclude]')) continue;
       const block = parent.closest(blockSelector);
       if (!block || !reader.contains(block)) continue;
       if (!textByBlock.has(block)) textByBlock.set(block, []);
