@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import footnote from 'markdown-it-footnote';
+import { connectOutlineTokens, parseMindmap } from './outline-map.mjs';
 import { addRelatedReading } from './related-reading.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -197,8 +198,8 @@ function renderToc(headings, documentId) {
   return html;
 }
 
-export function renderMarkdown(source, { documentId = 'thesis' } = {}) {
-  const md = new MarkdownIt({ html: false, linkify: true, typographer: true, breaks: false }).use(footnote);
+export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOut = false } = {}) {
+  const md = new MarkdownIt({ html: false, linkify: true, typographer: true, breaks: false, xhtmlOut }).use(footnote);
   preserveUnlinkedNotes(md);
   assignAnchors(md);
   const env = {};
@@ -207,9 +208,11 @@ export function renderMarkdown(source, { documentId = 'thesis' } = {}) {
   const readingTokens = ['outline', 'summary'].includes(documentId)
     ? addRelatedReading(tokens, env.headings, DOCUMENTS[0].output)
     : tokens;
-  const html = md.renderer.render(readingTokens, md.options, env);
+  const outline = documentId === 'outline' && mapTree ? connectOutlineTokens(readingTokens, mapTree) : null;
+  const html = md.renderer.render(outline?.tokens || readingTokens, md.options, env);
   return {
     html,
+    outlineTargets: outline?.targets,
     toc: renderToc(env.headings, documentId),
     headings: env.headings,
     unlinkedNotes: (env.unlinkedNotes || []).map(({ label }) => label),
@@ -224,7 +227,10 @@ export async function buildReaders({ root = ROOT, check = false } = {}) {
   const stats = [];
   for (const doc of DOCUMENTS) {
     const source = await readFile(path.join(root, doc.source), 'utf8');
-    const rendered = renderMarkdown(source, { documentId: doc.id });
+    const mapTree = doc.id === 'outline'
+      ? parseMindmap(await readFile(path.join(root, 'content/mindmap.mmd'), 'utf8')).root
+      : undefined;
+    const rendered = renderMarkdown(source, { documentId: doc.id, mapTree });
     for (const directory of ['', 'docs/']) {
       const values = {
         id: doc.id,
@@ -273,6 +279,11 @@ export async function buildReaders({ root = ROOT, check = false } = {}) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { stats } = await buildReaders({ check: process.argv.includes('--check') });
-  for (const row of stats) console.log(`${row.document}: ${row.headings} headings; ${row.referencedNotes} referenced notes; ${row.unlinkedNotes} unlinked source notes preserved`);
+  if (process.argv.includes('--epub-body')) {
+    const source = await readFile(path.join(ROOT, DOCUMENTS[0].source), 'utf8');
+    process.stdout.write(renderMarkdown(source, { xhtmlOut: true }).html);
+  } else {
+    const { stats } = await buildReaders({ check: process.argv.includes('--check') });
+    for (const row of stats) console.log(`${row.document}: ${row.headings} headings; ${row.referencedNotes} referenced notes; ${row.unlinkedNotes} unlinked source notes preserved`);
+  }
 }

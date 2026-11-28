@@ -49,10 +49,11 @@ button:disabled { opacity: .45; cursor: default; }
 .map-node[data-depth="2"] > .node-card { border-top: 3px solid #8b5cf6; }
 .node-label { margin: 0 0 .7rem; line-height: 1.55; font-size: .96rem; white-space: pre-wrap; }
 .node-kicker { font-size: .72rem; font-weight: 600; color: var(--muted); letter-spacing: .025em; }
-.node-actions { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.node-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .node-actions button { padding: .4rem .6rem; font-size: .8rem; }
 .child-count { display: inline-block; min-width: 1.3em; font-variant-numeric: tabular-nums; }
-.node-link { font-size: .75rem; }
+.node-card:target { outline: 3px solid var(--accent); outline-offset: 2px; }
+.outline-link, .node-link { font-size: .75rem; }
 .related-chapter-explanation { display: block; margin-top: .4rem; }
 .related-chapters { margin-top: .6rem; border-top: 1px solid var(--border); font-size: .78rem; }
 .related-chapters > summary { min-height: 2.25rem; padding: .4rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }

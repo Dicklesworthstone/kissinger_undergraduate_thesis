@@ -243,6 +243,29 @@ class BrowserRegressionTests(unittest.TestCase):
                     self.assertEqual(hidden, 0)
                     self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 1)
 
+    def test_outline_and_map_round_trip_to_same_study_note(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                self.visit(page, mode, "outline")
+                link = page.locator(".outline-map-link").last
+                note_id = link.get_attribute("aria-describedby")
+                node_id = link.get_attribute("href").split("#")[1]
+                link.click()
+                card = page.locator("#" + node_id)
+                expect(card).to_be_in_viewport()
+                expect(card).to_be_focused()
+                card.get_by_role("link", name="Read in outline").click()
+                self.assertTrue(page.url.endswith(READERS["outline"] + "#" + note_id))
+                expect(page.locator("#" + note_id)).to_be_in_viewport()
+                page.go_back()
+                expect(card).to_be_in_viewport()
+                page.locator("#reset-map").click()
+                expect(card).to_be_hidden()
+                page.go_back()
+                expect(card).to_be_in_viewport()
+                page.go_forward()
+                expect(card).to_be_hidden()
+
     def test_mindmap_search_reveals_hidden_nodes_and_restores_overview(self):
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):

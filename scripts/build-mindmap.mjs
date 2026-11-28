@@ -1,10 +1,11 @@
-import { createHash } from 'node:crypto';
+import { renderMarkdown } from './build-readers.mjs';
+import { basename, parseMindmap } from './outline-map.mjs';
+export { basename, parseMindmap } from './outline-map.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-export const basename = 'henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_mindmap';
 const escapeHTML = (text) => String(text).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 // These are deliberate topical routes into the original thesis, not inferred
@@ -47,55 +48,22 @@ function renderRelatedChapters(node) {
   return `\n    <details class="related-chapters" aria-describedby="chapter-link-explanation"><summary>Related thesis chapters</summary><ul>${chapters.map((chapter) => `<li><a class="related-chapter" href="kissinger_thesis.html#${chapter.id}" aria-label="Related thesis chapter: ${escapeHTML(chapter.title)}">Related thesis chapter: ${escapeHTML(chapter.label)}</a></li>`).join('')}</ul></details>`;
 }
 
-// The checked-in source uses only these three Mermaid mindmap node shapes.
-// Reject unfamiliar syntax instead of silently dropping or rearranging material.
-export function parseMindmap(source) {
-  const lines = source.split(/\r?\n/).filter((line) => line.trim());
-  if (lines.shift()?.trim() !== 'mindmap') throw new Error('Expected a Mermaid mindmap source.');
-  const nodes = [];
-  const stack = [];
-  const identifiers = new Map();
-  for (const line of lines) {
-    if (/^\s*\t/.test(line)) throw new Error('Mindmap indentation must use spaces.');
-    const indentation = line.match(/^ */)[0].length;
-    if (indentation < 4 || indentation % 4) throw new Error('Mindmap indentation must use multiples of four spaces.');
-    const depth = indentation / 4 - 1;
-    if (depth > stack.length || (depth === 0 && nodes.length)) throw new Error('Invalid mindmap hierarchy.');
-    const shape = line.trim();
-    let label;
-    if (shape.startsWith('((') && shape.endsWith('))')) label = shape.slice(2, -2);
-    else if (shape.startsWith('(') && shape.endsWith(')')) label = shape.slice(1, -1);
-    else if (shape.startsWith('[') && shape.endsWith(']')) label = shape.slice(1, -1);
-    else throw new Error(`Unsupported mindmap node: ${shape.slice(0, 60)}`);
-    if (!label.trim()) throw new Error('Mindmap labels cannot be empty.');
-    const hash = createHash('sha256').update(label).digest('hex').slice(0, 12);
-    const occurrence = (identifiers.get(hash) || 0) + 1;
-    identifiers.set(hash, occurrence);
-    const id = `map-${hash}${occurrence > 1 ? `-${occurrence}` : ''}`;
-    const node = { id, label, depth, parent: depth ? stack[depth - 1].id : null, children: [] };
-    if (depth) stack[depth - 1].children.push(node);
-    nodes.push(node);
-    stack.length = depth;
-    stack.push(node);
-  }
-  if (!nodes.length) throw new Error('The mindmap is empty.');
-  return { root: nodes[0], nodes };
-}
-
-function renderNode(node) {
+function renderNode(node, outlineTargets) {
+  const outlineId = outlineTargets.get(node.id);
+  const outlineLink = outlineId ? `<a class="outline-link" href="${basename}_outline.html#${escapeHTML(outlineId)}" aria-describedby="label-${node.id}">Read in outline</a>` : '';
   const childrenId = `children-${node.id}`;
   const branch = node.children.length > 0;
   return `<li class="map-node" data-depth="${node.depth}"${node.parent ? ` data-parent="${node.parent}"` : ''}>
   <article class="node-card${branch ? ' has-children' : ''}" id="${node.id}" tabindex="-1" aria-labelledby="label-${node.id}">
     ${node.depth === 0 ? '<span class="node-kicker">The Meaning of History</span>' : ''}
     <p class="node-label" id="label-${node.id}">${escapeHTML(node.label)}</p>
-    <div class="node-actions">${branch ? `<button class="branch-toggle" type="button" aria-expanded="true" aria-controls="${childrenId}" hidden><span class="toggle-label">Collapse</span> <span class="child-count">${node.children.length}</span><span class="sr-only"> branches</span></button>` : '<span class="node-kicker">Study note</span>'}<a class="node-link" href="#${node.id}" aria-label="Link to this ${branch ? 'branch' : 'note'}">Link<span aria-hidden="true"> ↗</span></a></div>${renderRelatedChapters(node)}
+    <div class="node-actions">${branch ? `<button class="branch-toggle" type="button" aria-expanded="true" aria-controls="${childrenId}" hidden><span class="toggle-label">Collapse</span> <span class="child-count">${node.children.length}</span><span class="sr-only"> branches</span></button>` : '<span class="node-kicker">Study note</span>'}${outlineLink}<a class="node-link" href="#${node.id}" aria-label="Link to this ${branch ? 'branch' : 'note'}">Link<span aria-hidden="true"> ↗</span></a></div>${renderRelatedChapters(node)}
   </article>${branch ? `
-  <ul class="tree-children" id="${childrenId}">${node.children.map(renderNode).join('\n')}</ul>` : ''}
+  <ul class="tree-children" id="${childrenId}">${node.children.map((child) => renderNode(child, outlineTargets)).join('\n')}</ul>` : ''}
 </li>`;
 }
 
-export function renderMindmap(source) {
+export function renderMindmap(source, outlineTargets = new Map()) {
   const { root: tree, nodes } = parseMindmap(source);
   return `<!doctype html>
 <html lang="en">
@@ -135,7 +103,7 @@ export function renderMindmap(source) {
     <p id="map-status" role="status" class="map-status" aria-live="polite"></p>
     <noscript><p class="noscript-note">The complete map is available below without JavaScript. Scroll horizontally and vertically, or use the <a href="${basename}_outline.html">outline reader</a> for a linear reading view.</p></noscript>
     <div id="map-viewport" tabindex="0" role="region" aria-label="Interactive study mindmap" aria-describedby="map-help">
-      <div id="map-stage"><ul class="map-tree" id="map-tree">${renderNode(tree)}</ul></div>
+      <div id="map-stage"><ul class="map-tree" id="map-tree">${renderNode(tree, outlineTargets)}</ul></div>
     </div>
   </main>
 </body>
@@ -145,7 +113,10 @@ export function renderMindmap(source) {
 
 export async function buildMindmap({ check = false } = {}) {
   const source = await readFile(resolve(root, 'content/mindmap.mmd'), 'utf8');
-  const html = renderMindmap(source);
+  const outline = await readFile(resolve(root, `${basename}_outline.md`), 'utf8');
+  const { root: mapTree, nodes } = parseMindmap(source);
+  const { outlineTargets } = renderMarkdown(outline, { documentId: 'outline', mapTree });
+  const html = renderMindmap(source, outlineTargets);
   const files = new Map([
     [`${basename}.html`, html],
     [`docs/${basename}.html`, html],
@@ -161,7 +132,7 @@ export async function buildMindmap({ check = false } = {}) {
       await writeFile(path, content);
     }
   }
-  return { files: files.size, nodes: parseMindmap(source).nodes.length };
+  return { files: files.size, nodes: nodes.length };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

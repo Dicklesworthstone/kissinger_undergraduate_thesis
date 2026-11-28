@@ -132,6 +132,15 @@
     status.textContent = 'Overview: five main themes. Expand any theme to explore its branches.';
   }
 
+  function openOverview() {
+    if (byId.has(location.hash.slice(1))) {
+      const url = new URL(location.href);
+      url.hash = '';
+      history.pushState(null, '', url);
+    }
+    overview();
+  }
+
   function highlight(card, needle) {
     const text = labels.get(card);
     const lower = text.toLocaleLowerCase();
@@ -198,7 +207,12 @@
     let id;
     try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
     const card = byId.get(id);
-    if (card) centerCard(card, focus);
+    if (card) {
+      if (beforeSearch) resetSearch(true);
+      centerCard(card, focus);
+      card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      status.textContent = card.classList.contains('has-children') ? 'Linked branch in view.' : 'Linked study note in view.';
+    } else if (focus && !location.hash) overview();
   }
 
   for (const card of branches) {
@@ -210,12 +224,12 @@
   document.querySelector('.enhanced-help').hidden = false;
   document.documentElement.classList.add('has-map-tools');
   overview();
-  followHash();
+  if (location.hash) followHash(true);
 
   zoomOut.addEventListener('click', () => setZoom(zoom / 1.2));
   zoomIn.addEventListener('click', () => setZoom(zoom * 1.2));
   document.getElementById('fit-map').addEventListener('click', fit);
-  document.getElementById('reset-map').addEventListener('click', overview);
+  document.getElementById('reset-map').addEventListener('click', openOverview);
   document.getElementById('expand-map').addEventListener('click', () => {
     resetSearch(false);
     for (const card of branches) setExpanded(card, true);
@@ -253,7 +267,7 @@
       else if (event.key === '+' || event.key === '=') { event.preventDefault(); setZoom(zoom * 1.2); }
       else if (event.key === '-') { event.preventDefault(); setZoom(zoom / 1.2); }
       else if (event.key.toLowerCase() === 'f') { event.preventDefault(); fit(); }
-      else if (event.key === 'Home') { event.preventDefault(); overview(); }
+      else if (event.key === 'Home') { event.preventDefault(); openOverview(); }
       return;
     }
     const card = event.target.closest('.node-card');
