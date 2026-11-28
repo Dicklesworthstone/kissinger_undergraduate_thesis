@@ -183,3 +183,15 @@ html[data-reader-texture="off"] body { background-image: none; }
   .reader-tools, .reader-dialog, .reader-progress, .reader-session-tools { display: none !important; }
   html[data-reader-texture] body { background-image: none !important; }
 }
+#readerBookmarksDialog h3 { margin: 0 0 .75rem; font-size: 1rem; }
+.reader-bookmark-excerpt {
+  margin: .3rem 0 1.2rem;
+  padding-left: .85rem;
+  border-left: .2rem solid var(--reader-ui-border);
+  font: 1.05rem/1.6 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.reader-bookmark-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .75rem; }
+#readerBookmarksDialog .reader-status + input:not([hidden]) { margin-bottom: 1rem; }
+.reader-bookmarks > li { display: flex; align-items: center; gap: .75rem; }
+.reader-bookmarks .reader-search-result { flex: 1; min-width: 0; }

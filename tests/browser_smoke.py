@@ -90,6 +90,71 @@ class BrowserRegressionTests(unittest.TestCase):
     def visit(self, page, mode, document="thesis", fragment=""):
         page.goto(self.urls[mode] + READERS[document] + fragment, wait_until="networkidle")
 
+    def test_bookmark_selected_passages_and_return_after_reload(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                self.visit(page, mode)
+                name = page.get_by_label("Bookmark name (optional)")
+                bookmarks = page.get_by_role("dialog", name="Bookmarks")
+                expected = []
+                for number, label in [(20, "On historical time"), (60, "On freedom")]:
+                    passage = page.locator("#reader p[data-passage]").nth(number)
+                    passage.scroll_into_view_if_needed()
+                    anchor = passage.get_attribute("id")
+                    expected.append(anchor)
+                    passage.evaluate("""p => {
+                        const range = document.createRange();
+                        range.selectNodeContents(p);
+                        getSelection().removeAllRanges();
+                        getSelection().addRange(range);
+                    }""")
+                    page.get_by_role("button", name="Bookmarks", exact=True).click()
+                    name.fill(label)
+                    name.press("Enter")
+                    expect(bookmarks.get_by_role("link", name=label, exact=False)).to_have_attribute("href", "#" + anchor)
+                    page.keyboard.press("Escape")
+
+                self.visit(page, mode, document="outline")
+                page.locator("#readerBookmarksToggle").click()
+                expect(bookmarks.get_by_text("No saved passages yet.")).to_be_visible()
+                self.visit(page, mode)
+                page.locator("#readerBookmarksToggle").click()
+                expect(bookmarks.get_by_role("link")).to_have_count(2)
+                bookmarks.get_by_role("link", name="On freedom", exact=False).click()
+                expect(page.locator("#" + expected[1])).to_be_focused()
+                self.assertEqual(page.evaluate("location.hash"), "#" + expected[1])
+                page.locator("#readerBookmarksToggle").click()
+                expect(name).to_have_value("On freedom")
+                name.fill("Freedom and necessity")
+                bookmarks.get_by_role("button", name="Update name").click()
+                expect(bookmarks.get_by_role("link", name="Freedom and necessity", exact=False)).to_be_visible()
+                bookmarks.get_by_role("button", name="Remove bookmark: On historical time").click()
+                expect(bookmarks.get_by_role("link")).to_have_count(1)
+                self.visit(page, mode)
+                page.locator("#readerBookmarksToggle").click()
+                expect(bookmarks.get_by_role("link")).to_have_count(1)
+
+    def test_bookmarks_without_storage_or_clipboard_permission(self):
+        denied = """Object.defineProperty(window, 'localStorage', { get() { throw Error('blocked'); } });
+                    Object.defineProperty(navigator, 'clipboard', { value: undefined });"""
+        with self.page("root", init=denied) as (page, _):
+            self.visit(page, "root", fragment="#the-argument")
+            page.locator("#readerBookmarksToggle").click()
+            page.locator("#readerBookmarkSave").click()
+            dialog = page.locator("#readerBookmarksDialog")
+            expect(dialog.get_by_role("status")).to_contain_text("Saved for this visit")
+            link = dialog.get_by_role("link")
+            expect(link).to_have_attribute("href", "#the-argument")
+            page.locator("#readerBookmarkCopy").click()
+            fallback = dialog.get_by_label("Passage link to copy")
+            expect(fallback).to_be_focused()
+            self.assertEqual(fallback.input_value(), page.url)
+            page.keyboard.press("Escape")
+            page.locator("#readerBookmarksToggle").click()
+            expect(link).to_have_count(1)
+            dialog.get_by_role("button", name="Remove bookmark:", exact=False).click()
+            expect(link).to_have_count(0)
+
     def test_all_readers_are_complete_without_javascript(self):
         for mode in self.urls:
             for document, minimum_length in [("thesis", 500_000), ("summary", 300_000), ("outline", 25_000)]:

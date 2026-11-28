@@ -14,8 +14,30 @@
       },
       set(key, value) {
         memory.set(key, String(value));
-        try { getStorage().setItem(key, String(value)); } catch (_) { /* Preferences still work for this visit. */ }
+        try { getStorage().setItem(key, String(value)); return true; } catch (_) { return false; }
       },
+      remove(key) {
+        memory.set(key, null);
+        try { getStorage().removeItem(key); return true; } catch (_) { return false; }
+      },
+      keys(prefix) {
+        const keys = new Set();
+        try {
+          const stored = getStorage();
+          for (let index = 0; index < stored.length; index++) {
+            const key = stored.key(index);
+            if (key?.startsWith(prefix)) keys.add(key);
+          }
+        } catch (_) { /* Storage may be unavailable. Include in-memory saves below. */ }
+        for (const [key, value] of memory) {
+          if (key.startsWith(prefix)) {
+            if (value === null) keys.delete(key);
+            else keys.add(key);
+          }
+        }
+        return keys;
+      },
+      clearCache() { memory.clear(); },
       forgetCached(key) { memory.delete(key); }
     };
   }
@@ -600,6 +622,126 @@
       }
       return items[Math.max(0, low - 1)] || null;
     }
+    // Independent keys allow saves to different passages from concurrent tabs.
+    const bookmarkPrefix = `reader:bookmark:${documentId}:`;
+    const bookmarks = makeDialog('readerBookmarksDialog', 'Bookmarks', 'Close bookmarks');
+    const bookmarkToggle = dialogTrigger('Bookmarks', 'readerBookmarksToggle', bookmarks.dialog);
+    const bookmarkSection = element('p', 'reader-result-context');
+    const bookmarkExcerpt = element('blockquote', 'reader-bookmark-excerpt');
+    const bookmarkLabel = element('label', 'reader-field-label', 'Bookmark name (optional)');
+    const bookmarkName = element('input', 'reader-input');
+    bookmarkName.id = bookmarkLabel.htmlFor = 'readerBookmarkName';
+    bookmarkName.maxLength = 120;
+    const bookmarkSave = button('Save passage', 'readerBookmarkSave');
+    const copyLink = button('Copy passage link', 'readerBookmarkCopy');
+    const bookmarkActions = element('div', 'reader-bookmark-actions');
+    bookmarkActions.append(bookmarkSave, copyLink);
+    const manualLink = element('input', 'reader-input');
+    manualLink.readOnly = true;
+    manualLink.hidden = true;
+    manualLink.setAttribute('aria-label', 'Passage link to copy');
+    const bookmarkStatus = element('p', 'reader-status');
+    bookmarkStatus.setAttribute('role', 'status');
+    const bookmarkList = element('ul', 'reader-search-results reader-bookmarks');
+    bookmarks.body.append(element('h3', '', 'Current passage'), bookmarkSection, bookmarkExcerpt,
+      bookmarkLabel, bookmarkName, bookmarkActions, bookmarkStatus, manualLink,
+      element('h3', '', 'Saved in this document'), bookmarkList);
+    let currentPassage;
+
+    function previewText(text) {
+      return text.length <= 160 ? text : text.slice(0, 160).replace(/\s+\S*$/, '') + '…';
+    }
+    function refreshBookmarkList() {
+      const keys = storage.keys(bookmarkPrefix);
+      const fragment = document.createDocumentFragment();
+      for (const passage of passages) {
+        const key = bookmarkPrefix + passage.node.id;
+        if (!keys.has(key)) continue;
+        const item = element('li');
+        const link = element('a', 'reader-search-result');
+        link.href = `#${encodeURIComponent(passage.node.id)}`;
+        const name = storage.get(key);
+        link.append(element('span', 'reader-result-context', name || passage.section || 'Passage'),
+          element('span', 'reader-result-snippet', previewText(passage.text)));
+        link.addEventListener('click', (event) => {
+          if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          navigateTo(passage.node, bookmarks.dialog);
+        });
+        const remove = button('Remove');
+        remove.setAttribute('aria-label', `Remove bookmark: ${name || previewText(passage.text)}`);
+        remove.addEventListener('click', () => {
+          const next = item.nextElementSibling || item.previousElementSibling;
+          const nextHash = next?.querySelector('a')?.hash;
+          const persisted = storage.remove(key);
+          if (passage === currentPassage) bookmarkName.value = '';
+          refreshBookmarkList();
+          const nextLink = [...bookmarkList.querySelectorAll('a')].find((other) => other.hash === nextHash);
+          (nextLink || bookmarkName).focus();
+          bookmarkStatus.textContent = persisted ? 'Bookmark removed.' : 'Bookmark removed for this visit. Browser storage is unavailable.';
+        });
+        item.append(link, remove);
+        fragment.append(item);
+      }
+      if (!fragment.childElementCount) fragment.append(element('li', 'reader-status', 'No saved passages yet.'));
+      bookmarkList.replaceChildren(fragment);
+      updateSaveButton();
+    }
+    function updateSaveButton() {
+      const previous = storage.get(bookmarkPrefix + currentPassage.node.id);
+      const name = bookmarkName.value.trim();
+      bookmarkSave.disabled = previous === name;
+      bookmarkSave.textContent = previous === null ? 'Save passage' : previous === name ? 'Saved' : 'Update name';
+    }
+    bookmarkName.addEventListener('input', updateSaveButton);
+    bookmarkSave.addEventListener('click', () => {
+      const persisted = storage.set(bookmarkPrefix + currentPassage.node.id, bookmarkName.value.trim());
+      refreshBookmarkList();
+      bookmarkStatus.textContent = persisted ? 'Bookmark saved in this browser.' : 'Saved for this visit. Browser storage is unavailable.';
+      bookmarkName.focus();
+    });
+    bookmarkName.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault();
+        bookmarkSave.click();
+      }
+    });
+    copyLink.addEventListener('click', async () => {
+      const url = new URL(window.location.href);
+      url.hash = encodeURIComponent(currentPassage.node.id);
+      try {
+        await navigator.clipboard.writeText(url.href);
+        bookmarkStatus.textContent = 'Passage link copied.';
+      } catch (_) {
+        if (!bookmarks.dialog.open) return;
+        manualLink.value = url.href;
+        manualLink.hidden = false;
+        manualLink.focus();
+        manualLink.select();
+        bookmarkStatus.textContent = 'Copy the selected passage link.';
+      }
+    });
+    function selectedPassage() {
+      const selection = window.getSelection();
+      const start = selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0).startContainer : null;
+      const block = (start?.nodeType === Node.ELEMENT_NODE ? start : start?.parentElement)?.closest(blockSelector);
+      return block && passages.find((passage) => passage.node === block);
+    }
+    // Some browsers collapse a text selection when a toolbar button takes focus.
+    let pointerSelection;
+    bookmarkToggle.addEventListener('pointerdown', () => { pointerSelection = selectedPassage(); });
+    bookmarkToggle.addEventListener('click', (event) => {
+      currentPassage = (event.detail && pointerSelection) || selectedPassage() || nearestPassage(passages, probeOffset());
+      pointerSelection = null;
+      if (!currentPassage) return;
+      bookmarkSection.textContent = currentPassage.section;
+      bookmarkExcerpt.textContent = previewText(currentPassage.text);
+      bookmarkName.value = storage.get(bookmarkPrefix + currentPassage.node.id) || '';
+      bookmarkStatus.textContent = 'To choose another passage, select its text in the reader.';
+      manualLink.hidden = true;
+      refreshBookmarkList();
+      openDialog(bookmarks.dialog, bookmarkToggle, bookmarkName);
+    });
     function capturePosition() {
       const passage = nearestPassage(passages, probeOffset());
       if (!passage) return null;
@@ -712,7 +854,13 @@
     window.addEventListener('pagehide', savePosition);
     document.addEventListener('visibilitychange', () => { if (document.hidden) savePosition(); });
     window.addEventListener('storage', (event) => {
-      if (event.key === 'theme' || event.key?.startsWith('reader:')) {
+      if (event.key === null || event.key?.startsWith(bookmarkPrefix)) {
+        if (event.key === null) storage.clearCache();
+        else storage.forgetCached(event.key);
+        if (bookmarks.dialog.open) refreshBookmarkList();
+        if (event.key !== null) return;
+      }
+      if (event.key === null || event.key === 'theme' || event.key?.startsWith('reader:')) {
         storage.forgetCached(event.key);
         preferences = readPreferences(storage);
         applyPreferences();
