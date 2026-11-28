@@ -19,7 +19,8 @@ Explore Henry A. Kissinger’s undergraduate thesis — “The Meaning of Histor
 ## Quick Links
 - Live Site: [dicklesworthstone.github.io/kissinger_undergraduate_thesis](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/)
 - Read Thesis (HTML): [kissinger_thesis.html](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html)
-- Thesis (EPUB): [kissinger_thesis.epub](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.epub)
+- Thesis (EPUB with all source notes): [kissinger_thesis_complete.epub](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis_complete.epub)
+- Thesis (original EPUB): [kissinger_thesis.epub](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.epub)
 - Thesis (Kindle AZW3): [kissinger_thesis.azw3](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.azw3)
 - Thesis (MOBI): [kissinger_thesis.mobi](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.mobi)
 - Mindmap (HTML): [view mindmap](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_mindmap.html)
@@ -34,12 +35,15 @@ Explore Henry A. Kissinger’s undergraduate thesis — “The Meaning of Histor
 - Three pre-rendered readers: the thesis, mindmap outline, and summary with supporting questions. The complete text is in each HTML file, so reading does not require JavaScript, a Markdown fetch, or a third-party CDN.
 - A locally rendered, interactive mindmap with the original generated node text and hierarchy.
 - The authoritative thesis transcription at `docs/kissinger_thesis.md`, plus the original outline and summary Markdown files at the repository root.
-- EPUB, AZW3, and MOBI downloads, preserved unchanged.
+- A chaptered EPUB built from the same transcription as the web reader, including all 347 referenced notes and 175 unlinked source notes. Its table of contents, footnotes, and backlinks work offline. The original EPUB, AZW3, and MOBI downloads are also available.
 - Self-hosted reader and mindmap scripts, styles, icons, and social preview images, mirrored in `docs/` for either GitHub Pages configuration.
 
 ## Reading and Studying
 
 - **Contents on every screen:** open Contents to navigate chapters on a phone or desktop. Every heading has a unique, shareable link, including repeated headings such as “Introduction” and “Answer.”
+- **Find passages across the edition:** search from the landing page to find a phrase in the thesis, outline, or summary, then open the matching passage.
+- **Bookmarks and passage links:** use the reader’s passage tools to bookmark a passage on this device or copy a direct link to share.
+- **Follow related reading:** move between a mindmap node and its matching outline passage. Related-reading links in the study aids lead to relevant chapters and sections of the original thesis. In the Introductory Note, Kissinger’s suggested selections link directly to the text.
 - **Search:** search the current document for words or phrases, read contextual results, and jump directly to a passage. Search also works across inline formatting.
 - **Resume reading:** your position is saved separately for each document on your device. Use the explicit Resume button when returning; incoming section links keep their destination.
 - **Footnote previews:** open a reference to read its note without leaving your place. The preview also links to the full note; ordinary references and backlinks remain usable without JavaScript.
@@ -70,7 +74,7 @@ The readers, their local dependencies, Markdown downloads, and mindmap are mirro
 
 ## Editing and Building
 
-Use Node.js 20 or newer. Dependencies are needed only when regenerating the publication; GitHub Pages serves the committed static files.
+Use Node.js 20 or newer and Python 3.8 or newer. The complete EPUB build uses the Python standard library. Dependencies are needed only when regenerating the publication; GitHub Pages serves the committed static files.
 
 ```bash
 npm ci
