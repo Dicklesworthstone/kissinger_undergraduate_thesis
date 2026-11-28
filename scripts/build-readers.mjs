@@ -1,3 +1,4 @@
+import { linkFrontMatter } from './author-reading-list.mjs';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -202,6 +203,7 @@ export function renderMarkdown(source, { documentId = 'thesis' } = {}) {
   assignAnchors(md);
   const env = {};
   const tokens = md.parse(source, env);
+  if (documentId === 'thesis') linkFrontMatter(tokens);
   const readingTokens = ['outline', 'summary'].includes(documentId)
     ? addRelatedReading(tokens, env.headings, DOCUMENTS[0].output)
     : tokens;
