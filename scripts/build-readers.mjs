@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import footnote from 'markdown-it-footnote';
+import { addRelatedReading } from './related-reading.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const PREFIX = 'henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf';
@@ -201,7 +202,10 @@ export function renderMarkdown(source, { documentId = 'thesis' } = {}) {
   assignAnchors(md);
   const env = {};
   const tokens = md.parse(source, env);
-  const html = md.renderer.render(tokens, md.options, env);
+  const readingTokens = ['outline', 'summary'].includes(documentId)
+    ? addRelatedReading(tokens, env.headings, DOCUMENTS[0].output)
+    : tokens;
+  const html = md.renderer.render(readingTokens, md.options, env);
   return {
     html,
     toc: renderToc(env.headings, documentId),

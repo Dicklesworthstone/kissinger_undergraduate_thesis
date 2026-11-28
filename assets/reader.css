@@ -143,3 +143,11 @@ body[data-document-id="summary"] [data-edition="summary"] { font-weight: 700; te
   #reader :target { background: none; box-shadow: none; }
   a { text-decoration: none; }
 }
+
+#reader .related-reading {
+  padding-inline-start: .8rem;
+  border-inline-start: 2px solid var(--line);
+  font: .875rem/1.65 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--muted);
+}
+.related-reading span { display: block; font-weight: 600; }
