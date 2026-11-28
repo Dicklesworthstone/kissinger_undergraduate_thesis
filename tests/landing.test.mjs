@@ -18,8 +18,13 @@ test('landing builds reproducibly with local dependencies and both publishing ro
     assert.ok(!/IntersectionObserver|opacity:\s*0/.test(html), 'Visibility must not wait for JavaScript');
     for (const [, target] of html.matchAll(/\b(?:src|href)="([^"]+)"/g)) {
       if (/^(?:https?:|#)/.test(target)) continue;
-      const resolved = path.resolve(root, directory, target);
+      const [resource, fragment] = target.split('#');
+      const resolved = path.resolve(root, directory, resource);
       await access(resolved);
+      if (fragment) {
+        const page = await readFile(resolved, 'utf8');
+        assert.ok(page.includes(`id="${decodeURIComponent(fragment)}"`), `Missing destination: ${target}`);
+      }
       if (directory) assert.ok(resolved.startsWith(path.join(root, 'docs') + path.sep), `Asset escapes docs root: ${target}`);
     }
     for (const extension of ['epub', 'azw3', 'mobi', 'html']) {

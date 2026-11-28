@@ -120,6 +120,7 @@
     let currentDialog = null;
     let maySavePosition = false;
     let userScrollIntentUntil = 0;
+    let bookmarkFragment = window.location.hash;
     let saveTimer = null;
     let scrollFrame = null;
     let previousHeaderY = window.scrollY;
@@ -248,6 +249,8 @@
       if (dialog) closeDialog(dialog, false);
       maySavePosition = true;
       const hash = `#${encodeURIComponent(target.id)}`;
+      bookmarkFragment = hash;
+      userScrollIntentUntil = 0;
       try { if (window.location.hash !== hash) window.history.pushState(null, '', hash); }
       catch (_) { window.location.hash = hash; }
       // Wait for the modal scroll lock to be released before positioning the passage.
@@ -727,11 +730,20 @@
       const block = (start?.nodeType === Node.ELEMENT_NODE ? start : start?.parentElement)?.closest(blockSelector);
       return block && passages.find((passage) => passage.node === block);
     }
+    function visibleLinkedPassage() {
+      if (!bookmarkFragment) return null;
+      const target = hashTarget(bookmarkFragment);
+      if (!target) return null;
+      const bounds = target.getBoundingClientRect();
+      if (bounds.top >= window.innerHeight || bounds.bottom <= header.getBoundingClientRect().bottom) return null;
+      return passages.find((passage) => passage.node === target);
+    }
     // Some browsers collapse a text selection when a toolbar button takes focus.
     let pointerSelection;
     bookmarkToggle.addEventListener('pointerdown', () => { pointerSelection = selectedPassage(); });
     bookmarkToggle.addEventListener('click', (event) => {
-      currentPassage = (event.detail && pointerSelection) || selectedPassage() || nearestPassage(passages, probeOffset());
+      currentPassage = (event.detail && pointerSelection) || selectedPassage() ||
+        visibleLinkedPassage() || nearestPassage(passages, probeOffset());
       pointerSelection = null;
       if (!currentPassage) return;
       bookmarkSection.textContent = currentPassage.section;
@@ -815,7 +827,10 @@
       }
     }
     window.addEventListener('scroll', () => {
-      if (!currentDialog && Date.now() < userScrollIntentUntil) maySavePosition = true;
+      if (!currentDialog && Date.now() < userScrollIntentUntil) {
+        maySavePosition = true;
+        bookmarkFragment = '';
+      }
       if (scrollFrame === null) scrollFrame = requestAnimationFrame(() => {
         scrollFrame = null;
         updateProgress();
@@ -850,7 +865,13 @@
     document.addEventListener('focusin', () => {
       if (header.contains(document.activeElement)) header.classList.remove('reader-header-hidden');
     });
-    window.addEventListener('hashchange', () => { maySavePosition = true; updateProgress(); scheduleSave(); });
+    window.addEventListener('hashchange', () => {
+      bookmarkFragment = window.location.hash;
+      userScrollIntentUntil = 0;
+      maySavePosition = true;
+      updateProgress();
+      scheduleSave();
+    });
     window.addEventListener('pagehide', savePosition);
     document.addEventListener('visibilitychange', () => { if (document.hidden) savePosition(); });
     window.addEventListener('storage', (event) => {
