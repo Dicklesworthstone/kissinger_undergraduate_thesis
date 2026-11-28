@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}">
+    <link rel="canonical" href="{{canonical}}">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="{{title}}">
+    <meta property="og:description" content="{{description}}">
+    <meta property="og:url" content="{{canonical}}">
+    <meta property="og:image" content="https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/assets/og.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#0ea5e9">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="mask-icon" href="safari-pinned-tab.svg" color="#0ea5e9">
+    <link rel="manifest" href="site.webmanifest">
+    <link rel="stylesheet" href="assets/reader.css">
+    <link rel="stylesheet" href="assets/reader-tools.css">
+    <script src="assets/reader.js" defer></script>
+  </head>
+  <body data-document-id="{{id}}">
+    <a class="skip-link" href="#reader">Skip to reading</a>
+    <header id="siteHeader">
+      <a class="site-brand" href="index.html" aria-label="The Meaning of History — Home">
+        <svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/></svg>
+        <span>The Meaning of History</span>
+      </a>
+      <div class="header-actions">
+        <a href="index.html">Home</a>
+        <a href="{{sourceHref}}" download>Markdown</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section id="readerIntro" class="reader-intro" aria-label="About this edition">
+        <p class="eyebrow">Kissinger Undergraduate Thesis · Explorer</p>
+        <h1 class="reader-label">{{label}}</h1>
+        <p class="edition-note">{{provenance}}</p>
+        <nav class="edition-links" aria-label="Explore this edition">
+          <a href="{{thesisHref}}" data-edition="thesis">Read the thesis</a>
+          <a href="{{outlineHref}}" data-edition="outline">Outline</a>
+          <a href="{{summaryHref}}" data-edition="summary">Summary</a>
+          <a href="{{mindmapHref}}">Mindmap</a>
+          <a href="kissinger_thesis.epub" download>EPUB</a>
+        </nav>
+      </section>
+
+      <div class="reading-layout">
+        <aside class="contents-rail" aria-label="Document navigation">
+          <details id="tocPanel" open>
+            <summary>Contents</summary>
+            <nav id="toc" aria-label="Table of contents">{{toc}}</nav>
+          </details>
+        </aside>
+        <article id="reader" tabindex="-1" aria-label="{{label}}">
+{{content}}
+        </article>
+      </div>
+    </main>
+
+    <footer class="reader-footer">
+      <p><a href="#readerIntro">Back to the beginning</a> · <a href="{{sourceHref}}" download>Download the Markdown source</a></p>
+      <p>Prepared by Jeffrey Emanuel. <a href="index.html">Explore the full edition</a>.</p>
+    </footer>
+  </body>
+</html>

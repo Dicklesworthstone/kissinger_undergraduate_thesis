@@ -9,3 +9,7 @@ Thumbs.db
 node_modules/
 dist/
 coverage/
+
+# Local Python browser-check caches
+__pycache__/
+*.pyc

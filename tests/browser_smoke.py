@@ -1,0 +1,254 @@
+"""Real-browser regression checks for both supported GitHub Pages roots.
+
+Run: CHROMIUM_EXECUTABLE=/path/to/chromium python3 tests/browser_smoke.py
+Install Playwright and its Chromium browser first if no executable is provided.
+Every test blocks external requests; the publication must stand on its own.
+"""
+
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import os
+import threading
+import unittest
+
+from playwright.sync_api import sync_playwright, expect
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PREFIX = "henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_"
+READERS = {
+    "thesis": "kissinger_thesis.html",
+    "outline": PREFIX + "mindmap_outline.html",
+    "summary": PREFIX + "summary.html",
+}
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *_args):
+        pass
+
+
+class BrowserRegressionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.servers = []
+        cls.urls = {}
+        for mode, directory in [("root", ROOT), ("docs", ROOT / "docs")]:
+            server = ThreadingHTTPServer(
+                ("127.0.0.1", 0), partial(QuietHandler, directory=str(directory))
+            )
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            cls.servers.append(server)
+            cls.urls[mode] = f"http://127.0.0.1:{server.server_port}/"
+        cls.playwright = sync_playwright().start()
+        launch = {"headless": True, "args": ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"]}
+        if os.environ.get("CHROMIUM_EXECUTABLE"):
+            launch["executable_path"] = os.environ["CHROMIUM_EXECUTABLE"]
+        cls.browser = cls.playwright.chromium.launch(**launch)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        for server in cls.servers:
+            server.shutdown()
+            server.server_close()
+
+    @contextmanager
+    def page(self, mode, *, javascript=True, mobile=False, init=None, color_scheme="light"):
+        context = self.browser.new_context(
+            java_script_enabled=javascript,
+            viewport={"width": 390, "height": 844} if mobile else {"width": 1440, "height": 960},
+            reduced_motion="reduce",
+            color_scheme=color_scheme,
+        )
+        external, errors, failed = [], [], []
+
+        def route(request):
+            if request.request.url.startswith(self.urls[mode]):
+                request.continue_()
+            else:
+                external.append(request.request.url)
+                request.abort()
+
+        context.route("**/*", route)
+        if init:
+            context.add_init_script(init)
+        page = context.new_page()
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("response", lambda response: failed.append(response.url) if response.status >= 400 else None)
+        try:
+            yield page, context
+            self.assertEqual(errors, [], "Unexpected browser errors")
+            self.assertEqual(failed, [], "Missing local publication files")
+            self.assertEqual(external, [], "Reader attempted an external runtime request")
+        finally:
+            context.close()
+
+    def visit(self, page, mode, document="thesis", fragment=""):
+        page.goto(self.urls[mode] + READERS[document] + fragment, wait_until="networkidle")
+
+    def test_all_readers_are_complete_without_javascript(self):
+        for mode in self.urls:
+            for document, minimum_length in [("thesis", 500_000), ("summary", 300_000), ("outline", 25_000)]:
+                with self.subTest(mode=mode, document=document), self.page(mode, javascript=False) as (page, _):
+                    self.visit(page, mode, document)
+                    text = page.locator("#reader").inner_text()
+                    self.assertGreater(len(text), minimum_length)
+                    self.assertNotIn("Loading thesis", text)
+                    ids = page.locator("[id]").evaluate_all("els => els.map(el => el.id)")
+                    self.assertEqual(len(ids), len(set(ids)), "Duplicate IDs break section and footnote links")
+                    broken = page.locator('a[href^="#"]').evaluate_all(
+                        "links => links.filter(a => a.hash.length > 1 && !document.getElementById(decodeURIComponent(a.hash.slice(1)))).map(a => a.hash)"
+                    )
+                    self.assertEqual(broken, [])
+
+    def test_search_finds_passages_and_preserves_literal_input(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode) as (page, _):
+                self.visit(page, mode)
+                page.locator("#readerSearchToggle").click()
+                expect(page.locator("#readerSearchInput")).to_be_focused()
+                page.locator("#readerSearchInput").fill("necessity and freedom")
+                expect(page.locator("#readerSearchResults a[data-reader-target]").first).to_be_visible()
+                target = page.locator("#readerSearchResults a[data-reader-target]").first.get_attribute("data-reader-target")
+                page.locator("#readerSearchResults a[data-reader-target]").first.click()
+                expect(page.locator("#readerSearchDialog")).not_to_be_visible()
+                self.assertEqual(page.evaluate("decodeURIComponent(location.hash.slice(1))"), target)
+                page.wait_for_function("id => document.getElementById(id).getBoundingClientRect().top < 500", arg=target)
+                page.locator("#readerSearchToggle").click()
+                page.locator("#readerSearchInput").fill('<img src=x onerror="window.injected=true">')
+                expect(page.locator("#readerSearchResults a[data-reader-target]")).to_have_count(0)
+                self.assertIsNone(page.evaluate("window.injected"))
+                page.keyboard.press("Escape")
+                expect(page.locator("#readerSearchToggle")).to_be_focused()
+
+    def test_mobile_contents_can_reach_late_chapters(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                self.visit(page, mode)
+                page.locator("#readerContentsToggle").click()
+                expect(page.locator("#readerContentsFilter")).to_be_focused()
+                page.locator("#readerContentsFilter").fill("responsibility")
+                link = page.locator('#readerContentsDialog a[href="#the-sense-of-responsibility"]')
+                expect(link).to_be_visible()
+                link.click()
+                expect(page.locator("#readerContentsDialog")).not_to_be_visible()
+                self.assertEqual(page.evaluate("location.hash"), "#the-sense-of-responsibility")
+                self.assertLess(page.locator("#the-sense-of-responsibility").bounding_box()["y"], 500)
+                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 391)
+
+    def test_footnote_preview_does_not_move_the_reader(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode) as (page, _):
+                self.visit(page, mode)
+                reference = page.locator("sup.footnote-ref a").first
+                reference.scroll_into_view_if_needed()
+                before = page.evaluate("scrollY")
+                reference.click()
+                expect(page.locator("#readerNoteDialog")).to_be_visible()
+                self.assertIn("Kant", page.locator("#readerNoteDialog").inner_text())
+                self.assertLess(abs(before - page.evaluate("scrollY")), 5)
+                page.keyboard.press("Escape")
+                expect(reference).to_be_focused()
+                self.assertLess(abs(before - page.evaluate("scrollY")), 5)
+
+    def test_explicit_resume_and_incoming_section_links(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode) as (page, _):
+                self.visit(page, mode)
+                page.mouse.wheel(0, 500)
+                page.locator("#the-sense-of-responsibility").scroll_into_view_if_needed()
+                page.evaluate("window.dispatchEvent(new Event('scroll'))")
+                page.wait_for_timeout(1200)
+                saved_scroll = page.evaluate("scrollY")
+                self.assertGreater(saved_scroll, 20_000)
+                self.visit(page, mode)
+                expect(page.locator("#readerResume")).to_be_visible()
+                self.assertLess(page.evaluate("scrollY"), 1000, "Resume should be an explicit choice")
+                page.locator("#readerResume").click()
+                self.assertLess(abs(page.evaluate("scrollY") - saved_scroll), 2000)
+                self.visit(page, mode, fragment="#the-argument")
+                self.assertLess(page.locator("#the-argument").bounding_box()["y"], 500)
+                self.assertLess(page.evaluate("scrollY"), saved_scroll)
+
+    def test_search_paginates_and_matches_across_inline_formatting(self):
+        with self.page("root") as (page, _):
+            self.visit(page, "root")
+            page.locator("#readerSearchToggle").click()
+            page.locator("#readerSearchInput").fill("history")
+            expect(page.locator("#readerSearchResults a[data-reader-target]")).to_have_count(20)
+            page.locator("#readerSearchMore").click()
+            expect(page.locator("#readerSearchResults a[data-reader-target]")).to_have_count(40)
+            unique_targets = page.locator("#readerSearchResults a[data-reader-target]").evaluate_all(
+                "links => links.map(a => a.dataset.readerTarget)"
+            )
+            self.assertEqual(len(unique_targets), len(set(unique_targets)))
+            page.keyboard.press("Escape")
+            self.visit(page, "root", document="summary")
+            # A real source paragraph contains formatted text between ordinary prose.
+            sample = page.locator("#reader p").evaluate_all("""paragraphs => {
+                for (const p of paragraphs) {
+                    const em = p.querySelector('em, strong');
+                    if (!em || em.textContent.length < 3) continue;
+                    const before = em.previousSibling?.textContent || '';
+                    if (!before.trim()) continue;
+                    const prefix = before.trim().split(/\\s+/).slice(-2).join(' ');
+                    return { id: p.id, phrase: (prefix + ' ' + em.textContent).replace(/\\s+/g, ' ').trim() };
+                }
+                return null;
+            }""")
+            self.assertIsNotNone(sample)
+            page.locator("#readerSearchToggle").click()
+            page.locator("#readerSearchInput").fill(sample["phrase"])
+            expect(page.locator(f'#readerSearchResults a[data-reader-target="{sample["id"]}"]')).to_be_visible()
+
+    def test_reading_place_survives_toolbar_only_visit(self):
+        with self.page("root") as (page, _):
+            self.visit(page, "root", fragment="#the-sense-of-responsibility")
+            page.mouse.wheel(0, 600)
+            page.wait_for_function("localStorage.getItem('reader:position:thesis') !== null")
+            self.visit(page, "root")
+            saved = page.evaluate("localStorage.getItem('reader:position:thesis')")
+            expect(page.locator("#readerResume")).to_be_visible()
+            page.locator("#readerSettingsToggle").click()
+            page.keyboard.press("Escape")
+            self.visit(page, "root", document="outline")
+            self.assertEqual(page.evaluate("localStorage.getItem('reader:position:thesis')"), saved)
+
+    def test_light_theme_overrides_dark_system_preference(self):
+        with self.page("root", color_scheme="dark") as (page, _):
+            self.visit(page, "root")
+            page.wait_for_function("document.documentElement.classList.contains('dark')")
+            before = page.evaluate("getComputedStyle(document.body).backgroundColor")
+            page.locator("#readerThemeToggle").click()
+            page.wait_for_function("document.documentElement.classList.contains('light')")
+            self.assertNotEqual(page.evaluate("getComputedStyle(document.body).backgroundColor"), before)
+            page.reload(wait_until="networkidle")
+            self.assertTrue(page.evaluate("document.documentElement.classList.contains('light')"))
+
+    def test_denied_storage_keeps_reader_tools_working(self):
+        deny = """Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });"""
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True, init=deny) as (page, _):
+                self.visit(page, mode)
+                page.locator("#readerThemeToggle").click()
+                page.locator("#readerSettingsToggle").click()
+                expect(page.locator("#readerSettingsDialog")).to_be_visible()
+                page.keyboard.press("Escape")
+                page.locator("#readerSearchToggle").click()
+                page.locator("#readerSearchInput").fill("history")
+                expect(page.locator("#readerSearchResults a[data-reader-target]").first).to_be_visible()
+
+
+class CompactResult(unittest.TextTestResult):
+    def _exc_info_to_string(self, err, test):
+        # Playwright can include the entire 100,000-word book in an assertion error.
+        # Keep the actual traceback and call log; omit that redundant page snapshot.
+        return super()._exc_info_to_string(err, test).split("\nAria snapshot:", 1)[0]
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2, testRunner=unittest.TextTestRunner(resultclass=CompactResult, verbosity=2))

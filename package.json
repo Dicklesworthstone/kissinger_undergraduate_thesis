@@ -1,0 +1,20 @@
+{
+  "name": "kissinger-undergraduate-thesis-explorer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A static, accessible reading edition of The Meaning of History.",
+  "scripts": {
+    "build": "node scripts/build-readers.mjs && node scripts/build-mindmap.mjs",
+    "build:check": "node scripts/build-readers.mjs --check && node scripts/build-mindmap.mjs --check",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "python3 tests/browser_smoke.py"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "markdown-it": "15.0.3",
+    "markdown-it-footnote": "4.0.0"
+  }
+}
