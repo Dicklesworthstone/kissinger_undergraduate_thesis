@@ -53,6 +53,12 @@ button:disabled { opacity: .45; cursor: default; }
 .node-actions button { padding: .4rem .6rem; font-size: .8rem; }
 .child-count { display: inline-block; min-width: 1.3em; font-variant-numeric: tabular-nums; }
 .node-link { font-size: .75rem; }
+.related-chapter-explanation { display: block; margin-top: .4rem; }
+.related-chapters { margin-top: .6rem; border-top: 1px solid var(--border); font-size: .78rem; }
+.related-chapters > summary { min-height: 2.25rem; padding: .4rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }
+.related-chapters ul { list-style: none; margin: 0; padding: 0; }
+.related-chapters li + li { border-top: 1px solid var(--border); }
+.related-chapter { display: block; min-height: 2.5rem; padding: .45rem .1rem; line-height: 1.5; overflow-wrap: anywhere; }
 .tree-children { position: relative; padding-left: 3rem; }
 .tree-children > .map-node::before { content: ""; position: absolute; top: 50%; left: -1.5rem; width: 1.5rem; border-top: 2px solid var(--connector); }
 .tree-children > .map-node::after { content: ""; position: absolute; top: 0; bottom: 0; left: -1.5rem; border-left: 2px solid var(--connector); }
@@ -98,5 +104,7 @@ button:disabled { opacity: .45; cursor: default; }
   .map-node { display: block; }
   .node-card { width: auto; color: #000 !important; background: #fff !important; break-inside: avoid; }
   .tree-children[hidden] { display: block !important; }
+  .related-chapters::details-content { display: block; content-visibility: visible; }
+  .related-chapters > summary { list-style: none; }
   .map-node::after, .map-node::before, .node-card::after { display: none; }
 }

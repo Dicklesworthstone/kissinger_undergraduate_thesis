@@ -7,6 +7,46 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 export const basename = 'henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_mindmap';
 const escapeHTML = (text) => String(text).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
+// These are deliberate topical routes into the original thesis, not inferred
+// citations for the generated notes. Keep the selection at chapter level.
+export const THESIS_CHAPTERS = Object.freeze({
+  argument: { id: 'the-argument', title: 'The Argument', label: 'The Argument' },
+  spengler: { id: 'history-as-intuition-spengler', title: 'History-as-Intuition (Spengler)', label: 'Spengler · History as intuition' },
+  toynbee: { id: 'history-as-an-empirical-science-toynbee', title: 'History-as-an-Empirical-Science (Toynbee)', label: 'Toynbee · History as an empirical science' },
+  kant: { id: 'history-and-mans-experience-of-morality-kant', title: 'History and Man’s Experience of Morality (Kant)', label: 'Kant · Morality' },
+  responsibility: { id: 'the-sense-of-responsibility', title: 'The Sense of Responsibility', label: 'The Sense of Responsibility' },
+});
+
+// Exact source labels keep broad keyword matches from falsely suggesting that
+// every note about a philosopher has been checked against the original text.
+export const RELATED_THESIS_TOPICS = [
+  { label: '🌀 Metaphysical Assumptions in Historical Philosophy', chapters: ['spengler', 'toynbee', 'kant'] },
+  { label: '🕊️ Freedom and Necessity in Human Existence', chapters: ['argument', 'kant', 'responsibility'] },
+  { label: '📚 Philosophy of History and Its Meaning', chapters: ['argument', 'responsibility'] },
+  { label: '📚 Theoretical Framework of Historical Intuition Spengler', chapters: ['spengler'] },
+  { label: '🌍 Empirical Approach to Civilizations Toynbee', chapters: ['toynbee'] },
+  { label: "🔮 Metaphysical Foundations of Historical Intuition Analyzing Spengler's Perspective", chapters: ['spengler'] },
+  { label: "📚 Toynbee's Empirical Science of History Metaphysics and Civilizational Dynamics", chapters: ['toynbee'] },
+  { label: '⚖️ Kantian Metaphysics and Morality The Categorical Imperative in Historical Context', chapters: ['kant'] },
+  { label: "⚖️ Kant's Categorical Imperative and the Reconciliation of Freedom and Necessity", chapters: ['kant'] },
+  { label: "🔄 Spengler's Philosophy History as Intuition and Cultural Cycles", chapters: ['spengler'] },
+  { label: "📈 Toynbee's Empirical Approach Understanding Civilization Growth and Decline", chapters: ['toynbee'] },
+  { label: "⚖️ Kant's Ethical Dimensions Freedom, Necessity, and Moral Responsibility in History", chapters: ['kant'] },
+];
+const normalizeTopic = (text) => String(text).normalize('NFC').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
+const chaptersByTopic = new Map(RELATED_THESIS_TOPICS.map(({ label, chapters }) => [normalizeTopic(label), chapters]));
+
+export function relatedThesisChapters(label) {
+  return (chaptersByTopic.get(normalizeTopic(label)) || []).map((key) => THESIS_CHAPTERS[key]);
+}
+
+function renderRelatedChapters(node) {
+  if (node.depth < 1 || node.depth > 2) return '';
+  const chapters = relatedThesisChapters(node.label);
+  if (!chapters.length) return '';
+  return `\n    <details class="related-chapters" aria-describedby="chapter-link-explanation"><summary>Related thesis chapters</summary><ul>${chapters.map((chapter) => `<li><a class="related-chapter" href="kissinger_thesis.html#${chapter.id}" aria-label="Related thesis chapter: ${escapeHTML(chapter.title)}">Related thesis chapter: ${escapeHTML(chapter.label)}</a></li>`).join('')}</ul></details>`;
+}
+
 // The checked-in source uses only these three Mermaid mindmap node shapes.
 // Reject unfamiliar syntax instead of silently dropping or rearranging material.
 export function parseMindmap(source) {
@@ -49,7 +89,7 @@ function renderNode(node) {
   <article class="node-card${branch ? ' has-children' : ''}" id="${node.id}" tabindex="-1" aria-labelledby="label-${node.id}">
     ${node.depth === 0 ? '<span class="node-kicker">The Meaning of History</span>' : ''}
     <p class="node-label" id="label-${node.id}">${escapeHTML(node.label)}</p>
-    <div class="node-actions">${branch ? `<button class="branch-toggle" type="button" aria-expanded="true" aria-controls="${childrenId}" hidden><span class="toggle-label">Collapse</span> <span class="child-count">${node.children.length}</span><span class="sr-only"> branches</span></button>` : '<span class="node-kicker">Study note</span>'}<a class="node-link" href="#${node.id}" aria-label="Link to this ${branch ? 'branch' : 'note'}">Link<span aria-hidden="true"> ↗</span></a></div>
+    <div class="node-actions">${branch ? `<button class="branch-toggle" type="button" aria-expanded="true" aria-controls="${childrenId}" hidden><span class="toggle-label">Collapse</span> <span class="child-count">${node.children.length}</span><span class="sr-only"> branches</span></button>` : '<span class="node-kicker">Study note</span>'}<a class="node-link" href="#${node.id}" aria-label="Link to this ${branch ? 'branch' : 'note'}">Link<span aria-hidden="true"> ↗</span></a></div>${renderRelatedChapters(node)}
   </article>${branch ? `
   <ul class="tree-children" id="${childrenId}">${node.children.map(renderNode).join('\n')}</ul>` : ''}
 </li>`;
@@ -77,7 +117,7 @@ export function renderMindmap(source) {
   </header>
   <main class="map-shell" id="map-shell">
     <div class="map-intro">
-      <p><strong>A generated study aid.</strong> Prepared with FixMyDocuments; these notes include interpretation and context beyond the thesis. Use the thesis for quotations and primary-source reading.</p>
+      <p><strong>A generated study aid.</strong> Prepared with FixMyDocuments; these notes include interpretation and context beyond the thesis. Use the thesis for quotations and primary-source reading. <span class="related-chapter-explanation" id="chapter-link-explanation">Related thesis chapter links offer topical starting points for further reading. They are not citations or evidence for individual generated notes.</span></p>
       <p class="map-help" id="map-help">${nodes.length} connected ideas. Scroll to explore every branch. <span class="enhanced-help" hidden>Expand a card to explore; drag the background to pan. With the map focused, arrow keys pan, +/− zoom, F fits, and Home returns to the overview.</span></p>
     </div>
     <div class="map-tools" hidden>

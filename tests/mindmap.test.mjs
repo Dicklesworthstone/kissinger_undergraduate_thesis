@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseMindmap, renderMindmap, buildMindmap } from '../scripts/build-mindmap.mjs';
+import { parseMindmap, renderMindmap, buildMindmap, relatedThesisChapters, RELATED_THESIS_TOPICS } from '../scripts/build-mindmap.mjs';
 
 const source = await readFile(new URL('../content/mindmap.mmd', import.meta.url), 'utf8');
 
@@ -31,6 +31,42 @@ test('static map includes all content with local dependencies and source links',
   assert.match(html, /href="content\/mindmap\.mmd"/);
   assert.doesNotMatch(html, /(?:src|href)="https?:\/\//);
   assert.equal((html.match(/class="branch-toggle"/g) || []).length, 26);
+});
+
+test('related chapters cover the five themes without implying support for individual notes', () => {
+  const { nodes } = parseMindmap(source);
+  for (const theme of nodes.filter((node) => node.depth === 1)) {
+    const chapters = relatedThesisChapters(theme.label);
+    assert.ok(chapters.length >= 1 && chapters.length <= 3, theme.label);
+  }
+  for (const note of nodes.filter((node) => node.depth === 3)) {
+    assert.deepEqual(relatedThesisChapters(note.label), [], 'Generated note claims have no inferred citations');
+  }
+  for (const topic of RELATED_THESIS_TOPICS) {
+    assert.ok(nodes.some((node) => node.label === topic.label && node.depth <= 2), `Stale topic mapping: ${topic.label}`);
+  }
+  assert.deepEqual(relatedThesisChapters('A new claim about Spengler'), [], 'Keyword overlap must not imply source support');
+  assert.deepEqual(
+    relatedThesisChapters("🔄 Spengler’s Philosophy History as Intuition and Cultural Cycles"),
+    relatedThesisChapters("🔄 Spengler's Philosophy History as Intuition and Cultural Cycles"),
+    'Typographic apostrophes in the outline still identify the same exact topic',
+  );
+  const html = renderMindmap(source);
+  assert.equal((html.match(/class="related-chapters"/g) || []).length, 12);
+  assert.equal((html.match(/class="related-chapter"/g) || []).length, 17);
+  assert.match(html, /id="chapter-link-explanation"/);
+  assert.match(html, /They are not citations or evidence for individual generated notes/);
+});
+
+test('every related chapter link reaches an actual chapter in both publishing layouts', async () => {
+  const html = renderMindmap(source);
+  const chapters = [...html.matchAll(/class="related-chapter" href="kissinger_thesis\.html#([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(chapters.length, 17);
+  for (const directory of ['', 'docs/']) {
+    const thesis = await readFile(new URL(`../${directory}kissinger_thesis.html`, import.meta.url), 'utf8');
+    const headingIDs = new Set([...thesis.matchAll(/<h2 id="([^"]+)"/g)].map((match) => match[1]));
+    for (const id of chapters) assert.ok(headingIDs.has(id), `${directory || 'root/'} missing chapter ${id}`);
+  }
 });
 
 test('labels are escaped and duplicate labels keep distinct stable targets', () => {
