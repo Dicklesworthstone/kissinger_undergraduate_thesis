@@ -229,6 +229,42 @@ class BrowserRegressionTests(unittest.TestCase):
             page.reload(wait_until="networkidle")
             self.assertTrue(page.evaluate("document.documentElement.classList.contains('light')"))
 
+    def test_landing_remains_usable_without_scripts_or_external_services(self):
+        for mode in self.urls:
+            for mobile in [False, True]:
+                with self.subTest(mode=mode, mobile=mobile), self.page(mode, javascript=False, mobile=mobile) as (page, _):
+                    page.goto(self.urls[mode] + "index.html", wait_until="networkidle")
+                    expect(page.locator('a[href="kissinger_thesis.html"]')).to_be_visible()
+                    for extension in ["epub", "azw3", "mobi"]:
+                        expect(page.locator(f'a[href="kissinger_thesis.{extension}"]')).to_be_visible()
+                    hidden = page.locator(".reveal").evaluate_all(
+                        "cards => cards.filter(card => getComputedStyle(card).opacity === '0' || getComputedStyle(card).visibility === 'hidden').length"
+                    )
+                    self.assertEqual(hidden, 0)
+                    self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 1)
+
+    def test_mindmap_search_reveals_hidden_nodes_and_restores_overview(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                page.goto(self.urls[mode] + PREFIX + "mindmap.html", wait_until="networkidle")
+                expect(page.locator(".node-card")).to_have_count(126)
+                visible = lambda: page.locator(".node-card").evaluate_all("cards => cards.filter(card => card.getClientRects().length).length")
+                self.assertEqual(visible(), 6)
+                page.locator("#map-query").fill("Damasio")
+                expect(page.locator(".node-card.is-current-match")).to_be_visible()
+                self.assertIn("Damasio", page.locator(".node-card.is-current-match").inner_text())
+                self.assertGreater(visible(), 6)
+                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 1)
+                page.locator("#clear-search").click()
+                self.assertEqual(visible(), 6)
+                page.locator("#expand-map").click()
+                self.assertEqual(visible(), 126)
+                page.locator("#reset-map").click()
+                self.assertEqual(visible(), 6)
+            with self.subTest(mode=mode, javascript=False), self.page(mode, javascript=False) as (page, _):
+                page.goto(self.urls[mode] + PREFIX + "mindmap.html", wait_until="networkidle")
+                self.assertEqual(page.locator(".node-card").evaluate_all("cards => cards.filter(card => card.getClientRects().length).length"), 126)
+
     def test_denied_storage_keeps_reader_tools_working(self):
         deny = """Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });"""
         for mode in self.urls:

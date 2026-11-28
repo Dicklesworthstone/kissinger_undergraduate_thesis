@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+:root.dark { color-scheme: dark; }
+.backdrop-grid {
+  background-size: 24px 24px;
+  background-image: radial-gradient(circle at 1px 1px, rgba(0, 0, 0, .08) 1px, transparent 0);
+}
+.dark .backdrop-grid {
+  background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .12) 1px, transparent 0);
+}
+/* Resource cards must never depend on a reveal script to become visible. */
+.reveal { opacity: 1; transform: none; }
+button[hidden] { display: none; }
+footer a { overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid #2563eb; outline-offset: 4px; }
+.dark :focus-visible { outline-color: #93c5fd; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

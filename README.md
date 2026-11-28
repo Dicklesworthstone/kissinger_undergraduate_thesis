@@ -30,7 +30,7 @@ Explore Henry A. Kissinger’s undergraduate thesis — “The Meaning of Histor
 
 ## What’s Included
 
-- A landing page linking the complete thesis, downloadable ebooks, and generated study materials.
+- A landing page linking the complete thesis, downloadable ebooks, and generated study materials, with locally compiled styling and resource cards that remain visible without JavaScript.
 - Three pre-rendered readers: the thesis, mindmap outline, and summary with supporting questions. The complete text is in each HTML file, so reading does not require JavaScript, a Markdown fetch, or a third-party CDN.
 - A locally rendered, interactive mindmap with the original generated node text and hierarchy.
 - The authoritative thesis transcription at `docs/kissinger_thesis.md`, plus the original outline and summary Markdown files at the repository root.
@@ -88,7 +88,7 @@ Edit the source Markdown, then rebuild:
 
 The reader generator uses `templates/reader.html`, `assets/reader.css`, `assets/reader-tools.css`, and `assets/reader.js`. It renders Markdown and footnotes at build time, assigns deterministic section and passage anchors, retains unlinked source notes, and creates both publishing copies. The mindmap generator preserves the node hierarchy from its source. Do not edit generated reader or mindmap HTML directly.
 
-The landing page remains `index.html`; mirror landing-page edits to `docs/index.html`.
+Edit the landing page in `index.html`, with styles and utility configuration in `styles/`. The build compiles its local stylesheet and mirrors the page and stylesheet into `docs/`; it requires no runtime Tailwind or web-font requests.
 
 ## Local Preview and Browser Checks
 
@@ -102,7 +102,7 @@ Open `http://localhost:8000/`. To exercise the independent `/docs` publishing co
 python3 -m http.server 8001 --directory docs
 ```
 
-The browser regression suite starts its own servers for both configurations and blocks all external requests. It checks static reading, complete navigation, mobile controls, search, footnotes, saved positions, and unavailable browser storage.
+The browser regression suite starts its own servers for both configurations and blocks all external requests. It checks static reading, complete navigation, mobile controls, search, footnotes, saved positions, unavailable browser storage, landing-page access, and mindmap exploration.
 
 ```bash
 python3 -m pip install playwright

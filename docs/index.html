@@ -32,55 +32,20 @@
     <!-- Early theme init to avoid FOUC -->
     <script>
       (function () {
-        try {
-          const t = localStorage.getItem('theme');
-          const d = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (d) document.documentElement.classList.add('dark');
-        } catch (_) {}
+        let theme;
+        try { theme = localStorage.getItem('theme'); } catch (_) {}
+        const dark = theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
       })();
     </script>
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
     <link rel="mask-icon" href="safari-pinned-tab.svg" color="#0ea5e9" />
     <link rel="manifest" href="site.webmanifest" />
     
 
-    <!-- Tailwind CSS (CDN) -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
-            colors: {
-              brand: {
-                50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa',
-                500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af', 900: '#1e3a8a',
-              },
-            },
-            boxShadow: {
-              glow: '0 10px 30px rgba(30, 64, 175, 0.25)',
-            },
-            backgroundImage: {
-              grid: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.12) 1px, transparent 0)'
-            }
-          }
-        }
-      }
-    </script>
-    <style>
-      .backdrop-grid { background-size: 24px 24px; background-image: radial-gradient(circle at 1px 1px, rgba(0,0,0,0.08) 1px, transparent 0) }
-      .dark .backdrop-grid { background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.12) 1px, transparent 0) }
-      .reveal { opacity: 0; transform: translateY(8px); transition: opacity .6s ease, transform .6s ease }
-      .reveal-visible { opacity: 1; transform: none }
-      @media (prefers-reduced-motion: reduce) { .reveal { transition: none; transform: none } }
-    </style>
+    <link rel="stylesheet" href="assets/landing.css">
   </head>
   <body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans selection:bg-brand-400 selection:text-white">
     <a href="#content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand-600 focus:px-3 focus:py-2 focus:text-white">Skip to content</a>
@@ -104,7 +69,7 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button id="themeToggle" class="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm ring-1 ring-black/10 dark:ring-white/10 hover:bg-black/5 dark:hover:bg-white/10 transition" aria-label="Toggle theme">
+          <button id="themeToggle" hidden class="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm ring-1 ring-black/10 dark:ring-white/10 hover:bg-black/5 dark:hover:bg-white/10 transition" aria-label="Toggle theme">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="hidden dark:inline h-5 w-5 text-amber-500"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z"/></svg>
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="inline dark:hidden h-5 w-5 text-slate-700 dark:text-slate-200"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/></svg>
             <span class="hidden sm:inline">Theme</span>
@@ -239,7 +204,7 @@
     <footer class="relative border-t border-black/5 dark:border-white/10">
       <div class="mx-auto max-w-6xl px-6 py-8 text-xs text-slate-400">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <span class="text-slate-600 dark:text-slate-400">Built with Tailwind via CDN • No build step required</span>
+          <span class="text-slate-600 dark:text-slate-400">Read online or download an e-book</span>
           <a class="text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition" href="https://github.com/Dicklesworthstone/kissinger_undergraduate_thesis" target="_blank" rel="noopener noreferrer">
             github.com/Dicklesworthstone/kissinger_undergraduate_thesis
           </a>
@@ -248,28 +213,21 @@
     </footer>
 
     <script>
-      // Theme toggle
-      document.getElementById('themeToggle')?.addEventListener('click', () => {
+      // Theme is an enhancement; every resource remains visible without JavaScript.
+      const themeToggle = document.getElementById('themeToggle');
+      const syncThemeButton = () => {
+        const dark = document.documentElement.classList.contains('dark');
+        themeToggle.setAttribute('aria-pressed', String(dark));
+        themeToggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      };
+      themeToggle.hidden = false;
+      syncThemeButton();
+      themeToggle.addEventListener('click', () => {
         const root = document.documentElement;
         const isDark = root.classList.toggle('dark');
         try { localStorage.setItem('theme', isDark ? 'dark' : 'light'); } catch (_) {}
+        syncThemeButton();
       });
-
-      // Reveal on scroll
-      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!prefersReduced && 'IntersectionObserver' in window) {
-        const io = new IntersectionObserver((entries) => {
-          for (const e of entries) {
-            if (e.isIntersecting) {
-              e.target.classList.add('reveal-visible');
-              io.unobserve(e.target);
-            }
-          }
-        }, { threshold: 0.08 });
-        document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-      } else {
-        document.querySelectorAll('.reveal').forEach(el => el.classList.add('reveal-visible'));
-      }
     </script>
   </body>
   </html>
