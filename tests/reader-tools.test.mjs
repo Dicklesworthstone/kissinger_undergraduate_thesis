@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const commonJS = { exports: {} };
-vm.runInNewContext(readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8'), { module: commonJS });
+const context = { module: commonJS };
+vm.runInNewContext(readFileSync(new URL('../assets/search-core.js', import.meta.url), 'utf8'), context);
+vm.runInNewContext(readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8'), context);
 const { createStorage, readPreferences, readPosition, findLiteralRange, makeExcerpt, normalizeText } = commonJS.exports;
 
 test('reading preferences remain usable when browser storage is denied', () => {

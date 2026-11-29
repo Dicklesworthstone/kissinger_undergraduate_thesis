@@ -193,5 +193,24 @@ html[data-reader-texture="off"] body { background-image: none; }
 }
 .reader-bookmark-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .75rem; }
 #readerBookmarksDialog .reader-status + input:not([hidden]) { margin-bottom: 1rem; }
-.reader-bookmarks > li { display: flex; align-items: center; gap: .75rem; }
-.reader-bookmarks .reader-search-result { flex: 1; min-width: 0; }
+.reader-bookmarks > li { display: flex; align-items: flex-start; gap: .75rem; }
+.reader-bookmark-details { flex: 1; min-width: 0; }
+.reader-bookmark-controls { display: flex; flex-wrap: wrap; gap: .4rem; padding-top: 1rem; }
+.reader-bookmark-note { min-height: 7rem; resize: vertical; margin-bottom: .4rem; }
+#readerBookmarkName { margin-bottom: 1rem; }
+.reader-bookmark-saved-note {
+  margin: 0 .5rem 1rem;
+  padding: .65rem .8rem;
+  border-left: 3px solid var(--reader-ui-accent);
+  background: var(--reader-ui-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: .9rem;
+}
+.reader-bookmark-document { display: block; margin-bottom: .25rem; color: var(--reader-ui-muted); font-size: .75rem; }
+.reader-notebook-tools { padding-top: 1rem; border-top: 1px solid var(--reader-ui-border); }
+@media (max-width: 640px) {
+  .reader-bookmarks > li { flex-direction: column; gap: 0; padding-bottom: .75rem; }
+  .reader-bookmark-details { width: 100%; }
+  .reader-bookmark-controls { padding-top: 0; }
+}

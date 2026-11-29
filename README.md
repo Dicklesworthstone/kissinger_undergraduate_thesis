@@ -43,9 +43,9 @@ Explore Henry A. Kissinger’s undergraduate thesis — “The Meaning of Histor
 - **Save the complete web edition for offline reading:** choose Save for offline on the home page, any reader, or the mindmap. The saved copy includes the thesis, study aids, all local assets, Markdown sources, and ebook downloads. Search, navigation, and downloads continue to work without a connection. Use Check for updates and Update offline copy to refresh it; an interrupted download keeps your previous complete copy. Remove offline copy leaves your bookmarks and settings intact. External source websites still require a connection.
 - **Contents on every screen:** open Contents to navigate chapters on a phone or desktop. Every heading has a unique, shareable link, including repeated headings such as “Introduction” and “Answer.”
 - **Find passages across the edition:** search from the landing page to find a phrase in the thesis, outline, or summary, then open the matching passage.
-- **Bookmarks and passage links:** use the reader’s passage tools to bookmark a passage on this device or copy a direct link to share.
+- **Passage notes and a portable reading notebook:** open Bookmarks to save a passage with an optional name and personal notes. View saved passages in the current document or across all three readers; edit notes without losing older bookmarks. Export backup saves a JSON file, Import backup merges it while preserving newer local notes, and Export Markdown creates a readable notebook with excerpts and links to the published passages. Save edits before exporting. A changed or missing passage never silently removes its saved notes. Copy passage link still provides an exact destination to share.
 - **Follow related reading:** move between a mindmap node and its matching outline passage. Related-reading links in the study aids lead to relevant chapters and sections of the original thesis. In the Introductory Note, Kissinger’s suggested selections link directly to the text.
-- **Search:** search the current document for words or phrases, read contextual results, and jump directly to a passage. Search also works across inline formatting.
+- **Search:** search the current document for words or phrases, read contextual results, and jump directly to a passage. Search works across inline formatting and accepts ordinary typed apostrophes, quotation marks, whitespace, and dashes when the published text uses typographic variants. Matching keeps the original text intact.
 - **Resume reading:** your position is saved separately for each document on your device. Use the explicit Resume button when returning; incoming section links keep their destination.
 - **Footnote previews:** open a reference to read its note without leaving your place. The preview also links to the full note; ordinary references and backlinks remain usable without JavaScript.
 - **Reader settings:** adjust typeface, font size, line width, background, and header behavior. Theme and settings persist when browser storage is available; reading and controls still work when storage is blocked.
@@ -114,6 +114,7 @@ python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/browser_smoke.py
 python3 tests/offline_browser.py
+python3 tests/browser_notebook.py
 ```
 
 Offline regression checks save the edition, disconnect the browser, and exercise reading, search, the mindmap, source downloads, and recovery from interrupted updates at both publishing roots and a subpath. Offline saving requires HTTPS or localhost and a browser that permits service workers and cache storage. The browser can evict saved files when space is low; ebook downloads provide a separate portable copy.
@@ -124,7 +125,7 @@ An existing Chromium executable can be selected with `CHROMIUM_EXECUTABLE=/absol
 
 The reading text and chapter navigation are available without JavaScript. Enhancements use labeled controls and dialogs with keyboard focus management, Escape to close, visible focus states, and reduced-motion support. Contents panels scroll within the viewport, long text wraps on small screens, and reader preferences are validated before use.
 
-Search, reading position, and appearance settings run locally. They require no account or backend. Browser storage is optional, and saved progress is specific to the current browser and document. Direct source links and existing ebook downloads remain available from the publication.
+Search, notebooks, reading position, and appearance settings run locally. Notebook backup and Markdown export happen in your browser; importing validates the complete file before merging, keeps newer or equal local records, and does not upload notes. They require no account or backend. Browser storage is optional, and saved progress is specific to the current browser and document. Direct source links and existing ebook downloads remain available from the publication.
 
 ## Provenance
 These artifacts were prepared by Jeffrey Emanuel:

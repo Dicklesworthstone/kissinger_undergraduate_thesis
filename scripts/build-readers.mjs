@@ -258,7 +258,7 @@ export async function buildReaders({ root = ROOT, check = false } = {}) {
     stats.push({ document: doc.id, headings: rendered.headings.length, sourceNotes: rendered.footnoteDefinitions,
       referencedNotes: rendered.referencedNotes, unlinkedNotes: rendered.unlinkedNotes.length });
   }
-  for (const asset of ['reader.css', 'reader.js', 'reader-tools.css']) {
+  for (const asset of ['reader.css', 'reader.js', 'reader-tools.css', 'search-core.js']) {
     outputs.set(`docs/assets/${asset}`, await readFile(path.join(root, 'assets', asset), 'utf8'));
   }
   outputs.set('docs/safari-pinned-tab.svg', await readFile(path.join(root, 'safari-pinned-tab.svg'), 'utf8'));

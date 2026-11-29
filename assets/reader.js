@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const normalizeText = (value) => String(value || '').replace(/\s+/gu, ' ').trim();
+  const { normalizeText, prepareText, findLiteralRange, makeExcerpt } = globalThis.ReaderSearch;
   const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
 
   function createStorage(getStorage) {
@@ -70,36 +70,136 @@
     } catch (_) { return null; }
   }
 
-  // Search is literal, case-insensitive, and independent of inline Markdown formatting.
-  // Preserve correct snippet boundaries even when Unicode lowercasing changes string length.
-  function findLiteralRange(text, query, foldedText = text.toLowerCase()) {
-    const needle = query.toLowerCase();
-    if (!needle) return null;
-    const start = foldedText.indexOf(needle);
-    if (start < 0) return null;
-    const end = start + needle.length;
-    if (foldedText.length === text.length) return { start, end };
-    let foldedOffset = 0;
-    let originalOffset = 0;
-    let originalStart = null;
-    for (const character of text) {
-      const nextFoldedOffset = foldedOffset + character.toLowerCase().length;
-      if (originalStart === null && nextFoldedOffset > start) originalStart = originalOffset;
-      originalOffset += character.length;
-      if (nextFoldedOffset >= end) return { start: originalStart, end: originalOffset };
-      foldedOffset = nextFoldedOffset;
-    }
-    return null;
+  const notebookFormat = 'kissinger-reading-notebook';
+  const bookmarkFormat = 'kissinger-passage';
+  const bookmarkPrefix = 'reader:bookmark:';
+  const notebookMaxBytes = 5 * 1024 * 1024;
+  const notebookDocuments = {
+    thesis: { label: 'The thesis', path: 'kissinger_thesis.html' },
+    outline: { label: 'Mindmap outline', path: 'henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_mindmap_outline.html' },
+    summary: { label: 'Summary & questions', path: 'henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_summary.html' }
+  };
+
+  function validBookmark(value) {
+    return value && Object.hasOwn(notebookDocuments, value.documentId) &&
+      typeof value.anchor === 'string' && value.anchor.length > 0 && value.anchor.length <= 256 &&
+      !/[\s\u0000-\u001f\u007f]/u.test(value.anchor) &&
+      ['name', 'note', 'section', 'excerpt'].every(key => typeof value[key] === 'string') &&
+      value.name.length <= 120 && value.note.length <= 10000 &&
+      value.section.length <= 500 && value.excerpt.length <= 1000 &&
+      Number.isSafeInteger(value.updatedAt) && value.updatedAt >= 0;
   }
 
-  function makeExcerpt(text, range, context = 90) {
-    const start = Math.max(0, range.start - context);
-    const end = Math.min(text.length, range.end + context);
-    return {
-      before: (start ? '…' : '') + text.slice(start, range.start),
-      match: text.slice(range.start, range.end),
-      after: text.slice(range.end, end) + (end < text.length ? '…' : '')
-    };
+  function bookmarkKey(record) {
+    return `${bookmarkPrefix}${record.documentId}:${record.anchor}`;
+  }
+
+  function bookmarkFields(value) {
+    // Do not retain imported URLs, HTML, storage keys, or arbitrary object properties.
+    const { documentId, anchor, name, note, section, excerpt, updatedAt } = value;
+    return { documentId, anchor, name, note, section, excerpt, updatedAt };
+  }
+
+  function readBookmark(raw, documentId, anchor) {
+    if (raw === null) return null;
+    try {
+      const value = JSON.parse(raw);
+      if (value?.format === bookmarkFormat && value.version === 1 && validBookmark(value) &&
+          value.documentId === documentId && value.anchor === anchor) return bookmarkFields(value);
+    } catch (_) { /* Existing bookmarks are plain names, including the empty string. */ }
+    return { documentId, anchor, name: String(raw), note: '', section: '', excerpt: '', updatedAt: 0 };
+  }
+
+  function writeBookmark(storage, record) {
+    return storage.set(bookmarkKey(record), JSON.stringify({ format: bookmarkFormat, version: 1, ...bookmarkFields(record) }));
+  }
+
+  function collectBookmarks(storage) {
+    const records = [];
+    for (const key of storage.keys(bookmarkPrefix)) {
+      const match = /^reader:bookmark:(thesis|outline|summary):(.+)$/u.exec(key);
+      if (!match) continue;
+      const record = readBookmark(storage.get(key), match[1], match[2]);
+      if (record) records.push(record);
+    }
+    return records.sort((a, b) => a.documentId.localeCompare(b.documentId) || a.anchor.localeCompare(b.anchor));
+  }
+
+  function utf8ByteLength(text) {
+    let bytes = 0;
+    for (const character of text) {
+      const code = character.codePointAt(0);
+      bytes += code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4;
+    }
+    return bytes;
+  }
+
+  function serializeNotebook(records) {
+    const text = JSON.stringify({ format: notebookFormat, version: 1, bookmarks: records });
+    if (text.length > notebookMaxBytes || utf8ByteLength(text) > notebookMaxBytes) {
+      throw new Error('This notebook exceeds the 5 MB backup limit. Export Markdown to keep all your notes.');
+    }
+    return text;
+  }
+
+  function parseNotebook(text) {
+    if (typeof text !== 'string' || text.length > notebookMaxBytes || utf8ByteLength(text) > notebookMaxBytes) {
+      throw new Error('Choose a notebook backup smaller than 5 MB.');
+    }
+    let backup;
+    try { backup = JSON.parse(text); } catch (_) { throw new Error('This file is not valid JSON. No bookmarks were changed.'); }
+    if (!backup || backup.format !== notebookFormat || backup.version !== 1 ||
+        !Array.isArray(backup.bookmarks) || backup.bookmarks.length > 10000) {
+      throw new Error('Choose a version 1 Kissinger reading notebook backup. No bookmarks were changed.');
+    }
+    const unique = new Map();
+    for (const value of backup.bookmarks) {
+      if (!validBookmark(value)) throw new Error('The backup contains an invalid passage. No bookmarks were changed.');
+      const record = bookmarkFields(value);
+      const key = bookmarkKey(record);
+      const duplicate = unique.get(key);
+      if (duplicate && JSON.stringify(duplicate) !== JSON.stringify(record)) {
+        throw new Error('The backup contains conflicting copies of a passage. No bookmarks were changed.');
+      }
+      unique.set(key, record);
+    }
+    return [...unique.values()];
+  }
+
+  function mergeNotebook(storage, records) {
+    let imported = 0;
+    let kept = 0;
+    let persistent = true;
+    for (const record of records) {
+      const previous = readBookmark(storage.get(bookmarkKey(record)), record.documentId, record.anchor);
+      // Equal timestamps keep the local copy too: an ambiguous conflict must not
+      // discard a locally edited note. Importing the same backup is idempotent.
+      if (previous && previous.updatedAt >= record.updatedAt) { kept++; continue; }
+      if (!writeBookmark(storage, record)) persistent = false;
+      imported++;
+    }
+    return { imported, kept, persistent };
+  }
+
+  function notebookMarkdown(records) {
+    const escape = value => String(value).replace(/([\\`*_{}\[\]<>#!|])/gu, '\\$1');
+    const lines = ['# The Meaning of History — Reading notebook', '',
+      'Personal notes on the thesis and generated study aids. Passage links point to the published edition.', ''];
+    for (const documentId of Object.keys(notebookDocuments)) {
+      const entries = records.filter(record => record.documentId === documentId);
+      if (!entries.length) continue;
+      lines.push(`## ${notebookDocuments[documentId].label}`, '');
+      for (const record of entries) {
+        const href = 'https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/' +
+          notebookDocuments[documentId].path + '#' + encodeURIComponent(record.anchor)
+            .replace(/[!'()*]/gu, character => '%' + character.charCodeAt(0).toString(16).toUpperCase());
+        lines.push(`### ${escape(record.name || record.section || 'Saved passage')}`, '', `[Open passage](${href})`, '');
+        if (record.section) lines.push(`Section: ${escape(record.section)}`, '');
+        if (record.excerpt) lines.push(...record.excerpt.split('\n').map(line => '> ' + escape(line)), '');
+        if (record.note) lines.push('**My notes**', '', ...record.note.split('\n').map(escape), '');
+      }
+    }
+    return lines.join('\n');
   }
 
   function initialize(document) {
@@ -304,7 +404,7 @@
         sectionStack.length = level;
         sectionStack[level - 1] = normalizeText(node.textContent);
       }
-      passages.push({ node, text, folded: text.toLowerCase(), section: sectionStack.filter(Boolean).slice(-2).join(' › ') });
+      passages.push({ node, text, prepared: prepareText(text), section: sectionStack.filter(Boolean).slice(-2).join(' › ') });
     }
     const headings = passages.filter((passage) => /^H[1-6]$/.test(passage.node.tagName));
     const headingLinks = new Map();
@@ -379,8 +479,9 @@
         searchStatus.textContent = 'Search words or an exact phrase. Matching ignores capitalization.';
         return;
       }
+      const preparedQuery = prepareText(query);
       for (const passage of passages) {
-        const range = findLiteralRange(passage.text, query, passage.folded);
+        const range = findLiteralRange(passage.text, preparedQuery, passage.prepared);
         if (range) searchMatches.push({ passage, range });
       }
       appendResults();
@@ -400,6 +501,11 @@
       navigateTo(document.getElementById(link.dataset.readerTarget), search.dialog);
     });
     searchButton.addEventListener('click', () => openDialog(search.dialog, searchButton, searchInput));
+    const incomingQuery = normalizeText(new URLSearchParams(window.location.search).get('q')).slice(0, 200);
+    if (incomingQuery) {
+      searchInput.value = incomingQuery;
+      runSearch();
+    }
 
     // The static <details> TOC is always available. The dialog keeps mobile navigation
     // close at hand without scrolling away from the current passage.
@@ -610,6 +716,24 @@
     const resume = button('Resume reading', 'readerResume');
     resume.hidden = true;
     sessionTools.append(progressText, resume);
+    if (incomingQuery) {
+      const queryLabel = incomingQuery.length > 45 ? incomingQuery.slice(0, 45) + '…' : incomingQuery;
+      const incomingSearch = button(`Search results for “${queryLabel}”`, 'readerIncomingSearch');
+      incomingSearch.title = incomingQuery;
+      incomingSearch.setAttribute('aria-haspopup', 'dialog');
+      incomingSearch.setAttribute('aria-controls', search.dialog.id);
+      incomingSearch.addEventListener('click', () => {
+        searchInput.value = incomingQuery;
+        runSearch();
+        openDialog(search.dialog, incomingSearch, searchInput);
+      });
+      sessionTools.append(incomingSearch);
+      const incomingTarget = hashTarget(window.location.hash);
+      if (incomingTarget && reader.contains(incomingTarget)) {
+        incomingTarget.classList.add('reader-passage-current');
+        setTimeout(() => incomingTarget.classList.remove('reader-passage-current'), 5000);
+      }
+    }
     header.insertAdjacentElement('afterend', sessionTools);
 
     function probeOffset() {
@@ -626,7 +750,6 @@
       return items[Math.max(0, low - 1)] || null;
     }
     // Independent keys allow saves to different passages from concurrent tabs.
-    const bookmarkPrefix = `reader:bookmark:${documentId}:`;
     const bookmarks = makeDialog('readerBookmarksDialog', 'Bookmarks', 'Close bookmarks');
     const bookmarkToggle = dialogTrigger('Bookmarks', 'readerBookmarksToggle', bookmarks.dialog);
     const bookmarkSection = element('p', 'reader-result-context');
@@ -635,6 +758,12 @@
     const bookmarkName = element('input', 'reader-input');
     bookmarkName.id = bookmarkLabel.htmlFor = 'readerBookmarkName';
     bookmarkName.maxLength = 120;
+    const bookmarkNoteLabel = element('label', 'reader-field-label', 'Your notes (optional)');
+    const bookmarkNote = element('textarea', 'reader-input reader-bookmark-note');
+    bookmarkNote.id = bookmarkNoteLabel.htmlFor = 'readerBookmarkNote';
+    bookmarkNote.maxLength = 10000;
+    bookmarkNote.rows = 4;
+    bookmarkNote.placeholder = 'Questions, connections, or your interpretation of this passage';
     const bookmarkSave = button('Save passage', 'readerBookmarkSave');
     const copyLink = button('Copy passage link', 'readerBookmarkCopy');
     const bookmarkActions = element('div', 'reader-bookmark-actions');
@@ -645,45 +774,129 @@
     manualLink.setAttribute('aria-label', 'Passage link to copy');
     const bookmarkStatus = element('p', 'reader-status');
     bookmarkStatus.setAttribute('role', 'status');
+    const bookmarkScopeLabel = element('label', 'reader-field-label', 'Show saved passages from');
+    const bookmarkScope = element('select', 'reader-input');
+    bookmarkScope.id = bookmarkScopeLabel.htmlFor = 'readerBookmarkScope';
+    for (const [value, text] of [['document', 'This document'], ['edition', 'All three documents']]) {
+      const option = element('option', '', text);
+      option.value = value;
+      bookmarkScope.append(option);
+    }
     const bookmarkList = element('ul', 'reader-search-results reader-bookmarks');
+    const notebookTools = element('section', 'reader-notebook-tools');
+    const notebookActions = element('div', 'reader-bookmark-actions');
+    const exportBackup = button('Export backup', 'readerNotebookExport');
+    const exportMarkdown = button('Export Markdown', 'readerNotebookMarkdown');
+    const importBackup = button('Import backup', 'readerNotebookImport');
+    const importFile = element('input');
+    importFile.type = 'file';
+    importFile.accept = '.json,application/json';
+    importFile.hidden = true;
+    importFile.id = 'readerNotebookFile';
+    importFile.setAttribute('aria-label', 'Reading notebook backup');
+    notebookActions.append(exportBackup, exportMarkdown, importBackup, importFile);
+    const notebookStatus = element('p', 'reader-status');
+    notebookStatus.id = 'readerNotebookStatus';
+    notebookStatus.setAttribute('aria-live', 'polite');
+    notebookTools.append(element('h3', '', 'Back up your reading notebook'),
+      element('p', 'reader-status', 'Exports include saved passages and notes from all three documents. Import merges a backup, keeping any newer notes already in this browser. Files stay on your device.'),
+      notebookActions, notebookStatus);
     bookmarks.body.append(element('h3', '', 'Current passage'), bookmarkSection, bookmarkExcerpt,
-      bookmarkLabel, bookmarkName, bookmarkActions, bookmarkStatus, manualLink,
-      element('h3', '', 'Saved in this document'), bookmarkList);
+      bookmarkLabel, bookmarkName, bookmarkNoteLabel, bookmarkNote, bookmarkActions, bookmarkStatus, manualLink,
+      element('h3', '', 'Saved passages'), bookmarkScopeLabel, bookmarkScope, bookmarkList, notebookTools);
     let currentPassage;
+    const passageById = new Map(passages.map(passage => [passage.node.id, passage]));
+    const passageOrder = new Map(passages.map((passage, index) => [passage.node.id, index]));
+    const bookmarkDrafts = new Map();
+
+    function currentBookmark() {
+      if (!currentPassage) return null;
+      const record = {
+        documentId: currentPassage.documentId || documentId,
+        anchor: currentPassage.node?.id || currentPassage.anchor,
+        name: bookmarkName.value.trim(), note: bookmarkNote.value,
+        section: currentPassage.section.slice(0, 500), excerpt: currentPassage.text.slice(0, 1000),
+        updatedAt: Date.now()
+      };
+      const previous = readBookmark(storage.get(bookmarkKey(record)), record.documentId, record.anchor);
+      record.updatedAt = Math.max(record.updatedAt, previous?.updatedAt || 0);
+      return record;
+    }
+
+    function chooseBookmark(passage, focus = false) {
+      currentPassage = passage;
+      const record = currentBookmark();
+      const saved = readBookmark(storage.get(bookmarkKey(record)), record.documentId, record.anchor);
+      const draft = bookmarkDrafts.get(bookmarkKey(record));
+      bookmarkSection.textContent = notebookDocuments[record.documentId].label + (passage.section ? ' · ' + passage.section : '');
+      bookmarkExcerpt.textContent = previewText(passage.text) || 'This passage is not available in the current document. Its saved notes are retained.';
+      bookmarkName.value = draft?.name ?? saved?.name ?? '';
+      bookmarkNote.value = draft?.note ?? saved?.note ?? '';
+      bookmarkStatus.textContent = draft ? 'Unsaved changes. Choose Save passage or Update notes to keep them.' :
+        'Select text in the reader to choose a passage. Save your name and notes before leaving the page.';
+      manualLink.hidden = true;
+      updateSaveButton();
+      if (focus) {
+        bookmarks.body.scrollTop = 0;
+        bookmarkName.focus({ preventScroll: true });
+      }
+    }
 
     function previewText(text) {
       return text.length <= 160 ? text : text.slice(0, 160).replace(/\s+\S*$/, '') + '…';
     }
     function refreshBookmarkList() {
-      const keys = storage.keys(bookmarkPrefix);
       const fragment = document.createDocumentFragment();
-      for (const passage of passages) {
-        const key = bookmarkPrefix + passage.node.id;
-        if (!keys.has(key)) continue;
+      const records = collectBookmarks(storage).filter(record => bookmarkScope.value === 'edition' || record.documentId === documentId);
+      records.sort((a, b) => a.documentId.localeCompare(b.documentId) ||
+        (a.documentId === documentId ? (passageOrder.get(a.anchor) ?? Infinity) - (passageOrder.get(b.anchor) ?? Infinity) : 0) ||
+        b.updatedAt - a.updatedAt);
+      for (const record of records) {
+        const key = bookmarkKey(record);
+        const passage = record.documentId === documentId ? passageById.get(record.anchor) : null;
+        const excerpt = passage?.text || record.excerpt;
+        const section = passage?.section || record.section;
         const item = element('li');
+        const details = element('div', 'reader-bookmark-details');
         const link = element('a', 'reader-search-result');
-        link.href = `#${encodeURIComponent(passage.node.id)}`;
-        const name = storage.get(key);
-        link.append(element('span', 'reader-result-context', name || passage.section || 'Passage'),
-          element('span', 'reader-result-snippet', previewText(passage.text)));
+        link.href = (record.documentId === documentId ? '' : notebookDocuments[record.documentId].path) + `#${encodeURIComponent(record.anchor)}`;
+        link.append(element('span', 'reader-result-context', record.name || section || 'Passage'),
+          element('span', 'reader-result-snippet', previewText(excerpt) || 'Saved passage'));
+        if (bookmarkScope.value === 'edition') link.prepend(element('span', 'reader-bookmark-document', notebookDocuments[record.documentId].label));
         link.addEventListener('click', (event) => {
           if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          if (record.documentId !== documentId) return;
           event.preventDefault();
-          navigateTo(passage.node, bookmarks.dialog);
+          if (passage) navigateTo(passage.node, bookmarks.dialog);
+          else bookmarkStatus.textContent = 'This saved anchor is no longer in this edition. Your notes remain available to edit or export.';
         });
+        details.append(link);
+        if (record.note) details.append(element('p', 'reader-bookmark-saved-note', record.note));
+        if (record.documentId === documentId && !passage) details.append(element('p', 'reader-status', 'Passage unavailable in this edition; saved notes retained.'));
+        const controls = element('div', 'reader-bookmark-controls');
+        const edit = button('Edit');
+        edit.setAttribute('aria-label', `Edit bookmark: ${record.name || previewText(excerpt) || record.anchor}`);
+        edit.addEventListener('click', () => chooseBookmark(passage || {
+          documentId: record.documentId, anchor: record.anchor, section, text: excerpt
+        }, true));
         const remove = button('Remove');
-        remove.setAttribute('aria-label', `Remove bookmark: ${name || previewText(passage.text)}`);
+        remove.setAttribute('aria-label', `Remove bookmark: ${record.name || previewText(excerpt) || record.anchor}`);
         remove.addEventListener('click', () => {
           const next = item.nextElementSibling || item.previousElementSibling;
-          const nextHash = next?.querySelector('a')?.hash;
+          const nextHref = next?.querySelector('a')?.getAttribute('href');
           const persisted = storage.remove(key);
-          if (passage === currentPassage) bookmarkName.value = '';
+          bookmarkDrafts.delete(key);
+          if (currentBookmark() && bookmarkKey(currentBookmark()) === key) {
+            bookmarkName.value = '';
+            bookmarkNote.value = '';
+          }
           refreshBookmarkList();
-          const nextLink = [...bookmarkList.querySelectorAll('a')].find((other) => other.hash === nextHash);
+          const nextLink = [...bookmarkList.querySelectorAll('a')].find(other => other.getAttribute('href') === nextHref);
           (nextLink || bookmarkName).focus();
           bookmarkStatus.textContent = persisted ? 'Bookmark removed.' : 'Bookmark removed for this visit. Browser storage is unavailable.';
         });
-        item.append(link, remove);
+        controls.append(edit, remove);
+        item.append(details, controls);
         fragment.append(item);
       }
       if (!fragment.childElementCount) fragment.append(element('li', 'reader-status', 'No saved passages yet.'));
@@ -691,16 +904,31 @@
       updateSaveButton();
     }
     function updateSaveButton() {
-      const previous = storage.get(bookmarkPrefix + currentPassage.node.id);
-      const name = bookmarkName.value.trim();
-      bookmarkSave.disabled = previous === name;
-      bookmarkSave.textContent = previous === null ? 'Save passage' : previous === name ? 'Saved' : 'Update name';
+      const record = currentBookmark();
+      if (!record) return;
+      const previous = readBookmark(storage.get(bookmarkKey(record)), record.documentId, record.anchor);
+      bookmarkSave.disabled = !!previous && previous.name === record.name && previous.note === record.note;
+      bookmarkSave.textContent = !previous ? 'Save passage' : bookmarkSave.disabled ? 'Saved' :
+        previous.note === record.note ? 'Update name' : 'Update notes';
     }
-    bookmarkName.addEventListener('input', updateSaveButton);
+    for (const input of [bookmarkName, bookmarkNote]) input.addEventListener('input', () => {
+      const record = currentBookmark();
+      updateSaveButton();
+      if (bookmarkSave.disabled) {
+        bookmarkDrafts.delete(bookmarkKey(record));
+        bookmarkStatus.textContent = 'Your saved passage is up to date.';
+      } else {
+        bookmarkDrafts.set(bookmarkKey(record), { name: bookmarkName.value, note: bookmarkNote.value });
+        bookmarkStatus.textContent = 'Unsaved changes. Choose ' + bookmarkSave.textContent + ' to keep your notes.';
+      }
+    });
+    bookmarkScope.addEventListener('change', refreshBookmarkList);
     bookmarkSave.addEventListener('click', () => {
-      const persisted = storage.set(bookmarkPrefix + currentPassage.node.id, bookmarkName.value.trim());
+      const record = currentBookmark();
+      const persisted = writeBookmark(storage, record);
+      bookmarkDrafts.delete(bookmarkKey(record));
       refreshBookmarkList();
-      bookmarkStatus.textContent = persisted ? 'Bookmark saved in this browser.' : 'Saved for this visit. Browser storage is unavailable.';
+      bookmarkStatus.textContent = persisted ? 'Bookmark saved in this browser.' : 'Saved for this visit. Browser storage is unavailable; export a backup before leaving.';
       bookmarkName.focus();
     });
     bookmarkName.addEventListener('keydown', (event) => {
@@ -710,8 +938,9 @@
       }
     });
     copyLink.addEventListener('click', async () => {
-      const url = new URL(window.location.href);
-      url.hash = encodeURIComponent(currentPassage.node.id);
+      const record = currentBookmark();
+      const url = new URL(notebookDocuments[record.documentId].path, window.location.href);
+      url.hash = encodeURIComponent(record.anchor);
       try {
         await navigator.clipboard.writeText(url.href);
         bookmarkStatus.textContent = 'Passage link copied.';
@@ -742,17 +971,65 @@
     let pointerSelection;
     bookmarkToggle.addEventListener('pointerdown', () => { pointerSelection = selectedPassage(); });
     bookmarkToggle.addEventListener('click', (event) => {
-      currentPassage = (event.detail && pointerSelection) || selectedPassage() ||
+      const passage = (event.detail && pointerSelection) || selectedPassage() ||
         visibleLinkedPassage() || nearestPassage(passages, probeOffset());
       pointerSelection = null;
-      if (!currentPassage) return;
-      bookmarkSection.textContent = currentPassage.section;
-      bookmarkExcerpt.textContent = previewText(currentPassage.text);
-      bookmarkName.value = storage.get(bookmarkPrefix + currentPassage.node.id) || '';
-      bookmarkStatus.textContent = 'To choose another passage, select its text in the reader.';
-      manualLink.hidden = true;
+      if (!passage) return;
+      chooseBookmark(passage);
       refreshBookmarkList();
       openDialog(bookmarks.dialog, bookmarkToggle, bookmarkName);
+    });
+
+    function exportRecords(enrich = false) {
+      return collectBookmarks(storage).map(record => {
+        const passage = enrich && record.documentId === documentId && passageById.get(record.anchor);
+        return passage ? { ...record, section: passage.section.slice(0, 500), excerpt: passage.text.slice(0, 1000) } : record;
+      });
+    }
+    function downloadNotebook(contents, filename, type) {
+      const url = URL.createObjectURL(new Blob([contents], { type }));
+      const link = element('a');
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+    function exportNotebook(markdown) {
+      const records = exportRecords(markdown);
+      if (!records.length) { notebookStatus.textContent = 'Save a passage first, then export your notebook.'; return; }
+      let contents;
+      try { contents = markdown ? notebookMarkdown(records) : serializeNotebook(records); }
+      catch (error) { notebookStatus.textContent = error.message; return; }
+      downloadNotebook(contents, 'kissinger-reading-notebook.' + (markdown ? 'md' : 'json'),
+        markdown ? 'text/markdown;charset=utf-8' : 'application/json');
+      notebookStatus.textContent = `${records.length} saved ${records.length === 1 ? 'passage' : 'passages'} exported.` +
+        (bookmarkDrafts.size ? ' Unsaved edits are not included; save them and export again.' : '');
+    }
+    exportBackup.addEventListener('click', () => exportNotebook(false));
+    exportMarkdown.addEventListener('click', () => exportNotebook(true));
+    importBackup.addEventListener('click', () => importFile.click());
+    importFile.addEventListener('change', async () => {
+      const file = importFile.files?.[0];
+      importFile.value = '';
+      if (!file) return;
+      importBackup.disabled = true;
+      try {
+        if (file.size > notebookMaxBytes) throw new Error('Choose a notebook backup smaller than 5 MB.');
+        const records = parseNotebook(await file.text());
+        const { imported, kept, persistent } = mergeNotebook(storage, records);
+        refreshBookmarkList();
+        // Preserve a draft being edited while refreshing a saved passage changed by import.
+        if (currentPassage) chooseBookmark(currentPassage);
+        notebookStatus.textContent = `${imported} imported; ${kept} existing or newer ${kept === 1 ? 'passage' : 'passages'} kept.` +
+          (persistent ? '' : ' Browser storage is unavailable. Imported notes last for this visit; export a backup before leaving.') +
+          (records.some(record => record.documentId !== documentId) ? ' Choose All three documents to see every imported passage.' : '');
+      } catch (error) {
+        notebookStatus.textContent = error.message || 'Could not read this backup. No bookmarks were changed.';
+      } finally {
+        importBackup.disabled = false;
+      }
     });
     function capturePosition() {
       const passage = nearestPassage(passages, probeOffset());
@@ -878,7 +1155,17 @@
       if (event.key === null || event.key?.startsWith(bookmarkPrefix)) {
         if (event.key === null) storage.clearCache();
         else storage.forgetCached(event.key);
-        if (bookmarks.dialog.open) refreshBookmarkList();
+        if (bookmarks.dialog.open) {
+          refreshBookmarkList();
+          const record = currentBookmark();
+          if (record && (event.key === null || event.key === bookmarkKey(record))) {
+            if (bookmarkDrafts.has(bookmarkKey(record))) {
+              bookmarkStatus.textContent = 'This passage changed in another tab. Your unsaved edits are still here; review the saved note below before updating.';
+            } else {
+              chooseBookmark(currentPassage);
+            }
+          }
+        }
         if (event.key !== null) return;
       }
       if (event.key === null || event.key === 'theme' || event.key?.startsWith('reader:')) {
@@ -898,7 +1185,9 @@
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = { normalizeText, createStorage, readPreferences, readPosition, findLiteralRange, makeExcerpt };
+    module.exports = { normalizeText, createStorage, readPreferences, readPosition, findLiteralRange, makeExcerpt,
+      notebookFormat, notebookMaxBytes, utf8ByteLength, serializeNotebook,
+      readBookmark, writeBookmark, collectBookmarks, parseNotebook, mergeNotebook, notebookMarkdown };
   } else if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => initialize(document), { once: true });
   } else {
