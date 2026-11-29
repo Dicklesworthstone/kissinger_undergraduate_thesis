@@ -7,6 +7,7 @@ import MarkdownIt from 'markdown-it';
 import footnote from 'markdown-it-footnote';
 import { connectOutlineTokens, parseMindmap } from './outline-map.mjs';
 import { addRelatedReading } from './related-reading.mjs';
+import { collectSourceNotes, sourceNoteId } from './source-catalog.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const PREFIX = 'henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf';
@@ -83,8 +84,6 @@ function blockTokens(state, tag, text) {
   return [open, inlineToken(state, text), close];
 }
 
-const sourceNoteId = (label) => `source-note-${encodeURIComponent(label)}`;
-
 function sourceNoteLink(label, { referenced = false } = {}) {
   // IDs retain the source-label encoding used by the original unlinked notes.
   // Encode the *whole ID* for a URL: a literal percent sign in an ID must survive
@@ -109,6 +108,7 @@ function preserveSourceNotes(md) {
   // Capture unreferenced definitions after inline parsing, before that removal occurs.
   md.core.ruler.before('footnote_tail', 'capture_unlinked_source_notes', (state) => {
     const notes = [];
+    const definitions = [];
     for (let i = 0; i < state.tokens.length; i++) {
       const token = state.tokens[i];
       if (token.type !== 'footnote_reference_open') continue;
@@ -117,9 +117,11 @@ function preserveSourceNotes(md) {
       while (++i < state.tokens.length && state.tokens[i].type !== 'footnote_reference_close') {
         content.push(state.tokens[i]);
       }
+      definitions.push({ label, tokens: content });
       if (state.env.footnotes.refs[`:${label}`] < 0) notes.push({ label, tokens: content });
     }
     state.env.unlinkedNotes = notes;
+    state.env.sourceNoteDefinitions = definitions;
   });
 
   md.core.ruler.after('footnote_tail', 'append_unlinked_source_notes', (state) => {
@@ -244,6 +246,9 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
     unlinkedNotes: (env.unlinkedNotes || []).map(({ label }) => label),
     footnoteDefinitions: Object.keys(env.footnotes?.refs || {}).length,
     referencedNotes: (env.footnotes?.list || []).length,
+    sourceNotes: collectSourceNotes(md, tokens, env, {
+      documentFile: (DOCUMENTS.find((document) => document.id === documentId) || DOCUMENTS[0]).output,
+    }),
   };
 }
 

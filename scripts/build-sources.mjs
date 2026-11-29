@@ -1,0 +1,108 @@
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DOCUMENTS, renderMarkdown } from './build-readers.mjs';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+const href = (id) => `kissinger_thesis.html#${encodeURIComponent(id)}`;
+const excerpt = (text) => text.length > 260 ? text.slice(0, 260).replace(/\s+\S*$/, '') + '…' : text;
+
+export function sourceHost(value) {
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) ? url.hostname.replace(/^www\./, '') : null;
+  } catch (_) { return null; }
+}
+
+export function renderSources(notes) {
+  const linked = notes.filter((note) => note.linked).length;
+  const hosts = [...new Set(notes.flatMap((note) => note.links.map((link) => sourceHost(link.href))).filter(Boolean))].sort();
+  const cards = notes.map((note) => {
+    const websites = [...new Set(note.links.map((link) => sourceHost(link.href)).filter(Boolean))];
+    const passages = new Map();
+    for (const ref of note.references) {
+      const id = ref.passageId || ref.id;
+      if (!passages.has(id)) passages.set(id, { ...ref, occurrences: [] });
+      passages.get(id).occurrences.push(ref.id);
+    }
+    const references = passages.size ? `<details class="source-references"><summary>${passages.size} citing ${passages.size === 1 ? 'passage' : 'passages'}${note.references.length > passages.size ? ` · ${note.references.length} references` : ''}</summary><ol>${[...passages].map(([id, ref]) => `<li><a href="${escapeHtml(href(id))}" data-source-passage>${escapeHtml(ref.section || 'Read the citing passage')}</a><p>${escapeHtml(excerpt(ref.text))}</p><span class="source-occurrences">${ref.occurrences.map((id, index) => `<a href="${escapeHtml(href(id))}" data-source-reference>Open reference${ref.occurrences.length > 1 ? ` ${index + 1}` : ''}</a>`).join(' · ')}</span></li>`).join('')}</ol></details>` : '<p class="source-unlinked">No matching in-text reference exists in the transcription. No passage association has been inferred.</p>';
+    return `<article class="source-card" id="${escapeHtml(note.id)}" tabindex="-1" data-source-label="${escapeHtml(note.label)}" data-source-linked="${note.linked}" data-source-hosts="${escapeHtml(JSON.stringify(websites))}">
+  <header><h2><a href="#${escapeHtml(encodeURIComponent(note.id))}">Source note <code>[^${escapeHtml(note.label)}]</code></a></h2><span class="source-kind">${note.linked ? 'Referenced in the text' : 'Unlinked source note'}</span></header>
+  <div class="source-body">${note.html}</div>
+  <p class="source-location"><a href="${escapeHtml(href(note.id))}">Open this note in the thesis</a>${websites.length ? `<span>Source websites: ${websites.map(escapeHtml).join(', ')}</span>` : ''}</p>
+  ${references}
+</article>`;
+  }).join('\n');
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Explore all ${notes.length} original source notes in The Meaning of History, their external source links, and every explicitly citing passage.">
+  <title>Sources and Citing Passages — The Meaning of History</title>
+  <link rel="canonical" href="https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="assets/reader.css">
+  <link rel="stylesheet" href="assets/sources.css">
+  <link rel="stylesheet" href="assets/offline.css">
+  <script src="assets/search-core.js" defer></script>
+  <script src="assets/sources.js" defer></script>
+  <script src="assets/offline.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#source-notes">Skip to source notes</a>
+  <header id="siteHeader"><a class="site-brand" href="index.html">The Meaning of History</a><nav class="header-actions" aria-label="Edition navigation"><a href="index.html">Home</a><a href="kissinger_thesis.html">Read thesis</a><a href="sources.json" download>Download source catalog</a><button id="sources-theme" type="button" hidden>Dark</button></nav></header>
+  <main class="sources-main">
+    <section class="reader-intro" aria-label="About the source catalog">
+      <p class="eyebrow">Kissinger Undergraduate Thesis · Research</p>
+      <h1 class="reader-label">Sources and citing passages</h1>
+      <p class="edition-note">All ${notes.length} source notes, with their original labels and text: ${linked} referenced notes and ${notes.length - linked} unlinked notes. External links come from the transcription. Citing passages below reflect explicit references, not inferred relationships.</p>
+      <section data-offline-panel aria-label="Offline reading" hidden></section>
+    </section>
+    <form id="sources-filter" class="sources-filter" role="search" hidden>
+      <div class="source-query"><label for="sources-query">Search notes, labels, or source URLs</label><input id="sources-query" name="q" type="search" maxlength="200" placeholder="Try Kant, 2_13, Gutenberg, or a quoted phrase" autocomplete="off"></div>
+      <div><label for="sources-references">Reference status</label><select id="sources-references" name="references"><option value="all">All source notes</option><option value="linked">Referenced in the text</option><option value="unlinked">Unlinked notes</option></select></div>
+      <div><label for="sources-host">Source website</label><select id="sources-host" name="host"><option value="">All websites</option>${hosts.map((host) => `<option value="${escapeHtml(host)}">${escapeHtml(host)}</option>`).join('')}</select></div>
+      <div class="sources-filter-actions"><button type="submit">Search sources</button><button type="button" id="sources-clear">Clear filters</button></div>
+    </form>
+    <p id="sources-status" role="status" aria-live="polite">${notes.length} source notes.</p>
+    <div id="source-notes">${cards}</div>
+    <button id="sources-more" type="button" hidden>Show more notes</button>
+    <p id="sources-empty" hidden>No source notes match these filters. Try a shorter phrase or clear the filters.</p>
+    <noscript><p>All notes and citing passages are available above without JavaScript. Use your browser’s Find command to search them.</p></noscript>
+  </main>
+  <footer class="reader-footer"><p><a href="#source-notes">Back to source notes</a> · <a href="kissinger_thesis.html">Read the thesis</a> · <a href="sources.json" download>Download the source catalog</a></p></footer>
+</body>
+</html>
+`;
+}
+
+export async function buildSources({ root = ROOT, check = false } = {}) {
+  const source = await readFile(path.join(root, DOCUMENTS[0].source), 'utf8');
+  const { sourceNotes: notes } = renderMarkdown(source);
+  if (!Array.isArray(notes) || !notes.length) throw new Error('The thesis source catalog is empty.');
+  const html = renderSources(notes);
+  const json = JSON.stringify({ version: 1, document: 'thesis', title: DOCUMENTS[0].title,
+    canonical: 'https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html',
+    notes: notes.map(({ html: _html, ...note }) => note) }, null, 2) + '\n';
+  const outputs = new Map([['sources.html', html], ['docs/sources.html', html], ['sources.json', json], ['docs/sources.json', json]]);
+  for (const name of ['sources.js', 'sources.css']) outputs.set(`docs/assets/${name}`, await readFile(path.join(root, 'assets', name), 'utf8'));
+  const stale = [];
+  for (const [relative, value] of outputs) {
+    let previous;
+    try { previous = await readFile(path.join(root, relative), 'utf8'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (previous === value) continue;
+    if (check) stale.push(relative);
+    else { await mkdir(path.dirname(path.join(root, relative)), { recursive: true }); await writeFile(path.join(root, relative), value); }
+  }
+  if (stale.length) throw new Error(`Source explorer is stale. Run npm run build:\n${stale.join('\n')}`);
+  return { notes: notes.length, references: notes.reduce((total, note) => total + note.references.length, 0), outputs };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const result = await buildSources({ check: process.argv.includes('--check') });
+  console.log(`Sources: ${result.notes} notes and ${result.references} explicit references; both publishing roots synchronized`);
+}

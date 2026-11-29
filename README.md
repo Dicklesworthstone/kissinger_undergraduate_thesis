@@ -19,6 +19,7 @@ Explore Henry A. Kissinger’s undergraduate thesis — “The Meaning of Histor
 ## Quick Links
 - Live Site: [dicklesworthstone.github.io/kissinger_undergraduate_thesis](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/)
 - Read Thesis (HTML): [kissinger_thesis.html](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html)
+- Sources and Citing Passages: [sources.html](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html)
 - Thesis (EPUB with all source notes): [kissinger_thesis_complete.epub](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis_complete.epub)
 - Thesis (original EPUB): [kissinger_thesis.epub](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.epub)
 - Thesis (Kindle AZW3): [kissinger_thesis.azw3](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.azw3)
@@ -49,6 +50,7 @@ Explore Henry A. Kissinger’s undergraduate thesis — “The Meaning of Histor
 - **Resume reading:** your position is saved separately for each document on your device. Use the explicit Resume button when returning; incoming section links keep their destination.
 - **Footnote previews:** open a reference to read its note without leaving your place. The preview also links to the full note; ordinary references and backlinks remain usable without JavaScript.
 - **Stable source-note citations:** all 522 source notes have permalinks based on their original transcription labels. These identities survive inserting earlier references; existing numbered links remain supported. The complete EPUB carries the same stable note targets.
+- **Sources and citing passages:** search all 522 notes by their text, original labels, or source URLs; filter by reference status and source website. Each note links to its place in the thesis and every explicit citing passage. Share a filtered search or a stable note link, or download the complete JSON catalog. The catalog works offline with the saved edition, and every note remains accessible without JavaScript. Unlinked notes retain their original text without inferred passage associations.
 - **Reader settings:** adjust typeface, font size, line width, background, and header behavior. Theme and settings persist when browser storage is available; reading and controls still work when storage is blocked.
 - **Source completeness:** the thesis includes a clearly labeled “Unlinked source notes” section containing the 175 original footnote definitions that have no matching in-text reference. Their original labels and text are retained; the reader does not guess which passage each belongs to.
 - **Mindmap exploration:** expand or collapse branches, search nodes, zoom, fit the diagram, and navigate with keyboard or pointer controls. Home, thesis, and outline links stay available.
