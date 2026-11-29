@@ -6,7 +6,8 @@ import vm from 'node:vm';
 const commonJS = { exports: {} };
 const context = { module: commonJS };
 vm.runInNewContext(readFileSync(new URL('../assets/search-core.js', import.meta.url), 'utf8'), context);
-vm.runInNewContext(readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8'), context);
+const readerSource = readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8');
+vm.runInNewContext(readerSource, context);
 const { createStorage, readPreferences, readPosition, findLiteralRange, makeExcerpt, normalizeText } = commonJS.exports;
 
 test('reading preferences remain usable when browser storage is denied', () => {
@@ -71,4 +72,45 @@ test('saved positions are document-scoped and reject corrupt or incompatible dat
   const bounded = readPosition(JSON.stringify({ ...valid, offset: -4, progress: 9 }), 'thesis');
   assert.equal(bounded.offset, 0);
   assert.equal(bounded.progress, 1);
+});
+
+test('actual storage-event handling retains failed writes and deletions without stale durable reads', () => {
+  const values = new Map();
+  let denied = false;
+  const disk = {
+    getItem: key => values.get(key) ?? null,
+    setItem(key, value) { if (denied) throw Error('quota exceeded'); values.set(key, value); },
+    removeItem(key) { if (denied) throw Error('storage denied'); values.delete(key); },
+    key: index => [...values.keys()][index] ?? null,
+    get length() { return values.size; }
+  };
+  const storage = createStorage(() => disk);
+  const key = 'reader:bookmark:thesis:the-argument';
+  storage.set(key, 'Original');
+  denied = true;
+  assert.equal(storage.set(key, 'Session-only save'), false);
+  values.set(key, 'Saved by another tab');
+  let onStorage;
+  const start = readerSource.indexOf("    window.addEventListener('storage', (event) => {");
+  const end = readerSource.indexOf('    const syncHeaderOffset', start);
+  assert.ok(start >= 0 && end > start);
+  vm.runInNewContext(readerSource.slice(start, end), {
+    window: { addEventListener(_event, handler) { onStorage = handler; } },
+    storage, bookmarkPrefix: 'reader:bookmark:', bookmarks: { dialog: { open: false } },
+    preferences: {}, readPreferences, applyPreferences() {}, applyTheme() {}, updateProgress() {}
+  });
+  onStorage({ key, newValue: values.get(key) });
+  assert.equal(storage.get(key), 'Session-only save');
+  onStorage({ key: null, newValue: null });
+  assert.equal(storage.get(key), 'Session-only save');
+  assert.equal(storage.remove(key), false);
+  onStorage({ key, newValue: 'Another external edit' });
+  assert.equal(storage.get(key), null);
+  assert.equal(storage.keys('reader:bookmark:').has(key), false);
+  denied = false;
+  storage.set('reader:font', '1.2');
+  values.set('reader:font', '1.3');
+  assert.equal(storage.get('reader:font'), '1.3', 'Durable values are read fresh even before an event arrives');
+  onStorage({ key: 'reader:font', newValue: '1.3' });
+  assert.equal(readPreferences(storage).font, 1.3);
 });

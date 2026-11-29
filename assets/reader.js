@@ -13,12 +13,12 @@
         try { return getStorage().getItem(key); } catch (_) { return null; }
       },
       set(key, value) {
-        memory.set(key, String(value));
-        try { getStorage().setItem(key, String(value)); return true; } catch (_) { return false; }
+        try { getStorage().setItem(key, String(value)); memory.delete(key); return true; }
+        catch (_) { memory.set(key, String(value)); return false; }
       },
       remove(key) {
-        memory.set(key, null);
-        try { getStorage().removeItem(key); return true; } catch (_) { return false; }
+        try { getStorage().removeItem(key); memory.delete(key); return true; }
+        catch (_) { memory.set(key, null); return false; }
       },
       keys(prefix) {
         const keys = new Set();
@@ -37,8 +37,9 @@
         }
         return keys;
       },
-      clearCache() { memory.clear(); },
-      forgetCached(key) { memory.delete(key); }
+      // Only failed writes live in memory. External storage events must not discard them.
+      clearCache() {},
+      forgetCached() {}
     };
   }
 
@@ -108,6 +109,21 @@
           value.documentId === documentId && value.anchor === anchor) return bookmarkFields(value);
     } catch (_) { /* Existing bookmarks are plain names, including the empty string. */ }
     return { documentId, anchor, name: String(raw), note: '', section: '', excerpt: '', updatedAt: 0 };
+  }
+
+  function nextBookmarkTimestamp(previous, now = Date.now()) {
+    if (!Number.isSafeInteger(now) || now < 0) {
+      throw new Error('The current edit time is invalid. Your draft is still here; copy your notes before leaving.');
+    }
+    if (previous && (!Number.isSafeInteger(previous.updatedAt) || previous.updatedAt < 0 || previous.updatedAt >= Number.MAX_SAFE_INTEGER)) {
+      throw new Error('This bookmark\'s edit time cannot advance. Your draft is still here; copy your notes before leaving.');
+    }
+    return Math.max(now, previous ? previous.updatedAt + 1 : 0);
+  }
+
+  function saveBookmark(storage, record) {
+    const previous = readBookmark(storage.get(bookmarkKey(record)), record.documentId, record.anchor);
+    return writeBookmark(storage, { ...record, updatedAt: nextBookmarkTimestamp(previous, record.updatedAt) });
   }
 
   function writeBookmark(storage, record) {
@@ -839,8 +855,6 @@
         section: currentPassage.section.slice(0, 500), excerpt: currentPassage.text.slice(0, 1000),
         updatedAt: Date.now()
       };
-      const previous = readBookmark(storage.get(bookmarkKey(record)), record.documentId, record.anchor);
-      record.updatedAt = Math.max(record.updatedAt, previous?.updatedAt || 0);
       return record;
     }
 
@@ -945,12 +959,17 @@
     });
     bookmarkScope.addEventListener('change', refreshBookmarkList);
     bookmarkSave.addEventListener('click', () => {
-      const record = currentBookmark();
-      const persisted = writeBookmark(storage, record);
-      bookmarkDrafts.delete(bookmarkKey(record));
-      refreshBookmarkList();
-      bookmarkStatus.textContent = persisted ? 'Bookmark saved in this browser.' : 'Saved for this visit. Browser storage is unavailable; export a backup before leaving.';
-      bookmarkName.focus();
+      try {
+        const record = currentBookmark();
+        const persisted = saveBookmark(storage, record);
+        bookmarkDrafts.delete(bookmarkKey(record));
+        refreshBookmarkList();
+        bookmarkStatus.textContent = persisted ? 'Bookmark saved in this browser.' : 'Saved for this visit. Browser storage is unavailable; export a backup before leaving.';
+        bookmarkName.focus();
+      } catch (error) {
+        bookmarkStatus.textContent = error.message || 'Could not save this passage. Your draft is still here.';
+        bookmarkNote.focus();
+      }
     });
     bookmarkName.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && !event.isComposing) {
@@ -1208,7 +1227,7 @@
   if (typeof module === 'object' && module.exports) {
     module.exports = { normalizeText, createStorage, readPreferences, readPosition, findLiteralRange, makeExcerpt,
       notebookFormat, notebookMaxBytes, utf8ByteLength, serializeNotebook,
-      readBookmark, writeBookmark, collectBookmarks, parseNotebook, mergeNotebook, notebookMarkdown };
+      nextBookmarkTimestamp, saveBookmark, readBookmark, writeBookmark, collectBookmarks, parseNotebook, mergeNotebook, notebookMarkdown };
   } else if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => initialize(document), { once: true });
   } else {

@@ -7,9 +7,10 @@ import MarkdownIt from 'markdown-it';
 const commonJS = { exports: {} };
 const context = { module: commonJS };
 vm.runInNewContext(readFileSync(new URL('../assets/search-core.js', import.meta.url), 'utf8'), context);
-vm.runInNewContext(readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8'), context);
+const readerSource = readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8');
+vm.runInNewContext(readerSource, context);
 const { createStorage, notebookFormat, notebookMaxBytes, utf8ByteLength, serializeNotebook, readBookmark, writeBookmark, collectBookmarks,
-  parseNotebook, mergeNotebook, notebookMarkdown } = commonJS.exports;
+  nextBookmarkTimestamp, saveBookmark, parseNotebook, mergeNotebook, notebookMarkdown } = commonJS.exports;
 
 function memoryStorage() {
   return createStorage(() => { throw new Error('Browser storage denied'); });
@@ -140,4 +141,91 @@ test('import and export limits count UTF-8 bytes, including multibyte notes', ()
   assert.ok(Buffer.byteLength(text) > notebookMaxBytes);
   assert.throws(() => parseNotebook(text), /5 MB/);
   assert.throws(() => serializeNotebook(records), /Export Markdown/);
+});
+
+test('editing a future-dated v1 bookmark advances time and restores over its older backup', () => {
+  const source = memoryStorage(), target = memoryStorage();
+  const original = record({ note: 'Original future-dated note', updatedAt: 8000 });
+  writeBookmark(source, original);
+  writeBookmark(target, original);
+  const draft = { ...original, note: 'Edited after the device clock moved backwards', updatedAt: 1000 };
+  saveBookmark(source, draft);
+  const saved = collectBookmarks(source)[0];
+  assert.equal(saved.updatedAt, 8001);
+  assert.equal(draft.updatedAt, 1000, 'Saving does not mutate the draft object');
+  const exported = serializeNotebook(collectBookmarks(source));
+  assert.equal(JSON.parse(exported).version, 1, 'Existing backup format is unchanged');
+  const result = mergeNotebook(target, parseNotebook(exported));
+  assert.equal(result.imported, 1);
+  assert.equal(collectBookmarks(target)[0].note, draft.note);
+  assert.equal(mergeNotebook(target, parseNotebook(exported)).kept, 1);
+  saveBookmark(source, { ...saved, note: 'Another edit during the same clock millisecond', updatedAt: 1000 });
+  assert.equal(collectBookmarks(source)[0].updatedAt, 8002);
+});
+
+test('timestamp boundaries reject unsafe saves without changing the stored bookmark or draft', () => {
+  const storage = memoryStorage();
+  const maximum = Number.MAX_SAFE_INTEGER;
+  const original = record({ updatedAt: maximum, note: 'Last safely representable version' });
+  writeBookmark(storage, original);
+  const before = serializeNotebook(collectBookmarks(storage));
+  const draft = { ...original, note: 'My unsaved draft', updatedAt: 1000 };
+  assert.throws(() => saveBookmark(storage, draft), /edit time cannot advance/);
+  assert.equal(serializeNotebook(collectBookmarks(storage)), before);
+  assert.equal(draft.note, 'My unsaved draft');
+  assert.equal(draft.updatedAt, 1000);
+  assert.equal(nextBookmarkTimestamp(record({ updatedAt: maximum - 1 }), 1000), maximum);
+  assert.equal(nextBookmarkTimestamp(null, 0), 0);
+  for (const clock of [-1, Infinity, NaN, maximum + 1]) assert.throws(() => nextBookmarkTimestamp(null, clock), /invalid/);
+});
+
+test('the save handler shows an overflow error and retains the editable draft', () => {
+  const storage = memoryStorage();
+  const original = record({ updatedAt: Number.MAX_SAFE_INTEGER, note: 'Existing note' });
+  writeBookmark(storage, original);
+  const draft = { ...original, note: 'Keep this unsaved draft', updatedAt: 1000 };
+  const key = 'reader:bookmark:thesis:the-argument';
+  const drafts = new Map([[key, { name: draft.name, note: draft.note }]]);
+  const status = { textContent: '' };
+  let saveClick, noteFocused = false, refreshed = false;
+  const start = readerSource.indexOf("    bookmarkSave.addEventListener('click', () => {");
+  const end = readerSource.indexOf("    bookmarkName.addEventListener('keydown'", start);
+  assert.ok(start >= 0 && end > start);
+  vm.runInNewContext(readerSource.slice(start, end), {
+    bookmarkSave: { addEventListener(_event, handler) { saveClick = handler; } },
+    currentBookmark: () => draft, saveBookmark, storage, bookmarkDrafts: drafts,
+    bookmarkKey: () => key, refreshBookmarkList() { refreshed = true; }, bookmarkStatus: status,
+    bookmarkName: { focus() {} }, bookmarkNote: { focus() { noteFocused = true; } }
+  });
+  saveClick();
+  assert.match(status.textContent, /edit time cannot advance/);
+  assert.match(status.textContent, /draft is still here/);
+  assert.equal(drafts.get(key).note, draft.note);
+  assert.equal(collectBookmarks(storage)[0].note, original.note);
+  assert.equal(noteFocused, true);
+  assert.equal(refreshed, false);
+});
+
+test('a session-only notebook save remains exportable after another tab changes storage', () => {
+  const values = new Map();
+  let denied = false;
+  const disk = {
+    getItem: key => values.get(key) ?? null,
+    setItem(key, value) { if (denied) throw Error('quota exceeded'); values.set(key, value); },
+    removeItem: key => values.delete(key), key: index => [...values.keys()][index] ?? null,
+    get length() { return values.size; }
+  };
+  const storage = createStorage(() => disk);
+  const original = record({ note: 'Original', updatedAt: 1000 });
+  writeBookmark(storage, original);
+  denied = true;
+  assert.equal(saveBookmark(storage, { ...original, note: 'Session-only contribution', updatedAt: 1001 }), false);
+  const key = 'reader:bookmark:thesis:the-argument';
+  const other = { format: 'kissinger-passage', version: 1, ...original, note: 'Other tab contribution', updatedAt: 1002 };
+  values.set(key, JSON.stringify(other));
+  storage.forgetCached(key);
+  storage.clearCache();
+  const exported = parseNotebook(serializeNotebook(collectBookmarks(storage)));
+  assert.equal(exported[0].note, 'Session-only contribution');
+  assert.equal(JSON.parse(values.get(key)).note, 'Other tab contribution');
 });
