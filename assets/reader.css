@@ -42,6 +42,8 @@ html { scroll-padding-top: 6rem; }
 body { margin: 0; background: var(--page-bg); color: var(--text); line-height: 1.6; }
 a { color: var(--accent); text-underline-offset: .18em; }
 a:hover { text-decoration-thickness: .13em; }
+.source-note-meta { display: block; margin: .4em 0; font: 600 .75rem/1.5 system-ui, sans-serif; color: var(--muted); }
+.source-note-link { overflow-wrap: anywhere; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 button, summary, a { -webkit-tap-highlight-color: transparent; }

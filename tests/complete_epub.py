@@ -1,9 +1,11 @@
 """Validate the downloadable EPUB's package, navigation, transcription and notes."""
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_STORED, ZipFile
 import posixpath
+import re
+import runpy
 import subprocess
 import unittest
 
@@ -58,11 +60,34 @@ class CompleteEpub(unittest.TestCase):
             published = [item for path in spine for item in numbered_text(pages[path]) if item[0] != "referenced-source-notes"]
             self.assertEqual(published, numbered_text(original))
             notes = [el for path in spine for el in pages[path].iter() if el.get("data-source-note")]
-            self.assertEqual(len(notes), 175)
+            self.assertEqual(len(notes), 522)
+            self.assertEqual(sum(el.tag == "{" + NS["h"] + "}dt" for el in notes), 175)
+            source_labels = re.findall(r"^\[\^([^\]]+)\]:", (ROOT / "docs/kissinger_thesis.md").read_text(), re.M)
+            self.assertCountEqual([el.get("data-source-note") for el in notes], source_labels)
+            stable_targets = {anchor for page_ids in ids.values() for anchor in page_ids if anchor.startswith("source-note-")}
+            self.assertEqual(stable_targets, {"source-note-" + quote(label, safe="~()*!.'-") for label in source_labels})
             text = " ".join("".join(pages[path].itertext()) for path in spine)
             self.assertIn("the climb to the top of Mount Purgatory", text)
             self.assertIn("the modern precursor of a systematic cyclical theory", text)
             self.assertEqual(sum(len(pages[p].findall('.//h:li[@epub:type="endnote"]', NS)) for p in spine), 347)
+
+    def test_encoded_note_aliases_keep_cross_chapter_links(self):
+        builder = runpy.run_path(str(ROOT / "scripts/build-epub.py"))
+        first, first_body = builder["page"]("Text")
+        second, second_body = builder["page"]("Notes")
+        anchor = "source-note-Kant%3A%C2%A7%25%2F%C3%A9"
+        href = "#" + quote(anchor, safe="~()*!.'-")
+        link = ET.SubElement(first_body, "a", href=href)
+        note = ET.SubElement(second_body, "li", {"id": "fn1", "class": "footnote-item"})
+        alias = ET.SubElement(note, "span", id=anchor)
+        self_link = ET.SubElement(alias, "a", href=href)
+        chapters = [(first, first_body, "chapter-01.xhtml", "Text"),
+                    (second, second_body, "chapter-02.xhtml", "Notes")]
+        builder["connect_chapters"](chapters)
+        self.assertEqual(link.get("href"), "chapter-02.xhtml" + href)
+        self.assertEqual(self_link.get("href"), href)
+        self.assertEqual(note.get("id"), "fn1")
+        self.assertEqual(note.get("epub:type"), "endnote")
 
 
 if __name__ == "__main__":

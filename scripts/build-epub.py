@@ -4,6 +4,7 @@ import argparse
 from io import BytesIO
 from pathlib import Path
 import subprocess
+from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
@@ -71,7 +72,7 @@ def connect_chapters(chapters):
                 node.find("a").set("epub:type", "noteref")
             href = node.get("href", "")
             if href.startswith("#"):
-                dest = targets[href[1:]]
+                dest = targets[unquote(href[1:])]
                 if dest != filename:
                     node.set("href", dest + href)
 

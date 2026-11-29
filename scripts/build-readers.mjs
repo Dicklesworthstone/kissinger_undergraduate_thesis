@@ -83,7 +83,28 @@ function blockTokens(state, tag, text) {
   return [open, inlineToken(state, text), close];
 }
 
-function preserveUnlinkedNotes(md) {
+const sourceNoteId = (label) => `source-note-${encodeURIComponent(label)}`;
+
+function sourceNoteLink(label, { referenced = false } = {}) {
+  // IDs retain the source-label encoding used by the original unlinked notes.
+  // Encode the *whole ID* for a URL: a literal percent sign in an ID must survive
+  // the browser's single fragment decode (and EPUB readers do the same).
+  return `<a class="source-note-link" href="#${escapeHtml(encodeURIComponent(sourceNoteId(label)))}" aria-label="Link to source note ${escapeHtml(label)}" data-reader-exclude="">${referenced ? 'Source note ' : ''}<code>[^${escapeHtml(label)}]</code></a>`;
+}
+
+function preserveSourceNotes(md) {
+  const renderFootnoteOpen = md.renderer.rules.footnote_open;
+  md.renderer.rules.footnote_open = (tokens, index, options, env, renderer) => {
+    const html = renderFootnoteOpen(tokens, index, options, env, renderer);
+    const label = tokens[index].meta.label;
+    // Inline notes (^[...]) have no original source label; do not invent one.
+    if (typeof label !== 'string') return html;
+    // Keep the numbered fnN target on the item for existing reference previews,
+    // old links, and EPUB note semantics. The label-based alias never renumbers.
+    return html.replace(/>$/, ` data-source-note="${escapeHtml(label)}">`) +
+      `<span class="source-note-meta" id="${escapeHtml(sourceNoteId(label))}" data-reader-exclude="">${sourceNoteLink(label, { referenced: true })}</span>`;
+  };
+
   // The footnote plugin normally removes every definition, but only emits referenced ones.
   // Capture unreferenced definitions after inline parsing, before that removal occurs.
   md.core.ruler.before('footnote_tail', 'capture_unlinked_source_notes', (state) => {
@@ -113,9 +134,11 @@ function preserveUnlinkedNotes(md) {
     state.tokens.push(new state.Token('dl_open', 'dl', 1));
     for (const note of notes) {
       const dt = new state.Token('dt_open', 'dt', 1);
-      dt.attrSet('id', `source-note-${encodeURIComponent(note.label)}`);
+      dt.attrSet('id', sourceNoteId(note.label));
       dt.attrSet('data-source-note', note.label);
-      state.tokens.push(dt, inlineToken(state, `\`[^${note.label}]\``), new state.Token('dt_close', 'dt', -1));
+      const label = new state.Token('html_inline', '', 0);
+      label.content = sourceNoteLink(note.label);
+      state.tokens.push(dt, label, new state.Token('dt_close', 'dt', -1));
       state.tokens.push(new state.Token('dd_open', 'dd', 1), ...note.tokens, new state.Token('dd_close', 'dd', -1));
     }
     state.tokens.push(new state.Token('dl_close', 'dl', -1), new state.Token('section_close', 'section', -1));
@@ -128,7 +151,10 @@ function assignAnchors(md) {
     // Reserve IDs produced by the footnote renderer and the unlinked-note section first.
     for (const token of state.tokens) {
       if (token.attrGet('id')) used.add(token.attrGet('id'));
-      if (token.type === 'footnote_open') used.add(`fn${token.meta.id + 1}`);
+      if (token.type === 'footnote_open') {
+        used.add(`fn${token.meta.id + 1}`);
+        if (typeof token.meta.label === 'string') used.add(sourceNoteId(token.meta.label));
+      }
       for (const child of token.children || []) {
         if (child.type === 'footnote_ref') {
           used.add(`fnref${child.meta.id + 1}${child.meta.subId > 0 ? `:${child.meta.subId}` : ''}`);
@@ -200,7 +226,7 @@ function renderToc(headings, documentId) {
 
 export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOut = false } = {}) {
   const md = new MarkdownIt({ html: false, linkify: true, typographer: true, breaks: false, xhtmlOut }).use(footnote);
-  preserveUnlinkedNotes(md);
+  preserveSourceNotes(md);
   assignAnchors(md);
   const env = {};
   const tokens = md.parse(source, env);

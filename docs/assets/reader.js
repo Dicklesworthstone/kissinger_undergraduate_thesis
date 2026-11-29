@@ -705,9 +705,18 @@
       clone.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
       noteContent.replaceChildren(...clone.childNodes);
       note.title.textContent = `Footnote ${normalizeText(link.textContent).replace(/[\[\]]/g, '')}`;
-      noteGoTo.href = link.getAttribute('href');
-      noteGoTo.dataset.readerTarget = target.id;
+      const stableTarget = target.querySelector('.source-note-meta[id]') || target;
+      noteGoTo.href = `#${encodeURIComponent(stableTarget.id)}`;
+      noteGoTo.dataset.readerTarget = stableTarget.id;
       if (openDialog(note.dialog, link, noteClose)) event.preventDefault();
+    });
+    noteContent.addEventListener('click', (event) => {
+      const link = event.target.closest('a.source-note-link[href^="#"]');
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = hashTarget(link.getAttribute('href'));
+      if (!target || !reader.contains(target)) return;
+      event.preventDefault();
+      navigateTo(target, note.dialog);
     });
     noteGoTo.addEventListener('click', (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

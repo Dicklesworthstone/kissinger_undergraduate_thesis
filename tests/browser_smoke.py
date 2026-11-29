@@ -221,6 +221,27 @@ class BrowserRegressionTests(unittest.TestCase):
                 expect(reference).to_be_focused()
                 self.assertLess(abs(before - page.evaluate("scrollY")), 5)
 
+    def test_source_note_permalink_from_preview_and_legacy_numbered_target(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                self.visit(page, mode)
+                reference = page.locator("sup.footnote-ref a").first
+                numbered = reference.get_attribute("href")
+                stable = page.locator(numbered + " .source-note-meta").get_attribute("id")
+                reference.click()
+                dialog = page.locator("#readerNoteDialog")
+                expect(dialog).to_be_visible()
+                expect(dialog.locator("#readerNoteGoTo")).to_have_attribute("href", "#" + stable)
+                dialog.locator(".source-note-link").click()
+                expect(dialog).not_to_be_visible()
+                expect(page.locator("#" + stable)).to_be_focused()
+                self.assertEqual(page.evaluate("decodeURIComponent(location.hash.slice(1))"), stable)
+                page.reload(wait_until="networkidle")
+                self.assertLess(page.locator("#" + stable).bounding_box()["y"], 500)
+                self.visit(page, mode, fragment=numbered)
+                expect(page.locator(numbered)).to_be_visible()
+
+
     def test_explicit_resume_and_incoming_section_links(self):
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode) as (page, _):
