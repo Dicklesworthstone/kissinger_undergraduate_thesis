@@ -3,12 +3,14 @@
   const viewport = document.getElementById('map-viewport');
   const stage = document.getElementById('map-stage');
   const tree = document.getElementById('map-tree');
-  if (!viewport || !stage || !tree) return;
+  const searchCore = globalThis.ReaderSearch;
+  if (!viewport || !stage || !tree || !searchCore) return;
 
   const cards = [...tree.querySelectorAll('.node-card')];
   const byId = new Map(cards.map((card) => [card.id, card]));
   const branches = cards.filter((card) => card.querySelector('.branch-toggle'));
   const labels = new Map(cards.map((card) => [card, card.querySelector('.node-label').textContent]));
+  const preparedLabels = new Map(cards.map((card) => [card, searchCore.prepareText(labels.get(card))]));
   const status = document.getElementById('map-status');
   const query = document.getElementById('map-query');
   const searchNavigation = document.querySelector('.search-navigation');
@@ -143,17 +145,15 @@
 
   function highlight(card, needle) {
     const text = labels.get(card);
-    const lower = text.toLocaleLowerCase();
     const label = card.querySelector('.node-label');
     const fragment = document.createDocumentFragment();
     let start = 0;
-    let found;
-    while ((found = lower.indexOf(needle, start)) !== -1) {
-      fragment.append(text.slice(start, found));
+    for (const range of searchCore.findAllLiteralRanges(text, needle, preparedLabels.get(card))) {
+      fragment.append(text.slice(start, range.start));
       const mark = document.createElement('mark');
-      mark.textContent = text.slice(found, found + needle.length);
+      mark.textContent = text.slice(range.start, range.end);
       fragment.append(mark);
-      start = found + needle.length;
+      start = range.end;
     }
     fragment.append(text.slice(start));
     label.replaceChildren(fragment);
@@ -172,21 +172,21 @@
 
   function search(focus = false) {
     clearTimeout(searchTimer);
-    const needle = query.value.trim().toLocaleLowerCase();
-    if (!needle) {
+    const needle = searchCore.prepareText(searchCore.normalizeText(query.value));
+    if (!needle.folded) {
       resetSearch(true);
       status.textContent = 'Search cleared. Your previous branches are restored.';
       return;
     }
-    if (needle === activeQuery) { goToMatch(Math.max(0, matchIndex), focus); return; }
+    if (needle.folded === activeQuery) { goToMatch(Math.max(0, matchIndex), focus); return; }
     if (!beforeSearch) beforeSearch = new Map(branches.map((card) => [card, expanded(card)]));
-    activeQuery = needle;
+    activeQuery = needle.folded;
     matches = [];
     for (const card of branches) setExpanded(card, card.parentElement.dataset.depth === '0');
     for (const card of cards) {
       card.classList.remove('is-match', 'is-current-match');
       card.querySelector('.node-label').textContent = labels.get(card);
-      if (labels.get(card).toLocaleLowerCase().includes(needle)) {
+      if (searchCore.findLiteralRange(labels.get(card), needle, preparedLabels.get(card))) {
         matches.push(card);
         card.classList.add('is-match');
         highlight(card, needle);

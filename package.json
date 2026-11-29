@@ -9,9 +9,10 @@
     "build:check": "node scripts/build-readers.mjs --check && node scripts/build-mindmap.mjs --check && node scripts/build-landing.mjs --check && python3 scripts/build-epub.py --check && node scripts/build-offline.mjs --check",
     "build:landing": "node scripts/build-landing.mjs",
     "test": "node --test tests/*.test.mjs && python3 tests/complete_epub.py",
-    "test:browser": "python3 tests/browser_smoke.py",
+    "test:browser": "python3 tests/browser_smoke.py && python3 tests/browser_notebook.py && python3 tests/search_browser.py && python3 tests/offline_browser.py",
     "test:offline": "python3 tests/offline_browser.py",
-    "test:notebook": "python3 tests/browser_notebook.py"
+    "test:notebook": "python3 tests/browser_notebook.py",
+    "test:search": "python3 tests/search_browser.py"
   },
   "engines": {
     "node": ">=20"

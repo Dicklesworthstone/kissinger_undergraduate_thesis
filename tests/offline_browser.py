@@ -70,8 +70,8 @@ class OfflinePublicationTests(unittest.TestCase):
             "headless": True,
             "args": ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
         }
-        executable = os.environ.get("CHROMIUM_EXECUTABLE", "/usr/bin/chromium")
-        if Path(executable).is_file():
+        executable = os.environ.get("CHROMIUM_EXECUTABLE")
+        if executable:
             launch["executable_path"] = executable
         cls.browser = cls.playwright.chromium.launch(**launch)
 

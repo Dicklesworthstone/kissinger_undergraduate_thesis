@@ -22,6 +22,7 @@ export async function buildLanding({ root = ROOT, check = false, compiler } = {}
     ['assets/landing.css', css],
     ['docs/assets/landing.css', css],
     ['docs/index.html', html],
+    ['docs/assets/search-core.js', await readFile(path.join(root, 'assets/search-core.js'), 'utf8')],
     ['docs/assets/edition-search.js', await readFile(path.join(root, 'assets/edition-search.js'), 'utf8')],
     ['docs/assets/edition-search.css', await readFile(path.join(root, 'assets/edition-search.css'), 'utf8')],
   ]);

@@ -77,6 +77,7 @@ export function renderMindmap(source, outlineTargets = new Map()) {
   <link rel="stylesheet" href="assets/mindmap.css">
   <link rel="stylesheet" href="assets/offline.css">
   <link rel="manifest" href="site.webmanifest">
+  <script src="assets/search-core.js" defer></script>
   <script src="assets/mindmap.js" defer></script>
   <script src="assets/offline.js" defer></script>
 </head>

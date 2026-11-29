@@ -49,6 +49,7 @@
     <link rel="stylesheet" href="assets/edition-search.css">
     <link rel="stylesheet" href="assets/offline.css">
     <script defer src="assets/offline.js"></script>
+    <script defer src="assets/search-core.js"></script>
     <script defer src="assets/edition-search.js"></script>
   </head>
   <body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans selection:bg-brand-400 selection:text-white">
@@ -116,10 +117,12 @@
         <form role="search">
           <label for="edition-phrase">Search the edition</label>
           <div>
-            <input id="edition-phrase" name="phrase" type="search" maxlength="200" placeholder="Find a word or phrase across all three readers">
+            <input id="edition-phrase" name="phrase" type="search" maxlength="200" placeholder="Find a word or phrase across all three readers" aria-describedby="edition-search-help" autocomplete="off">
             <button type="submit">Search</button>
+            <button type="button" data-search-clear hidden>Clear</button>
           </div>
         </form>
+        <p id="edition-search-help">Searches the thesis and generated study aids. Matches ignore capitalization and typographic quote or dash differences. Copy this page’s address to share a search.</p>
         <p role="status"></p>
         <div class="edition-results"></div>
       </section>

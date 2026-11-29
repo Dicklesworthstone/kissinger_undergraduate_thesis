@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 import os
 import threading
 import unittest
@@ -317,7 +318,9 @@ class BrowserRegressionTests(unittest.TestCase):
                 expect(result.locator("mark")).to_have_text("In the life of every person")
                 result.click()
                 expect(page.locator(":target")).to_contain_text("In the life of every person")
-                self.assertIn("kissinger_thesis.html#", page.url)
+                self.assertTrue(urlsplit(page.url).path.endswith("/kissinger_thesis.html"))
+                self.assertTrue(urlsplit(page.url).fragment)
+                self.assertIn("q=", urlsplit(page.url).query)
 
     def test_landing_remains_usable_without_scripts_or_external_services(self):
         for mode in self.urls:

@@ -436,11 +436,21 @@
     searchResults.id = 'readerSearchResults';
     const searchMore = button('Show more results', 'readerSearchMore');
     searchMore.hidden = true;
-    search.body.append(searchLabel, searchInput, searchStatus, searchResults, searchMore);
+    const searchEdition = element('a', 'reader-tool-button', 'Search all three documents');
+    searchEdition.id = 'readerSearchEdition';
+    searchEdition.href = 'index.html';
+    search.body.append(searchLabel, searchInput, searchStatus, searchEdition, searchResults, searchMore);
     let searchMatches = [];
     let shownMatches = 0;
     let searchTimer;
     const batchSize = 20;
+
+    function updateEditionSearch() {
+      const url = new URL('index.html', window.location.href);
+      const query = normalizeText(searchInput.value).slice(0, 200);
+      if (query) url.searchParams.set('q', query);
+      searchEdition.href = url.href;
+    }
 
     function appendResults() {
       const fragment = document.createDocumentFragment();
@@ -470,6 +480,7 @@
 
     function runSearch() {
       clearTimeout(searchTimer);
+      updateEditionSearch();
       const query = normalizeText(searchInput.value);
       searchResults.replaceChildren();
       searchMatches = [];
@@ -487,6 +498,7 @@
       appendResults();
     }
     searchInput.addEventListener('input', () => {
+      updateEditionSearch();
       clearTimeout(searchTimer);
       searchTimer = setTimeout(runSearch, 140);
     });

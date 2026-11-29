@@ -1,45 +1,56 @@
-// Search the three published readers on demand and link to their static passage IDs.
+// Search the published readers independently, preserving the query across navigation.
 (() => {
+  'use strict';
   const panel = document.getElementById('edition-search');
+  const core = globalThis.ReaderSearch;
+  if (!panel || !core) return;
   const form = panel.querySelector('form');
   const input = form.elements.phrase;
   const status = panel.querySelector('[role="status"]');
   const results = panel.querySelector('.edition-results');
+  const clear = panel.querySelector('[data-search-clear]');
   const sources = [...document.querySelectorAll('a[data-search-source]')];
   const documents = new Map();
+  const requestTimeout = 15000;
   let generation = 0;
 
   async function indexReader(url) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('Reader unavailable');
-    const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
-    const article = doc.getElementById('reader');
-    if (!article) throw new Error('Reader missing');
-    article.querySelectorAll('.footnote-ref,.footnote-backref,[data-reader-exclude],.related-reading,.outline-map-link').forEach(node => node.remove());
-    const chunks = new Map();
-    // Assign each text node to its innermost addressable block, so nested lists
-    // and quotations count a matching passage only once.
-    const walker = doc.createTreeWalker(article, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const block = walker.currentNode.parentElement.closest('[id]');
-      if (block === article) continue;
-      if (!chunks.has(block)) chunks.set(block, []);
-      chunks.get(block).push(walker.currentNode.nodeValue);
-    }
-    const headings = [];
-    const rows = [];
-    for (const block of article.querySelectorAll('[id]')) {
-      const text = (chunks.get(block) || []).join('').replace(/\s+/g, ' ').trim();
-      if (!text) continue;
-      if (/^H[1-6]$/.test(block.tagName)) {
-        const level = Number(block.tagName[1]);
-        headings.length = level;
-        headings[level - 1] = text;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), requestTimeout);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new Error('Reader unavailable');
+      const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const article = doc.getElementById('reader');
+      if (!article) throw new Error('Reader missing');
+      article.querySelectorAll('.footnote-ref,.footnote-backref,[data-reader-exclude],.related-reading,.outline-map-link').forEach(node => node.remove());
+      const chunks = new Map();
+      // Assign each text node to its innermost addressable block, so nested
+      // quotations and lists count once and inline emphasis never splits words.
+      const walker = doc.createTreeWalker(article, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const block = walker.currentNode.parentElement.closest('[id]');
+        if (!block || block === article) continue;
+        if (!chunks.has(block)) chunks.set(block, []);
+        chunks.get(block).push(walker.currentNode.nodeValue);
       }
-      const section = block.closest('.footnotes') ? 'Footnotes' : headings.filter(Boolean).slice(-2).join(' › ');
-      rows.push({ id: block.id, text, section });
+      const headings = [];
+      const rows = [];
+      for (const block of article.querySelectorAll('[id]')) {
+        const text = core.normalizeText((chunks.get(block) || []).join(''));
+        if (!text) continue;
+        if (/^H[1-6]$/.test(block.tagName)) {
+          const level = Number(block.tagName[1]);
+          headings.length = level;
+          headings[level - 1] = text;
+        }
+        const section = block.closest('.footnotes') ? 'Footnotes' : headings.filter(Boolean).slice(-2).join(' › ');
+        rows.push({ id: block.id, text, section, prepared: core.prepareText(text) });
+      }
+      return rows;
+    } finally {
+      clearTimeout(timeout);
     }
-    return rows;
   }
 
   function load(source) {
@@ -52,8 +63,10 @@
     return documents.get(source.href);
   }
 
-  function showGroup(source, hits) {
-    const group = document.createElement('section');
+  function showGroup(source, hits, group, query) {
+    group.replaceChildren();
+    group.hidden = !hits.length;
+    if (!hits.length) return;
     const title = document.createElement('h3');
     title.textContent = source.dataset.searchSource + ' (' + hits.length + ')';
     const list = document.createElement('ul');
@@ -63,18 +76,19 @@
     function append() {
       const end = Math.min(shown + 8, hits.length);
       for (; shown < end; shown++) {
-        const { row, index, length } = hits[shown];
+        const { row, range } = hits[shown];
         const item = document.createElement('li');
         const link = document.createElement('a');
-        link.href = source.href + '#' + encodeURIComponent(row.id);
+        const url = new URL(source.href);
+        url.searchParams.set('q', query);
+        url.hash = row.id;
+        link.href = url.href;
         const location = document.createElement('span');
-        location.textContent = row.section;
+        location.textContent = row.section || 'Document';
+        const excerpt = core.makeExcerpt(row.text, range, 70);
         const mark = document.createElement('mark');
-        mark.textContent = row.text.slice(index, index + length);
-        const left = Math.max(0, index - 55);
-        const right = Math.min(row.text.length, index + length + 85);
-        link.append(location, (left ? '…' : '') + row.text.slice(left, index), mark,
-          row.text.slice(index + length, right) + (right < row.text.length ? '…' : ''));
+        mark.textContent = excerpt.match;
+        link.append(location, excerpt.before, mark, excerpt.after);
         item.append(link);
         list.append(item);
       }
@@ -84,44 +98,113 @@
     more.addEventListener('click', () => {
       const next = shown;
       append();
-      list.children[next].firstElementChild.focus();
+      list.children[next]?.firstElementChild.focus();
     });
     append();
     group.append(title, list, more);
-    results.append(group);
   }
 
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const version = ++generation;
-    const query = input.value.replace(/\s+/g, ' ').trim();
-    results.replaceChildren();
-    if (!query) { status.textContent = ''; input.focus(); return; }
-    status.textContent = 'Searching the edition…';
-    const pattern = new RegExp(Array.from(query, character => '\\^$.*+?()[]{}|'.includes(character) ? '\\' + character : character).join(''), 'iu');
-    const collections = await Promise.allSettled(sources.map(load));
-    if (version !== generation) return;
-    const failed = [];
-    let total = 0;
-    for (const [index, collection] of collections.entries()) {
-      const source = sources[index];
-      if (collection.status === 'rejected') { failed.push(source.dataset.searchSource); continue; }
-      const hits = [];
-      for (const row of collection.value) {
-        const match = pattern.exec(row.text);
-        if (match) hits.push({ row, index: match.index, length: match[0].length });
-      }
-      total += hits.length;
-      if (hits.length) showGroup(source, hits);
+  function cleanQuery(value) {
+    return core.normalizeText(value).slice(0, 200);
+  }
+
+  function updateURL(query) {
+    const url = new URL(location.href);
+    if (query) url.searchParams.set('q', query);
+    else url.searchParams.delete('q');
+    if (url.href !== location.href) {
+      try { history.pushState(null, '', url); } catch (_) { /* Search also works in local previews. */ }
     }
-    const count = total + (total === 1 ? ' matching passage' : ' matching passages');
-    status.textContent = (failed.length === sources.length ? '' : count + ' for “' + query + '”. ') +
-      (failed.length ? 'Could not load ' + failed.join(', ') + '. Submit again to retry.' : '');
+  }
+
+  function runSearch(value, writeHistory = false) {
+    const version = ++generation;
+    const query = cleanQuery(value);
+    input.value = query;
+    if (writeHistory) updateURL(query);
+    results.replaceChildren();
+    if (clear) clear.hidden = !query;
+    if (!query) { status.textContent = ''; return; }
+    const needle = core.prepareText(query);
+    const states = sources.map(source => {
+      const group = document.createElement('section');
+      group.hidden = true;
+      results.append(group);
+      return { source, group, pending: true, failed: false, count: 0 };
+    });
+
+    function announce() {
+      if (version !== generation) return;
+      const total = states.reduce((count, state) => count + state.count, 0);
+      const pending = states.filter(state => state.pending);
+      const failed = states.filter(state => state.failed);
+      const count = total + (total === 1 ? ' matching passage' : ' matching passages');
+      status.textContent = count + ' for “' + query + '”.' +
+        (pending.length ? ' Still searching ' + pending.map(state => state.source.dataset.searchSource).join(', ') + '…' : '') +
+        (failed.length ? ' Could not load ' + failed.map(state => state.source.dataset.searchSource).join(', ') + '. Retry below.' : '');
+    }
+
+    async function searchSource(state, restoreFocus = false) {
+      state.pending = true;
+      state.failed = false;
+      state.group.hidden = true;
+      announce();
+      try {
+        const rows = await load(state.source);
+        if (version !== generation) return;
+        const hits = [];
+        for (const row of rows) {
+          const range = core.findLiteralRange(row.text, needle, row.prepared);
+          if (range) hits.push({ row, range });
+        }
+        state.count = hits.length;
+        showGroup(state.source, hits, state.group, query);
+      } catch (_) {
+        if (version !== generation) return;
+        state.failed = true;
+        state.group.replaceChildren();
+        const title = document.createElement('h3');
+        title.textContent = state.source.dataset.searchSource;
+        const explanation = document.createElement('p');
+        explanation.textContent = 'This reader could not be searched. Other results remain available.';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Retry ' + state.source.dataset.searchSource;
+        retry.addEventListener('click', () => searchSource(state, true));
+        state.group.append(title, explanation, retry);
+        state.group.hidden = false;
+      } finally {
+        state.pending = false;
+        announce();
+        if (restoreFocus && version === generation) {
+          const heading = state.group.querySelector('h3');
+          if (heading && !state.group.hidden) {
+            heading.tabIndex = -1;
+            heading.focus();
+          } else input.focus();
+        }
+      }
+    }
+
+    for (const state of states) searchSource(state);
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    runSearch(input.value, true);
   });
   input.addEventListener('input', () => {
     generation++;
     status.textContent = '';
     results.replaceChildren();
+    if (clear) clear.hidden = !input.value;
   });
+  clear?.addEventListener('click', () => {
+    runSearch('', true);
+    input.focus();
+  });
+  const restore = () => runSearch(new URL(location.href).searchParams.get('q') || '');
+  window.addEventListener('popstate', restore);
   panel.hidden = false;
+  restore();
 })();
