@@ -47,6 +47,8 @@
 
     <link rel="stylesheet" href="assets/landing.css">
     <link rel="stylesheet" href="assets/edition-search.css">
+    <link rel="stylesheet" href="assets/offline.css">
+    <script defer src="assets/offline.js"></script>
     <script defer src="assets/edition-search.js"></script>
   </head>
   <body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans selection:bg-brand-400 selection:text-white">
@@ -121,6 +123,8 @@
         <p role="status"></p>
         <div class="edition-results"></div>
       </section>
+
+      <section data-offline-panel aria-label="Offline reading" hidden></section>
 
       <!-- Cards -->
       <section class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

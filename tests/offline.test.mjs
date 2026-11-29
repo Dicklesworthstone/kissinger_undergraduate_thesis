@@ -1,0 +1,152 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { webcrypto, createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { buildOffline } from '../scripts/build-offline.mjs';
+
+const root = new URL('../', import.meta.url);
+
+test('offline manifests fingerprint complete local resources in both publishing roots', async () => {
+  const { outputs, stats } = await buildOffline({ check: true });
+  assert.equal(stats.length, 2);
+  for (const directory of ['', 'docs/']) {
+    const worker = outputs.get(directory + 'sw.js').toString();
+    const edition = JSON.parse(worker.match(/const EDITION = (.+);/)[1]);
+    const paths = new Set(edition.files.map(file => file.path));
+    for (const required of ['index.html', 'kissinger_thesis.html', 'kissinger_thesis_complete.epub',
+      'assets/reader.js', 'assets/offline.js', 'content/mindmap.mmd']) assert.ok(paths.has(required));
+    assert.equal(edition.files.filter(file => file.path.endsWith('.html')).length, 5);
+    for (const file of edition.files) {
+      assert.ok(!file.path.startsWith('/') && !file.path.includes('..'), 'All cache resources stay within the publishing scope');
+      const bytes = await readFile(new URL(directory + file.path, root));
+      assert.equal(file.bytes, bytes.length);
+      assert.equal(file.sha256, createHash('sha256').update(bytes).digest('hex'));
+    }
+  }
+  const manifest = JSON.parse(await readFile(new URL('site.webmanifest', root), 'utf8'));
+  assert.equal(manifest.start_url, './');
+  assert.equal(manifest.scope, './');
+});
+
+async function workerHarness(scope = 'https://edition.example/project/') {
+  const listeners = new Map();
+  const storage = new Map();
+  const blocked = new Set();
+  let offline = false;
+  let stateWriteFails = false;
+  const key = value => typeof value === 'string' ? value : value.url;
+  const caches = {
+    has: async name => storage.has(name),
+    keys: async () => [...storage.keys()],
+    delete: async name => storage.delete(name),
+    async open(name) {
+      if (!storage.has(name)) storage.set(name, new Map());
+      const entries = storage.get(name);
+      return {
+        async match(request) { return entries.get(key(request))?.clone(); },
+        async delete(request) { return entries.delete(key(request)); },
+        async put(request, response) {
+          if (stateWriteFails && name.endsWith(':state')) throw new Error('Storage write denied');
+          entries.set(key(request), response.clone());
+        },
+        async keys() { return [...entries.keys()].map(url => new Request(url)); },
+      };
+    },
+  };
+  const sandbox = {
+    URL, Request, Response, AbortController, Uint8Array, console,
+    setTimeout, clearTimeout, crypto: webcrypto, caches,
+    self: { registration: { scope }, skipWaiting: async () => {}, clients: { claim: async () => {} },
+      addEventListener: (type, handler) => listeners.set(type, handler) },
+    async fetch(url) {
+      const href = key(url);
+      const relative = new URL(href).pathname.slice(new URL(scope).pathname.length);
+      if (offline) throw new Error('Offline');
+      if (blocked.has(relative)) return new Response('unavailable', { status: 503 });
+      return new Response(await readFile(new URL(relative, root)));
+    },
+  };
+  vm.runInNewContext(await readFile(new URL('sw.js', root), 'utf8'), sandbox);
+  return {
+    caches, blocked, setOffline: value => { offline = value; }, failState: value => { stateWriteFails = value; },
+    async message(type) {
+      const messages = [];
+      let done;
+      listeners.get('message')({ data: { type }, source: { url: scope + 'index.html' },
+        ports: [{ postMessage: value => messages.push(value) }], waitUntil: promise => { done = promise; } });
+      await done;
+      return messages[messages.length - 1];
+    },
+    async request(path) {
+      let response;
+      listeners.get('fetch')({ request: new Request(new URL(path, scope)), respondWith: promise => { response = promise; } });
+      return response;
+    },
+  };
+}
+
+test('offline saves are atomic, query-independent, scoped, and retain the previous copy on failure', async () => {
+  const worker = await workerHarness();
+  const unrelated = await worker.caches.open('unrelated-site');
+  await unrelated.put('https://edition.example/another/', new Response('untouched'));
+  worker.blocked.add('assets/reader.css');
+  assert.equal((await worker.message('SAVE')).type, 'error');
+  assert.deepEqual(await worker.caches.keys(), ['unrelated-site']);
+  worker.blocked.clear();
+  const saved = await worker.message('SAVE');
+  assert.equal(saved.type, 'result');
+  assert.ok(saved.result.saved.cache);
+  const originalKeys = await worker.caches.keys();
+  worker.blocked.add('assets/reader.css');
+  assert.equal((await worker.message('SAVE')).type, 'error');
+  assert.deepEqual(await worker.caches.keys(), originalKeys);
+  assert.equal((await worker.message('INFO')).result.saved.cache, saved.result.saved.cache);
+  worker.blocked.clear();
+  worker.failState(true);
+  assert.equal((await worker.message('SAVE')).type, 'error');
+  assert.equal((await worker.message('INFO')).result.saved.cache, saved.result.saved.cache);
+  worker.failState(false);
+  worker.setOffline(true);
+  const home = await worker.request('./?q=Kant');
+  assert.match(await home.text(), /Search the edition/);
+  const reader = await worker.request('kissinger_thesis.html?q=freedom');
+  assert.ok((await reader.text()).includes('the-sense-of-responsibility'));
+  const epub = await worker.request('kissinger_thesis_complete.epub');
+  assert.equal((await epub.arrayBuffer()).byteLength, saved.result.saved.paths.includes('kissinger_thesis_complete.epub')
+    ? (await readFile(new URL('kissinger_thesis_complete.epub', root))).length : 0);
+  await assert.rejects(worker.request('missing.html'), /Offline/);
+  assert.equal((await worker.message('REMOVE')).result.saved, null);
+  assert.deepEqual(await worker.caches.keys(), ['unrelated-site']);
+  assert.equal(await (await unrelated.match('https://edition.example/another/')).text(), 'untouched');
+});
+
+test('partial eviction and interrupted staging copies remain removable without affecting other publications', async () => {
+  const worker = await workerHarness();
+  const otherScope = 'https://edition.example/another-project/';
+  const otherName = `kissinger-offline:${encodeURIComponent(otherScope)}:edition:existing`;
+  const other = await worker.caches.open(otherName);
+  await other.put(otherScope + 'index.html', new Response('another saved publication'));
+
+  const saved = (await worker.message('SAVE')).result.saved;
+  const edition = await worker.caches.open(saved.cache);
+  assert.equal(await edition.delete('https://edition.example/project/assets/reader.css'), true);
+  const incomplete = (await worker.message('INFO')).result;
+  assert.equal(incomplete.saved, null, 'Missing a required resource must invalidate offline availability');
+  assert.equal(incomplete.removable, true, 'The reader must still offer cleanup for the incomplete files');
+  const removed = (await worker.message('REMOVE')).result;
+  assert.equal(removed.saved, null);
+  assert.equal(removed.removable, false);
+  assert.deepEqual(await worker.caches.keys(), [otherName]);
+
+  // A worker/browser interruption can leave staging resources without a state
+  // pointer. They consume storage even though no complete edition was published.
+  const staging = await worker.caches.open(saved.cache + ':interrupted');
+  await staging.put('https://edition.example/project/index.html', new Response('partial download'));
+  const interrupted = (await worker.message('INFO')).result;
+  assert.equal(interrupted.saved, null);
+  assert.equal(interrupted.removable, true);
+  assert.equal((await worker.message('REMOVE')).result.removable, false);
+  assert.deepEqual(await worker.caches.keys(), [otherName]);
+  assert.equal(await (await other.match(otherScope + 'index.html')).text(), 'another saved publication');
+});

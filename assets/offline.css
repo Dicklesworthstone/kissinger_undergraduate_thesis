@@ -1,0 +1,28 @@
+[data-offline-panel] {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid #94a3b855;
+  border-radius: .75rem;
+  font: .9rem/1.55 system-ui, sans-serif;
+  color: inherit;
+  background: #94a3b80a;
+}
+[data-offline-panel][hidden], [data-offline-panel] [hidden] { display: none !important; }
+[data-offline-panel] h2 { margin: 0 0 .35rem; font-size: 1rem; font-weight: 650; }
+[data-offline-panel] p { margin: .4rem 0; }
+[data-offline-panel] .offline-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+[data-offline-panel] button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid #94a3b888;
+  border-radius: .4rem;
+  padding: .45rem .8rem;
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+[data-offline-panel] button:hover:not(:disabled) { background: #94a3b822; }
+[data-offline-panel] button:disabled { opacity: .55; cursor: default; }
+[data-offline-panel] button:focus-visible { outline: 3px solid #0ea5e9; outline-offset: 3px; }
+[data-offline-status] { font-size: .85rem; }
+@media print { [data-offline-panel] { display: none; } }

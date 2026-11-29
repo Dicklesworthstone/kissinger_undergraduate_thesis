@@ -1,7 +1,9 @@
 {
   "name": "Kissinger Undergraduate Thesis — Explorer",
   "short_name": "Kissinger Thesis",
-  "start_url": "/kissinger_undergraduate_thesis/",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0ea5e9",
   "theme_color": "#0ea5e9",

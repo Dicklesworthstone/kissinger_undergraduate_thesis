@@ -40,6 +40,7 @@ Explore Henry A. Kissinger’s undergraduate thesis — “The Meaning of Histor
 
 ## Reading and Studying
 
+- **Save the complete web edition for offline reading:** choose Save for offline on the home page, any reader, or the mindmap. The saved copy includes the thesis, study aids, all local assets, Markdown sources, and ebook downloads. Search, navigation, and downloads continue to work without a connection. Use Check for updates and Update offline copy to refresh it; an interrupted download keeps your previous complete copy. Remove offline copy leaves your bookmarks and settings intact. External source websites still require a connection.
 - **Contents on every screen:** open Contents to navigate chapters on a phone or desktop. Every heading has a unique, shareable link, including repeated headings such as “Introduction” and “Answer.”
 - **Find passages across the edition:** search from the landing page to find a phrase in the thesis, outline, or summary, then open the matching passage.
 - **Bookmarks and passage links:** use the reader’s passage tools to bookmark a passage on this device or copy a direct link to share.
@@ -65,7 +66,7 @@ Quick options:
 
 ## GitHub Pages
 
-The committed output supports either Pages configuration:
+The committed output supports either Pages configuration. The offline worker and web manifest use relative scope, including when the publication is mounted under a repository subpath:
 
 - Serve `main` from the repository root.
 - Serve `main` from `/docs`.
@@ -90,7 +91,7 @@ Edit the source Markdown, then rebuild:
 - Summary: `henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_summary.md`
 - Mindmap: `content/mindmap.mmd`
 
-The reader generator uses `templates/reader.html`, `assets/reader.css`, `assets/reader-tools.css`, and `assets/reader.js`. It renders Markdown and footnotes at build time, assigns deterministic section and passage anchors, retains unlinked source notes, and creates both publishing copies. The mindmap generator preserves the node hierarchy from its source. Do not edit generated reader or mindmap HTML directly.
+The reader generator uses `templates/reader.html`, `assets/reader.css`, `assets/reader-tools.css`, and `assets/reader.js`. It renders Markdown and footnotes at build time, assigns deterministic section and passage anchors, retains unlinked source notes, and creates both publishing copies. The mindmap generator preserves the node hierarchy from its source. The final offline build fingerprints every published resource and writes a scoped service worker for each deployment root; rerun the complete build after changing any published asset. Do not edit generated reader or mindmap HTML directly.
 
 Edit the landing page in `index.html`, with styles and utility configuration in `styles/`. The build compiles its local stylesheet and mirrors the page and stylesheet into `docs/`; it requires no runtime Tailwind or web-font requests.
 
@@ -112,7 +113,10 @@ The browser regression suite starts its own servers for both configurations and 
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/browser_smoke.py
+python3 tests/offline_browser.py
 ```
+
+Offline regression checks save the edition, disconnect the browser, and exercise reading, search, the mindmap, source downloads, and recovery from interrupted updates at both publishing roots and a subpath. Offline saving requires HTTPS or localhost and a browser that permits service workers and cache storage. The browser can evict saved files when space is low; ebook downloads provide a separate portable copy.
 
 An existing Chromium executable can be selected with `CHROMIUM_EXECUTABLE=/absolute/path/to/chromium`.
 
