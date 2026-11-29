@@ -706,9 +706,11 @@
     const noteFooter = element('div', 'reader-note-footer');
     const noteGoTo = element('a', 'reader-tool-button', 'Go to footnote in text');
     noteGoTo.id = 'readerNoteGoTo';
+    const noteSources = element('a', 'reader-tool-button', 'Explore source and cited passages');
+    noteSources.id = 'readerNoteSources';
     const noteClose = button('Close and return');
     noteClose.addEventListener('click', () => closeDialog(note.dialog));
-    noteFooter.append(noteGoTo, noteClose);
+    noteFooter.append(noteGoTo, noteSources, noteClose);
     note.body.append(noteContent, noteFooter);
     reader.addEventListener('click', (event) => {
       const link = event.target.closest('a[href^="#"]');
@@ -724,6 +726,8 @@
       const stableTarget = target.querySelector('.source-note-meta[id]') || target;
       noteGoTo.href = `#${encodeURIComponent(stableTarget.id)}`;
       noteGoTo.dataset.readerTarget = stableTarget.id;
+      noteSources.hidden = !stableTarget.id.startsWith('source-note-');
+      noteSources.href = `sources.html#${encodeURIComponent(stableTarget.id)}`;
       if (openDialog(note.dialog, link, noteClose)) event.preventDefault();
     });
     noteContent.addEventListener('click', (event) => {

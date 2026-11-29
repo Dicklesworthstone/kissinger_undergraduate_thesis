@@ -85,7 +85,7 @@ export function renderMindmap(source, outlineTargets = new Map()) {
   <a class="skip-link" href="#map-viewport">Skip to mindmap</a>
   <header class="site-header">
     <div><a class="home-link" href="index.html">← Explorer</a><h1>Thesis mindmap</h1></div>
-    <nav aria-label="Study materials"><a href="kissinger_thesis.html">Read thesis</a><a href="${basename}_outline.html">Read outline</a><a href="sources.html">Sources</a><a href="content/mindmap.mmd" download>Map source</a></nav>
+    <nav aria-label="Study materials"><a href="kissinger_thesis.html">Read thesis</a><a href="${basename}_outline.html">Read outline</a><a href="sources.html">Sources</a><a href="bibliography.html">Bibliography</a><a href="content/mindmap.mmd" download>Map source</a></nav>
   </header>
   <main class="map-shell" id="map-shell">
     <div class="map-intro">

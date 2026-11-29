@@ -16,8 +16,9 @@ test('offline manifests fingerprint complete local resources in both publishing 
     const paths = new Set(edition.files.map(file => file.path));
     for (const required of ['index.html', 'kissinger_thesis.html', 'kissinger_thesis_complete.epub',
       'sources.html', 'sources.json', 'assets/sources.js', 'assets/sources.css',
+      'bibliography.html', 'assets/bibliography.js', 'assets/bibliography.css',
       'assets/reader.js', 'assets/offline.js', 'content/mindmap.mmd']) assert.ok(paths.has(required));
-    assert.equal(edition.files.filter(file => file.path.endsWith('.html')).length, 6);
+    assert.equal(edition.files.filter(file => file.path.endsWith('.html')).length, 7);
     for (const file of edition.files) {
       assert.ok(!file.path.startsWith('/') && !file.path.includes('..'), 'All cache resources stay within the publishing scope');
       const bytes = await readFile(new URL(directory + file.path, root));
@@ -134,6 +135,8 @@ test('offline saves are atomic, query-independent, scoped, and retain the previo
   assert.ok((await reader.text()).includes('the-sense-of-responsibility'));
   const sources = await worker.request('sources.html?q=Kant&references=linked');
   assert.match(await sources.text(), /Sources and citing passages/);
+  const bibliography = await worker.request('bibliography.html?q=Kant');
+  assert.match(await bibliography.text(), /Explore the bibliography/);
   const catalog = await worker.request('sources.json');
   assert.equal((await catalog.json()).notes.length, 522);
   const epub = await worker.request('kissinger_thesis_complete.epub');

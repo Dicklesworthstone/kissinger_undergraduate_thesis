@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0ea5e9">
+  <title>Bibliography — The Meaning of History</title>
+  <meta name="description" content="Search all 70 original bibliography paragraphs by author, title, category, or supplied URL, and follow exact shared links to the source-note catalog.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="assets/bibliography.css">
+  <link rel="stylesheet" href="assets/offline.css">
+  <script src="assets/search-core.js" defer></script>
+  <script src="assets/bibliography.js" defer></script>
+  <script src="assets/offline.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#bibliography-results">Skip to bibliography entries</a>
+  <header class="bibliography-header">
+    <a class="bibliography-brand" href="index.html">The Meaning of History</a>
+    <nav aria-label="Edition navigation"><a href="index.html">Explorer</a><a href="kissinger_thesis.html">Read thesis</a><a href="sources.html">Source notes</a></nav>
+  </header>
+  <main>
+    <section class="bibliography-intro" aria-labelledby="bibliography-title">
+      <p class="eyebrow">The thesis · Research tools</p>
+      <h1 id="bibliography-title">Explore the bibliography</h1>
+      <p class="bibliography-lead">Browse the works listed in the thesis. Search the original entries, open the supplied external links, and follow a shared source link into the note catalog.</p>
+      <div class="bibliography-overview">
+        <a href="#bibliography-entries"><strong>{{bibliographyCount}}</strong> complete entries</a>
+        <span><strong>{{categoryCount}}</strong> original categories</span>
+        <a href="sources.html">Explore source notes and cited passages →</a>
+      </div>
+      <p class="edition-explanation">Entries retain the transcription’s wording and grouping, including paragraphs that name several works. Shared links are matched by exact URL; no authorship, edition, or quotation relationship has been inferred. External sources require a connection.</p>
+      <section data-offline-panel aria-label="Offline reading" hidden></section>
+    </section>
+
+    <form id="bibliography-filters" class="bibliography-filters" role="search" hidden>
+      <div><label for="bibliography-query">Search author, title, or supplied URL</label>
+        <input id="bibliography-query" type="search" maxlength="200" placeholder="Try Spengler, Critique of Judgment, or archive.org" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="bibliography-filter-fields">
+        <div><label for="bibliography-category">Bibliography category</label><select id="bibliography-category"><option value="all">All categories</option>{{categoryOptions}}</select></div>
+        <button type="submit">Find entries</button><button type="button" id="bibliography-clear">Clear filters</button>
+      </div>
+    </form>
+    <nav class="bibliography-categories" aria-label="Browse bibliography categories">{{categoryLinks}}</nav>
+    <p id="bibliography-status" class="bibliography-status" role="status" aria-live="polite">{{bibliographyCount}} complete bibliography entries in {{categoryCount}} categories.</p>
+    <noscript><p class="no-script-note">All entries and links are available below. Use the category links or your browser’s Find command to navigate.</p></noscript>
+    <div id="bibliography-results" tabindex="-1">
+      <p id="bibliography-empty" class="bibliography-empty" hidden>No entries match these filters. Try a shorter phrase or clear the filters.</p>
+      <section id="bibliography-entries" class="bibliography-collection" aria-labelledby="bibliography-entries-title">
+        <h2 id="bibliography-entries-title">Original bibliography entries</h2>
+        <p class="collection-intro">Each entry links back to its complete original paragraph in the thesis. Where a source note supplies the exact same URL, expand “Same supplied source link” to continue into the Sources catalog.</p>
+        {{bibliography}}
+      </section>
+    </div>
+  </main>
+  <footer><a href="#bibliography-title">Back to bibliography</a> · <a href="kissinger_thesis.html#bibliography">Bibliography in the thesis</a> · <a href="sources.html">Source notes and cited passages</a></footer>
+</body>
+</html>

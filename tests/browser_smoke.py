@@ -232,6 +232,7 @@ class BrowserRegressionTests(unittest.TestCase):
                 dialog = page.locator("#readerNoteDialog")
                 expect(dialog).to_be_visible()
                 expect(dialog.locator("#readerNoteGoTo")).to_have_attribute("href", "#" + stable)
+                expect(dialog.locator("#readerNoteSources")).to_have_attribute("href", "sources.html#" + stable)
                 dialog.locator(".source-note-link").click()
                 expect(dialog).not_to_be_visible()
                 expect(page.locator("#" + stable)).to_be_focused()

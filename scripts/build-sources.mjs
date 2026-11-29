@@ -54,7 +54,7 @@ export function renderSources(notes) {
 </head>
 <body>
   <a class="skip-link" href="#source-notes">Skip to source notes</a>
-  <header id="siteHeader"><a class="site-brand" href="index.html">The Meaning of History</a><nav class="header-actions" aria-label="Edition navigation"><a href="index.html">Home</a><a href="kissinger_thesis.html">Read thesis</a><a href="sources.json" download>Download source catalog</a><button id="sources-theme" type="button" hidden>Dark</button></nav></header>
+  <header id="siteHeader"><a class="site-brand" href="index.html">The Meaning of History</a><nav class="header-actions" aria-label="Edition navigation"><a href="index.html">Home</a><a href="kissinger_thesis.html">Read thesis</a><a href="bibliography.html">Bibliography</a><a href="sources.json" download>Download source catalog</a><button id="sources-theme" type="button" hidden>Dark</button></nav></header>
   <main class="sources-main">
     <section class="reader-intro" aria-label="About the source catalog">
       <p class="eyebrow">Kissinger Undergraduate Thesis · Research</p>
