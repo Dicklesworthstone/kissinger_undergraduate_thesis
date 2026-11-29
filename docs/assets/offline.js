@@ -4,9 +4,15 @@
   const panels = [...document.querySelectorAll('[data-offline-panel]')];
   if (!panels.length) return;
   const scope = new URL('./', document.baseURI).href;
+  const workerURL = new URL('sw.js', scope).href;
   let registration;
   let lastInfo;
   let busy = false;
+  let contentKey;
+  let refreshPending = false;
+  let refreshTask = null;
+  let changeGeneration = 0;
+  const receivedChanges = new Set();
   const views = panels.map((panel) => {
     const heading = document.createElement('h2');
     heading.textContent = 'Read offline';
@@ -47,7 +53,27 @@
     }
   }
 
+  function notifyContentChange(nextKey) {
+    contentKey = nextKey;
+    window.dispatchEvent(new CustomEvent('offline-edition-change', { detail: { scope } }));
+  }
+
+  function receiveChange(change) {
+    if (change?.type !== 'OFFLINE_EDITION_CHANGED' || change.scope !== scope ||
+        !['SAVE', 'REMOVE'].includes(change.operation) || typeof change.id !== 'string' ||
+        typeof change.contentKey !== 'string' || receivedChanges.has(change.id)) return false;
+    receivedChanges.add(change.id);
+    if (receivedChanges.size > 20) receivedChanges.delete(receivedChanges.values().next().value);
+    changeGeneration++;
+    notifyContentChange(change.contentKey);
+    return true;
+  }
+
   function renderInfo(info, message) {
+    receiveChange(info.change);
+    const nextKey = info.saved ? `saved:${info.saved.cache}` : `network:${info.version}`;
+    if (contentKey !== undefined && contentKey !== nextKey) notifyContentChange(nextKey);
+    contentKey = nextKey;
     lastInfo = info;
     const size = (info.bytes / (1024 * 1024)).toFixed(1);
     display(info.saved ? 'saved' : 'unsaved', message || (info.saved
@@ -80,6 +106,29 @@
       };
       resetTimer();
       worker.postMessage({ type }, [channel.port2]);
+    });
+  }
+
+  function refreshInformation() {
+    refreshPending = true;
+    if (busy || !registration || refreshTask) return;
+    refreshTask = (async () => {
+      while (refreshPending && !busy && registration) {
+        refreshPending = false;
+        const generation = changeGeneration;
+        try {
+          const info = await workerMessage('INFO');
+          if (busy || generation !== changeGeneration) {
+            refreshPending = true;
+            continue;
+          }
+          if (!lastInfo || info.saved?.cache !== lastInfo.saved?.cache ||
+              info.version !== lastInfo.version || info.removable !== lastInfo.removable) renderInfo(info);
+        } catch (_) { /* A background refresh must not replace a useful page. */ }
+      }
+    })().finally(() => {
+      refreshTask = null;
+      if (refreshPending && !busy && registration) refreshInformation();
     });
   }
 
@@ -122,6 +171,8 @@
       try { lastInfo = await workerMessage('INFO'); } catch (_) { /* Keep the last known saved state. */ }
       display('error', (type === 'SAVE' ? 'Could not save the offline edition. ' : type === 'CHECK' ? 'Could not check for updates. ' : 'Could not remove the offline copy. ') +
         error.message + (lastInfo?.saved ? ' Your previous offline copy is still available.' : ''));
+    } finally {
+      if (refreshPending) refreshInformation();
     }
   }
 
@@ -134,12 +185,19 @@
     display('unavailable', 'Offline saving is unavailable in this browser. You can still download the EPUB for offline reading.');
     return;
   }
+  navigator.serviceWorker.addEventListener('message', event => {
+    if (event.source?.scriptURL === workerURL && receiveChange(event.data)) refreshInformation();
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', refreshInformation);
+  window.addEventListener('pageshow', refreshInformation);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshInformation(); });
   display('unsaved', 'Checking this device for a saved edition…');
   (async () => {
     try {
-      registration = await navigator.serviceWorker.register(new URL('sw.js', scope), { scope, updateViaCache: 'none' });
+      registration = await navigator.serviceWorker.register(workerURL, { scope, updateViaCache: 'none' });
       await waitForWorker();
       renderInfo(await workerMessage('INFO'));
+      if (refreshPending) refreshInformation();
     } catch (_) {
       registration = null;
       display('unavailable', 'Offline saving could not start. Reload to retry, or download the EPUB for offline reading.');

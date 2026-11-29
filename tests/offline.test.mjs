@@ -34,6 +34,17 @@ async function workerHarness(scope = 'https://edition.example/project/') {
   const listeners = new Map();
   const storage = new Map();
   const blocked = new Set();
+  const notifications = [];
+  const built = await readFile(new URL('sw.js', root), 'utf8');
+  const edition = JSON.parse(built.match(/const EDITION = (.+);/)[1]);
+  // Snapshot the test publication so concurrent source edits cannot change a
+  // download halfway through the fixture. Manifest generation is tested above.
+  const resources = new Map(await Promise.all(edition.files.map(async (file) => {
+    const bytes = await readFile(new URL(file.path, root));
+    file.bytes = bytes.length;
+    file.sha256 = createHash('sha256').update(bytes).digest('hex');
+    return [file.path, bytes];
+  })));
   let offline = false;
   let stateWriteFails = false;
   const key = value => typeof value === 'string' ? value : value.url;
@@ -58,19 +69,27 @@ async function workerHarness(scope = 'https://edition.example/project/') {
   const sandbox = {
     URL, Request, Response, AbortController, Uint8Array, console,
     setTimeout, clearTimeout, crypto: webcrypto, caches,
-    self: { registration: { scope }, skipWaiting: async () => {}, clients: { claim: async () => {} },
+    self: { registration: { scope }, skipWaiting: async () => {}, clients: {
+      claim: async () => {},
+      matchAll: async () => [
+        { url: scope + 'index.html', postMessage: message => notifications.push({ client: 'home', message }) },
+        { url: scope + 'kissinger_thesis.html', postMessage: message => notifications.push({ client: 'reader', message }) },
+        { url: new URL('../another-project/', scope).href, postMessage: message => notifications.push({ client: 'unrelated', message }) },
+      ],
+    },
       addEventListener: (type, handler) => listeners.set(type, handler) },
     async fetch(url) {
       const href = key(url);
       const relative = new URL(href).pathname.slice(new URL(scope).pathname.length);
       if (offline) throw new Error('Offline');
       if (blocked.has(relative)) return new Response('unavailable', { status: 503 });
-      return new Response(await readFile(new URL(relative, root)));
+      return new Response(resources.get(relative));
     },
   };
-  vm.runInNewContext(await readFile(new URL('sw.js', root), 'utf8'), sandbox);
+  const template = await readFile(new URL('templates/offline-worker.js', root), 'utf8');
+  vm.runInNewContext(template.replace('/* OFFLINE_EDITION */', JSON.stringify(edition)), sandbox);
   return {
-    caches, blocked, setOffline: value => { offline = value; }, failState: value => { stateWriteFails = value; },
+    caches, blocked, notifications, setOffline: value => { offline = value; }, failState: value => { stateWriteFails = value; },
     async message(type) {
       const messages = [];
       let done;
@@ -124,6 +143,31 @@ test('offline saves are atomic, query-independent, scoped, and retain the previo
   assert.equal((await worker.message('REMOVE')).result.saved, null);
   assert.deepEqual(await worker.caches.keys(), ['unrelated-site']);
   assert.equal(await (await unrelated.match('https://edition.example/another/')).text(), 'untouched');
+});
+
+test('only committed offline mutations notify every page within their publication scope', async () => {
+  const worker = await workerHarness();
+  worker.blocked.add('assets/reader.css');
+  assert.equal((await worker.message('SAVE')).type, 'error');
+  assert.equal(worker.notifications.length, 0, 'Failed downloads must not invalidate the current edition');
+  worker.blocked.clear();
+  const saved = (await worker.message('SAVE')).result;
+  assert.equal(saved.change.operation, 'SAVE');
+  assert.equal(saved.change.contentKey, `saved:${saved.saved.cache}`);
+  assert.deepEqual(worker.notifications.map(({ client }) => client), ['home', 'reader']);
+  assert.ok(worker.notifications.every(({ message }) => message.id === saved.change.id &&
+    message.scope === 'https://edition.example/project/'));
+  assert.equal((await worker.message('INFO')).result.saved.cache, saved.saved.cache);
+  worker.failState(true);
+  assert.equal((await worker.message('SAVE')).type, 'error');
+  assert.equal(worker.notifications.length, 2, 'A failed commit must retain the previous indexes');
+  worker.failState(false);
+  const removed = (await worker.message('REMOVE')).result;
+  assert.equal(removed.saved, null);
+  assert.equal(removed.change.operation, 'REMOVE');
+  assert.equal(removed.change.contentKey, `network:${removed.version}`);
+  assert.notEqual(removed.change.id, saved.change.id);
+  assert.deepEqual(worker.notifications.map(({ client }) => client), ['home', 'reader', 'home', 'reader']);
 });
 
 test('partial eviction and interrupted staging copies remain removable without affecting other publications', async () => {

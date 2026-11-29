@@ -13,12 +13,13 @@
   const documents = new Map();
   const requestTimeout = 15000;
   let generation = 0;
+  let activeQuery = '';
 
   async function indexReader(url) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), requestTimeout);
     try {
-      const response = await fetch(url, { signal: controller.signal });
+      const response = await fetch(url, { signal: controller.signal, cache: 'no-cache' });
       if (!response.ok) throw new Error('Reader unavailable');
       const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
       const article = doc.getElementById('reader');
@@ -55,10 +56,11 @@
 
   function load(source) {
     if (!documents.has(source.href)) {
-      documents.set(source.href, indexReader(source.href).catch(error => {
-        documents.delete(source.href);
+      const pending = indexReader(source.href).catch(error => {
+        if (documents.get(source.href) === pending) documents.delete(source.href);
         throw error;
-      }));
+      });
+      documents.set(source.href, pending);
     }
     return documents.get(source.href);
   }
@@ -120,6 +122,7 @@
   function runSearch(value, writeHistory = false) {
     const version = ++generation;
     const query = cleanQuery(value);
+    activeQuery = query;
     input.value = query;
     if (writeHistory) updateURL(query);
     results.replaceChildren();
@@ -195,6 +198,7 @@
   });
   input.addEventListener('input', () => {
     generation++;
+    activeQuery = null;
     status.textContent = '';
     results.replaceChildren();
     if (clear) clear.hidden = !input.value;
@@ -205,6 +209,12 @@
   });
   const restore = () => runSearch(new URL(location.href).searchParams.get('q') || '');
   window.addEventListener('popstate', restore);
+  window.addEventListener('offline-edition-change', event => {
+    if (event.detail?.scope !== new URL('./', document.baseURI).href) return;
+    generation++;
+    documents.clear();
+    if (activeQuery !== null) runSearch(activeQuery);
+  });
   panel.hidden = false;
   restore();
 })();

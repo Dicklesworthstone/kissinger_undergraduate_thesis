@@ -101,6 +101,20 @@ async function removeEdition() {
   return await information();
 }
 
+async function publishChange(operation, result) {
+  result.change = {
+    type: 'OFFLINE_EDITION_CHANGED', scope: SCOPE, operation,
+    id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    contentKey: result.saved ? `saved:${result.saved.cache}` : `network:${result.version}`,
+  };
+  try {
+    for (const client of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
+      if (client.url.startsWith(SCOPE)) client.postMessage(result.change);
+    }
+  } catch (_) { /* The initiating page also receives the change in its result. */ }
+  return result;
+}
+
 self.addEventListener('message', (event) => {
   const port = event.ports[0];
   if (!port || !['INFO', 'SAVE', 'REMOVE'].includes(event.data?.type)) return;
@@ -112,8 +126,8 @@ self.addEventListener('message', (event) => {
   event.waitUntil((async () => {
     try {
       const result = event.data.type === 'SAVE'
-        ? await serialize(() => saveEdition((progress) => send({ type: 'progress', ...progress })))
-        : event.data.type === 'REMOVE' ? await serialize(removeEdition) : await information();
+        ? await serialize(async () => publishChange('SAVE', await saveEdition((progress) => send({ type: 'progress', ...progress }))))
+        : event.data.type === 'REMOVE' ? await serialize(async () => publishChange('REMOVE', await removeEdition())) : await information();
       send({ type: 'result', result });
     } catch (error) {
       send({ type: 'error', message: error.name === 'QuotaExceededError'
