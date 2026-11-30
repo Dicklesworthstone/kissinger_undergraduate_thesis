@@ -2,6 +2,7 @@
 
 import argparse
 from io import BytesIO
+import json
 from pathlib import Path
 import subprocess
 from urllib.parse import unquote
@@ -15,7 +16,7 @@ TITLE = "The Meaning of History"
 XHTML = "http://www.w3.org/1999/xhtml"
 EPUB = "http://www.idpf.org/2007/ops"
 # Edition revision date. Keep the package metadata independent of the build clock.
-REVISED = "2026-11-28T00:00:00Z"
+REVISED = "2026-11-30T00:00:00Z"
 
 
 def xml(element):
@@ -30,10 +31,34 @@ def page(title):
     return html, ET.SubElement(html, "body")
 
 
+def add_selected_readings(article, selections):
+    """Place edition navigation immediately after each selected thesis heading or passage."""
+    selected_ids = {step["id"] for step in selections}
+    blocks = {node.get("id"): (parent, node) for parent in article.iter()
+              for node in parent if node.get("id") in selected_ids}
+    for index, step in enumerate(selections):
+        parent, block = blocks[step["id"]]
+        position = f"Reading guide · Selection {index + 1} of {len(selections)}"
+        nav = ET.Element("nav", {"class": "selected-reading", "aria-label": position})
+        ET.SubElement(nav, "strong").text = position
+        links = [(selections[0]["source"], "Author’s list")]
+        if index:
+            previous = selections[index - 1]
+            links.append((previous["id"], "Previous — " + previous["label"]))
+        if index + 1 < len(selections):
+            following = selections[index + 1]
+            links.append((following["id"], "Next — " + following["label"]))
+        for anchor, label in links:
+            nav[-1].tail = " · "
+            ET.SubElement(nav, "a", href="#" + anchor).text = label
+        parent.insert(list(parent).index(block) + 1, nav)
+
+
 def chapters_from_reader():
-    body = subprocess.run(["node", ROOT / "scripts/build-readers.mjs", "--epub-body"],
-                          check=True, capture_output=True).stdout
-    article = ET.fromstring(b"<article>" + body + b"</article>")
+    data = json.loads(subprocess.check_output(["node", ROOT / "scripts/build-readers.mjs", "--epub-data"]))
+    article = ET.fromstring("<article>" + data["html"] + "</article>")
+    selections = data["authorSelections"]
+    add_selected_readings(article, selections)
     chapters = []
     for block in article:
         classes = block.get("class", "").split()
@@ -52,7 +77,7 @@ def chapters_from_reader():
         if not chapters:
             raise ValueError("Thesis transcription must start with its title")
         chapters[-1][1].append(block)
-    return chapters
+    return chapters, selections[0]["source"]
 
 
 def connect_chapters(chapters):
@@ -77,7 +102,7 @@ def connect_chapters(chapters):
                     node.set("href", dest + href)
 
 
-def navigation(chapters):
+def navigation(chapters, selection_list_id):
     html, body = page("Contents")
     nav = ET.SubElement(body, "nav", {"epub:type": "toc", "id": "toc"})
     ET.SubElement(nav, "h1").text = "Contents"
@@ -88,9 +113,12 @@ def navigation(chapters):
         # Nest subsection links to preserve their relationship to their chapter.
         stack = [(2, item)]
         for heading in chapter.iter():
-            if heading.tag not in ("h3", "h4", "h5", "h6"):
+            if heading.get("id") == selection_list_id:
+                level, label = 3, "Kissinger’s selected readings"
+            elif heading.tag in ("h3", "h4", "h5", "h6"):
+                level, label = int(heading.tag[1]), "".join(heading.itertext())
+            else:
                 continue
-            level = int(heading.tag[1])
             while stack[-1][0] >= level:
                 stack.pop()
             parent = stack[-1][1]
@@ -98,7 +126,7 @@ def navigation(chapters):
             if group is None:
                 group = ET.SubElement(parent, "ol")
             child = ET.SubElement(group, "li")
-            ET.SubElement(child, "a", href=filename + "#" + heading.attrib["id"]).text = "".join(heading.itertext())
+            ET.SubElement(child, "a", href=filename + "#" + heading.attrib["id"]).text = label
             stack.append((level, child))
     return xml(html)
 
@@ -129,7 +157,7 @@ def package_document(chapters):
 
 
 def build():
-    chapters = chapters_from_reader()
+    chapters, selection_list_id = chapters_from_reader()
     connect_chapters(chapters)
     files = {
         "mimetype": b"application/epub+zip",
@@ -138,9 +166,11 @@ def build():
             b'<rootfiles><rootfile full-path="EPUB/package.opf" media-type="application/oebps-package+xml"/>'
             b'</rootfiles></container>',
         "EPUB/package.opf": package_document(chapters),
-        "EPUB/contents.xhtml": navigation(chapters),
+        "EPUB/contents.xhtml": navigation(chapters, selection_list_id),
         "EPUB/book.css": b'body { line-height: 1.5; } p { margin: .7em 0; } pre { white-space: pre-wrap; } '
-                         b'.footnote-ref { font-size: .75em; } dt { font-weight: bold; } dd { margin-left: 1em; }',
+                         b'.footnote-ref { font-size: .75em; } dt { font-weight: bold; } dd { margin-left: 1em; } '
+                         b'.selected-reading { border-left: .15em solid; padding: .25em .6em; margin: .75em 0; '
+                         b'font-family: sans-serif; font-size: .85em; }',
         "EPUB/cover.jpg": (ROOT / "assets/og.jpg").read_bytes(),
     }
     for document, _, filename, _ in chapters:

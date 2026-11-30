@@ -39,7 +39,7 @@ Explore Henry A. Kissinger’s undergraduate thesis — “The Meaning of Histor
 - Three pre-rendered readers: the thesis, mindmap outline, and summary with supporting questions. The complete text is in each HTML file, so reading does not require JavaScript, a Markdown fetch, or a third-party CDN.
 - A locally rendered, interactive mindmap with the original generated node text and hierarchy.
 - The authoritative thesis transcription at `docs/kissinger_thesis.md`, plus the original outline and summary Markdown files at the repository root.
-- A chaptered EPUB built from the same transcription as the web reader, including all 347 referenced notes and 175 unlinked source notes. Its table of contents, footnotes, and backlinks work offline. The original EPUB, AZW3, and MOBI downloads are also available.
+- A chaptered EPUB built from the same transcription as the web reader, including all 347 referenced notes and 175 unlinked source notes. Its contents menu links to Kissinger’s original list of suggested readings. At each of the eleven destinations, editorial navigation opens the previous or next selection or returns to the list. These links, the chapter contents, and footnote backlinks work offline. The original EPUB, AZW3, and MOBI downloads are also available.
 - Self-hosted reader and mindmap scripts, styles, icons, and social preview images, mirrored in `docs/` for either GitHub Pages configuration.
 
 ## Reading and Studying

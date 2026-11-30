@@ -1,6 +1,6 @@
 """Validate the downloadable EPUB's package, navigation, transcription and notes."""
 from pathlib import Path
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_STORED, ZipFile
 import posixpath
@@ -88,6 +88,43 @@ class CompleteEpub(unittest.TestCase):
         self.assertEqual(self_link.get("href"), href)
         self.assertEqual(note.get("id"), "fn1")
         self.assertEqual(note.get("epub:type"), "endnote")
+
+    def test_selected_readings_follow_the_original_list_in_both_directions(self):
+        with ZipFile(ROOT / FILENAME) as archive:
+            pages = {path: ET.fromstring(archive.read(path)) for path in archive.namelist()
+                     if path.endswith(".xhtml")}
+        contents = "EPUB/contents.xhtml"
+        link, = [a for a in pages[contents].findall(".//h:nav/h:ol//h:a", NS)
+                 if a.text == "Kissinger’s selected readings"]
+        listing = urljoin(contents, link.get("href"))
+        intro, anchor = listing.split("#")
+        blocks = list(pages[intro].find("h:body", NS))
+        start = next(i for i, block in enumerate(blocks) if block.get("id") == anchor)
+        printed = [(a.text, urljoin(intro, a.get("href"))) for block in blocks[start:]
+                   for a in block.findall("h:a", NS)]
+        self.assertEqual(len(printed), 11)
+        self.assertEqual([target.split("#")[1] for label, target in printed if label == "Conclusions"],
+                         ["conclusions", "conclusions-2"])
+
+        controls = {}
+        for path, page in pages.items():
+            body = list(page.find("h:body", NS))
+            for index, node in enumerate(body):
+                if node.get("class") == "selected-reading":
+                    self.assertGreater(index, 0)
+                    controls[path + "#" + body[index - 1].attrib["id"]] = node
+        self.assertCountEqual(controls.keys(), [target for _, target in printed])
+        for index, (_, target) in enumerate(printed):
+            nav = controls[target]
+            self.assertEqual(nav.findtext("h:strong", namespaces=NS), f"Reading guide · Selection {index + 1} of 11")
+            expected = [("Author’s list", listing)]
+            if index:
+                label, previous = printed[index - 1]
+                expected.append(("Previous — " + label, previous))
+            if index + 1 < len(printed):
+                label, following = printed[index + 1]
+                expected.append(("Next — " + label, following))
+            self.assertEqual([(a.text, urljoin(target, a.attrib["href"])) for a in nav.findall("h:a", NS)], expected)
 
 
 if __name__ == "__main__":

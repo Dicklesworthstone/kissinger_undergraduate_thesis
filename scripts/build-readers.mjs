@@ -245,9 +245,9 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
       ? addChapterSourceLinks(tokens, env.headings, sourceNotes)
       : tokens;
   if (documentId === 'thesis' && !xhtmlOut && studyEntries) readingTokens = addStudyGuideLinks(readingTokens, env.headings, studyEntries);
-  if (documentId === 'thesis' && !xhtmlOut && readingRoute) {
+  if (documentId === 'thesis' && readingRoute) {
     validateAuthorRoute(authorSelections, tokens);
-    readingTokens = addReadingRouteStart(readingTokens, authorSelections);
+    if (!xhtmlOut) readingTokens = addReadingRouteStart(readingTokens, authorSelections);
   }
   const outline = documentId === 'outline' && mapTree ? connectOutlineTokens(readingTokens, mapTree) : null;
   const html = md.renderer.render(outline?.tokens || readingTokens, md.options, env);
@@ -326,9 +326,11 @@ export async function buildReaders({ root = ROOT, check = false } = {}) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.includes('--epub-body')) {
+  const epubData = process.argv.includes('--epub-data');
+  if (epubData || process.argv.includes('--epub-body')) {
     const source = await readFile(path.join(ROOT, DOCUMENTS[0].source), 'utf8');
-    process.stdout.write(renderMarkdown(source, { xhtmlOut: true }).html);
+    const { html, authorSelections } = renderMarkdown(source, { xhtmlOut: true, readingRoute: epubData });
+    process.stdout.write(epubData ? JSON.stringify({ html, authorSelections }) : html);
   } else {
     const { stats } = await buildReaders({ check: process.argv.includes('--check') });
     for (const row of stats) console.log(`${row.document}: ${row.headings} headings; ${row.referencedNotes} referenced notes; ${row.unlinkedNotes} unlinked source notes preserved`);
