@@ -9,7 +9,7 @@ const context = { module: commonJS };
 vm.runInNewContext(readFileSync(new URL('../assets/search-core.js', import.meta.url), 'utf8'), context);
 const readerSource = readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8');
 vm.runInNewContext(readerSource, context);
-const { createStorage, notebookFormat, notebookMaxBytes, utf8ByteLength, serializeNotebook, readBookmark, writeBookmark, collectBookmarks,
+const { createStorage, bookmarkKey, storedBookmark, quoteText, notebookFormat, notebookMaxBytes, utf8ByteLength, serializeNotebook, readBookmark, writeBookmark, collectBookmarks,
   nextBookmarkTimestamp, sameBookmarkVersion, saveBookmark, removeBookmark, withNotebookLock,
   parseNotebook, mergeNotebook, notebookMarkdown } = commonJS.exports;
 
@@ -181,19 +181,19 @@ test('timestamp boundaries reject unsafe saves without changing the stored bookm
 });
 
 function saveEditor(storage, original, draft, mutate = action => Promise.resolve().then(action)) {
-  const key = 'reader:bookmark:' + draft.documentId + ':' + draft.anchor;
+  const key = bookmarkKey(draft);
   const state = {
-    storage, saveBookmark, readBookmark,
+    storage, saveBookmark, readBookmark, storedBookmark,
     bookmarkBase: original, bookmarkDrafts: new Map(), pendingBookmarks: new Set(),
     bookmarkName: { value: draft.name, focus() {} },
     bookmarkNote: { value: draft.note, focus() { state.noteFocused = true; } },
     bookmarkStatus: { textContent: '' }, bookmarks: { dialog: { open: true } },
     mutateNotebook: mutate, updateSaveButton() {},
     currentBookmark: () => ({ ...draft, name: state.bookmarkName.value.trim(), note: state.bookmarkNote.value }),
-    bookmarkKey: value => 'reader:bookmark:' + value.documentId + ':' + value.anchor,
+    bookmarkKey,
     refreshBookmarkList() { state.refreshed = true; },
     clearBookmarkConflict() { state.conflict = undefined; },
-    showBookmarkConflict(saved) { state.conflict = saved; },
+    showBookmarkConflict(saved, fromBackingStore = false) { state.conflict = saved; state.conflictFromBackingStore = fromBackingStore; },
     announce(message) { state.announcement = message; }
   };
   const begin = readerSource.indexOf('    async function saveCurrentBookmark(');
@@ -365,4 +365,390 @@ test('unavailable or denied Web Locks falls back once without retrying failed mu
     throw failure;
   }), error => error === failure);
   assert.equal(calls, 4, 'Failure after entering the lock is not run twice');
+});
+
+function flakyNotebook() {
+  const values = new Map();
+  const blocked = { writes: false, reads: false, api: false };
+  const disk = {
+    getItem(key) { if (blocked.reads) throw Error('Read denied'); return values.get(key) ?? null; },
+    setItem(key, value) { if (blocked.writes) throw Error('Quota exceeded'); values.set(key, value); },
+    removeItem(key) { if (blocked.writes) throw Error('Storage denied'); values.delete(key); },
+    key: index => [...values.keys()][index] ?? null,
+    get length() { return values.size; }
+  };
+  const storage = createStorage(() => { if (blocked.api) throw Error('API denied'); return disk; });
+  const putExternal = value => values.set(bookmarkKey(value),
+    JSON.stringify({ format: 'kissinger-passage', version: value.quote ? 2 : 1, ...value }));
+  return { storage, values, blocked, putExternal };
+}
+
+test('a recovered session-only editor reviews durable changes before replacing them', () => {
+  const { storage, values, blocked, putExternal } = flakyNotebook();
+  const original = record({ note: 'Original', updatedAt: 100 });
+  writeBookmark(storage, original);
+  blocked.writes = true;
+  const pending = { ...original, note: 'Session-only contribution', updatedAt: 200 };
+  assert.equal(saveBookmark(storage, pending, original), false);
+  const other = { ...original, note: 'Other tab contribution', updatedAt: 300 };
+  putExternal(other);
+  blocked.writes = false;
+  const draft = { ...pending, note: 'Edited session-only contribution', updatedAt: 400 };
+  const key = 'reader:bookmark:thesis:the-argument';
+  assert.throws(() => saveBookmark(storage, draft, pending),
+    error => error.code === 'bookmark-conflict' && error.fromBackingStore && error.saved.note === other.note);
+  assert.equal(collectBookmarks(storage)[0].note, pending.note, 'Pending note remains exportable');
+  assert.equal(JSON.parse(values.get(key)).note, other.note, 'Durable contribution remains intact');
+  assert.equal(saveBookmark(storage, draft, other), true, 'Explicit reviewed replacement resolves the overlay');
+  assert.equal(collectBookmarks(storage)[0].note, draft.note);
+  assert.equal(JSON.parse(values.get(key)).note, draft.note);
+  assert.equal(storage.changedWhilePending(key), null);
+});
+
+test('using the durable version is explicit and never discards pending notes while reads fail', () => {
+  const { storage, blocked, putExternal } = flakyNotebook();
+  const original = record({ note: 'Original', updatedAt: 100 });
+  writeBookmark(storage, original);
+  blocked.writes = true;
+  const pending = { ...original, note: 'Keep for export', updatedAt: 200 };
+  saveBookmark(storage, pending, original);
+  const other = { ...original, note: 'Use this durable version', updatedAt: 300 };
+  putExternal(other);
+  const key = 'reader:bookmark:thesis:the-argument';
+  storage.clearCache();
+  storage.forgetCached(key);
+  assert.equal(collectBookmarks(storage)[0].note, pending.note);
+  blocked.reads = true;
+  assert.equal(storage.useStored(key), false);
+  assert.equal(collectBookmarks(storage)[0].note, pending.note);
+  blocked.reads = false;
+  assert.equal(storage.useStored(key), true);
+  assert.equal(collectBookmarks(storage)[0].note, other.note);
+});
+
+test('imports and removals cannot silently overwrite conflicting memory and durable versions', () => {
+  const { storage, values, blocked, putExternal } = flakyNotebook();
+  const original = record({ note: 'Original', updatedAt: 100 });
+  writeBookmark(storage, original);
+  blocked.writes = true;
+  const pending = { ...original, note: 'Pending contribution', updatedAt: 200 };
+  saveBookmark(storage, pending, original);
+  const other = { ...original, note: 'Durable contribution', updatedAt: 300 };
+  putExternal(other);
+  blocked.writes = false;
+  const incoming = { ...original, note: 'Imported contribution', updatedAt: 1000 };
+  const result = mergeNotebook(storage, [incoming]);
+  assert.equal(result.imported, 0);
+  assert.equal(result.kept, 1);
+  assert.equal(result.conflicts, 1);
+  const key = 'reader:bookmark:thesis:the-argument';
+  assert.equal(collectBookmarks(storage)[0].note, pending.note);
+  assert.equal(JSON.parse(values.get(key)).note, other.note);
+  assert.throws(() => removeBookmark(storage, pending), error => error.fromBackingStore && error.saved.note === other.note);
+  assert.equal(JSON.parse(values.get(key)).note, other.note);
+  storage.useStored(key);
+  assert.equal(mergeNotebook(storage, [incoming]).imported, 1);
+  removeBookmark(storage, incoming);
+  assert.equal(collectBookmarks(storage).length, 0);
+});
+
+test('a session-only note can restore a reviewed deletion and safely recover completely denied storage', () => {
+  const first = flakyNotebook();
+  const original = record({ note: 'Original', updatedAt: 100 });
+  writeBookmark(first.storage, original);
+  first.blocked.writes = true;
+  const pending = { ...original, note: 'Session-only note', updatedAt: 200 };
+  saveBookmark(first.storage, pending, original);
+  const key = 'reader:bookmark:thesis:the-argument';
+  first.values.delete(key);
+  first.blocked.writes = false;
+  assert.throws(() => saveBookmark(first.storage, { ...pending, updatedAt: 300 }, pending),
+    error => error.fromBackingStore && error.saved === null);
+  assert.equal(saveBookmark(first.storage, { ...pending, updatedAt: 300 }, null), true);
+
+  const second = flakyNotebook();
+  second.blocked.api = true;
+  saveBookmark(second.storage, pending, null);
+  second.putExternal(original);
+  second.blocked.api = false;
+  assert.throws(() => saveBookmark(second.storage, { ...pending, updatedAt: 300 }, pending),
+    error => error.fromBackingStore && error.saved.note === original.note);
+
+  const empty = flakyNotebook();
+  empty.blocked.api = true;
+  saveBookmark(empty.storage, pending, null);
+  empty.blocked.api = false;
+  assert.equal(saveBookmark(empty.storage, { ...pending, updatedAt: 300 }, pending), true);
+});
+
+test('identical durable and pending values do not create a spurious import conflict', () => {
+  const { storage, blocked, putExternal } = flakyNotebook();
+  const original = record({ updatedAt: 100 });
+  writeBookmark(storage, original);
+  blocked.writes = true;
+  const pending = { ...original, note: 'Same contribution', updatedAt: 200 };
+  saveBookmark(storage, pending, original);
+  putExternal(pending);
+  blocked.writes = false;
+  const result = mergeNotebook(storage, [{ ...pending, note: 'Next contribution', updatedAt: 300 }]);
+  assert.equal(result.imported, 1);
+  assert.equal(result.conflicts, 0);
+});
+
+test('the Use saved handler only abandons pending memory after an explicit durable choice succeeds', () => {
+  const { storage, blocked, putExternal } = flakyNotebook();
+  const original = record({ note: 'Original', updatedAt: 100 });
+  writeBookmark(storage, original);
+  blocked.writes = true;
+  const pending = { ...original, note: 'Retain this pending note', updatedAt: 200 };
+  saveBookmark(storage, pending, original);
+  const other = { ...original, note: 'The durable version', updatedAt: 300 };
+  putExternal(other);
+  const key = 'reader:bookmark:thesis:the-argument';
+  const drafts = new Map([[key, { name: '', note: 'My draft', base: pending }]]);
+  let click, loaded;
+  const context = {
+    useSavedBookmark: { addEventListener(_event, handler) { click = handler; } },
+    currentBookmark: () => pending, currentPassage: {}, bookmarkKey: () => key,
+    bookmarkConflict: { key, saved: other, fromBackingStore: true },
+    storage, bookmarkDrafts: drafts, bookmarkStatus: { textContent: '' },
+    chooseBookmark() { loaded = collectBookmarks(storage)[0]; }
+  };
+  const begin = readerSource.indexOf("    useSavedBookmark.addEventListener('click', () => {");
+  const end = readerSource.indexOf("    bookmarkName.addEventListener('keydown'", begin);
+  assert.ok(begin >= 0 && end > begin);
+  vm.runInNewContext(readerSource.slice(begin, end), context);
+  blocked.reads = true;
+  click();
+  assert.equal(drafts.has(key), true);
+  assert.equal(loaded, undefined);
+  assert.equal(collectBookmarks(storage)[0].note, pending.note);
+  assert.match(context.bookmarkStatus.textContent, /session-only note are still here/);
+  blocked.reads = false;
+  click();
+  assert.equal(drafts.has(key), false);
+  assert.equal(loaded.note, other.note);
+});
+
+test('a same-session import conflict loads the imported memory version instead of discarding it', () => {
+  const storage = memoryStorage();
+  const original = record({ note: 'Original', updatedAt: 100 });
+  writeBookmark(storage, original);
+  const imported = { ...original, note: 'Imported session-only version', updatedAt: 200 };
+  mergeNotebook(storage, [imported]);
+  const key = 'reader:bookmark:thesis:the-argument';
+  const drafts = new Map([[key, { name: '', note: 'Draft', base: original }]]);
+  let click, loaded;
+  const context = {
+    useSavedBookmark: { addEventListener(_event, handler) { click = handler; } },
+    currentBookmark: () => original, currentPassage: {}, bookmarkKey: () => key,
+    bookmarkConflict: { key, saved: imported, fromBackingStore: false },
+    storage, bookmarkDrafts: drafts, bookmarkStatus: { textContent: '' },
+    chooseBookmark() { loaded = collectBookmarks(storage)[0]; }
+  };
+  const begin = readerSource.indexOf("    useSavedBookmark.addEventListener('click', () => {");
+  const end = readerSource.indexOf("    bookmarkName.addEventListener('keydown'", begin);
+  vm.runInNewContext(readerSource.slice(begin, end), context);
+  click();
+  assert.equal(drafts.has(key), false);
+  assert.equal(loaded.note, imported.note);
+});
+
+test('the save handler identifies an exposed durable conflict without losing session-only data', async () => {
+  const { storage, blocked, putExternal } = flakyNotebook();
+  const original = record({ note: 'Original', updatedAt: 100 });
+  writeBookmark(storage, original);
+  blocked.writes = true;
+  const pending = { ...original, note: 'Pending note', updatedAt: 200 };
+  saveBookmark(storage, pending, original);
+  const other = { ...original, note: 'Durable note', updatedAt: 300 };
+  putExternal(other);
+  blocked.writes = false;
+  const draft = { ...pending, note: 'Editable draft', updatedAt: 400 };
+  const { state, key } = saveEditor(storage, pending, draft);
+  await state.saveCurrentBookmark();
+  assert.equal(state.conflictFromBackingStore, true);
+  assert.equal(state.conflict.note, other.note);
+  assert.equal(state.bookmarkDrafts.get(key).note, draft.note);
+  assert.equal(collectBookmarks(storage)[0].note, pending.note);
+});
+
+function bookmarkControls(storage, passage = { documentId: 'thesis', anchor: 'the-argument', section: 'Introduction', text: 'A passage excerpt' }) {
+  const listeners = {};
+  const state = {
+    storage, readBookmark, storedBookmark, quoteText, copyLink: {},
+    documentId: 'thesis', reader: {}, blockSelector: 'p', quotationRanges: () => ({}), quoteUnavailable: () => 'Quotation unavailable',
+    currentPassage: passage, bookmarkBase: null,
+    bookmarkDrafts: new Map(), pendingBookmarks: new Set(),
+    bookmarkName: { value: '', focus() {}, addEventListener(event, action) { listeners.name = action; } },
+    bookmarkNote: { value: '', addEventListener(event, action) { listeners.note = action; } },
+    bookmarkSection: {}, bookmarkExcerpt: { classList: { toggle() {} } }, bookmarkStatus: {}, manualLink: {},
+    bookmarkSave: {}, replaceSavedBookmark: {}, useSavedBookmark: {},
+    bookmarks: { body: { scrollTop: 0 } },
+    notebookDocuments: { thesis: { label: 'The thesis' } },
+    previewText: text => text,
+    bookmarkKey,
+    clearBookmarkConflict() { state.conflict = undefined; },
+    showBookmarkConflict(saved, fromBackingStore) { state.conflict = { saved, fromBackingStore }; }
+  };
+  state.currentBookmark = () => ({
+    documentId: state.currentPassage.documentId, anchor: state.currentPassage.anchor,
+    name: state.bookmarkName.value.trim(), note: state.bookmarkNote.value,
+    section: state.currentPassage.section, excerpt: state.currentPassage.text, updatedAt: 1000,
+    ...(state.currentPassage.quote ? { quote: state.currentPassage.quote } : {})
+  });
+  const chooseStart = readerSource.indexOf('    function chooseBookmark(');
+  const chooseEnd = readerSource.indexOf('    function previewText(', chooseStart);
+  const saveStart = readerSource.indexOf('    function updateSaveButton()');
+  const saveEnd = readerSource.indexOf("    for (const input of [bookmarkName, bookmarkNote])", saveStart);
+  const inputEnd = readerSource.indexOf("    bookmarkScope.addEventListener('change'", saveEnd);
+  assert.ok(chooseStart >= 0 && chooseEnd > chooseStart && saveStart >= 0 && saveEnd > saveStart && inputEnd > saveEnd);
+  vm.runInNewContext(readerSource.slice(chooseStart, chooseEnd) + readerSource.slice(saveStart, saveEnd), state);
+  vm.runInNewContext(readerSource.slice(saveEnd, inputEnd), state);
+  return { state, passage, listeners, key: bookmarkKey(state.currentBookmark()) };
+}
+
+test('unchanged session-only notes have a Retry saving action after storage recovers', () => {
+  const { storage, blocked } = flakyNotebook();
+  const original = record({ note: 'Original', updatedAt: 100 });
+  writeBookmark(storage, original);
+  blocked.writes = true;
+  const pending = { ...original, note: 'Session-only note', updatedAt: 200 };
+  saveBookmark(storage, pending, original);
+  const { state, passage, key } = bookmarkControls(storage);
+  state.chooseBookmark(passage);
+  assert.equal(storage.hasPending(key), true);
+  assert.equal(state.bookmarkSave.textContent, 'Retry saving');
+  assert.equal(state.bookmarkSave.disabled, false);
+  assert.match(state.bookmarkStatus.textContent, /Saved for this visit/);
+  assert.equal(state.bookmarkDrafts.size, 0, 'An unchanged pending note is not mislabeled as a new draft');
+
+  state.pendingBookmarks.add(key);
+  state.updateSaveButton();
+  assert.equal(state.bookmarkSave.textContent, 'Saving…');
+  assert.equal(state.bookmarkSave.disabled, true);
+  state.pendingBookmarks.delete(key);
+  blocked.writes = false;
+  assert.equal(saveBookmark(storage, { ...pending, updatedAt: 300 }, state.bookmarkBase), true);
+  state.chooseBookmark(passage);
+  assert.equal(storage.hasPending(key), false);
+  assert.equal(state.bookmarkSave.textContent, 'Saved');
+  assert.equal(state.bookmarkSave.disabled, true);
+});
+
+test('choosing a bookmark immediately reveals a hidden durable conflict after an import', () => {
+  const { storage, blocked, putExternal } = flakyNotebook();
+  const original = record({ note: 'Original', updatedAt: 100 });
+  writeBookmark(storage, original);
+  blocked.writes = true;
+  const pending = { ...original, note: 'Pending note to retain', updatedAt: 200 };
+  saveBookmark(storage, pending, original);
+  const other = { ...original, note: 'Other tab durable note', updatedAt: 300 };
+  putExternal(other);
+  blocked.writes = false;
+  assert.equal(mergeNotebook(storage, [{ ...original, note: 'Imported backup', updatedAt: 1000 }]).conflicts, 1);
+  const { state, passage, key } = bookmarkControls(storage);
+  state.chooseBookmark(passage, true);
+  assert.equal(state.conflict.fromBackingStore, true);
+  assert.equal(state.conflict.saved.note, other.note);
+  assert.equal(state.bookmarkNote.value, pending.note);
+  assert.equal(state.bookmarkSave.textContent, 'Retry saving');
+  assert.match(state.bookmarkStatus.textContent, /different version was saved/);
+  assert.equal(collectBookmarks(storage)[0].note, pending.note);
+
+  state.bookmarkDrafts.set(key, { name: pending.name, note: 'An unsaved draft too', base: pending });
+  state.chooseBookmark(passage);
+  assert.equal(state.conflict.saved.note, other.note, 'Selecting the entry again does not hide its durable alternative');
+  assert.equal(state.bookmarkNote.value, 'An unsaved draft too');
+  assert.equal(state.bookmarkDrafts.get(key).note, 'An unsaved draft too');
+  assert.equal(collectBookmarks(storage)[0].note, pending.note);
+});
+
+test('reverting an edit to a session-only note preserves Retry saving and honest persistence status', () => {
+  const { storage, blocked, putExternal } = flakyNotebook();
+  const original = record({ note: 'Original', updatedAt: 100 });
+  writeBookmark(storage, original);
+  blocked.writes = true;
+  const pending = { ...original, note: 'Pending note', updatedAt: 200 };
+  saveBookmark(storage, pending, original);
+  const { state, passage, listeners, key } = bookmarkControls(storage);
+  state.chooseBookmark(passage);
+  state.bookmarkNote.value = 'A new draft';
+  listeners.note();
+  assert.equal(state.bookmarkDrafts.get(key).note, 'A new draft');
+  assert.match(state.bookmarkStatus.textContent, /Unsaved changes/);
+  state.bookmarkNote.value = pending.note;
+  listeners.note();
+  assert.equal(state.bookmarkDrafts.has(key), false);
+  assert.equal(state.bookmarkSave.textContent, 'Retry saving');
+  assert.equal(state.bookmarkSave.disabled, false);
+  assert.match(state.bookmarkStatus.textContent, /Saved for this visit/);
+
+  const other = { ...original, note: 'Durable competing note', updatedAt: 300 };
+  putExternal(other);
+  state.bookmarkNote.value = 'Another draft';
+  listeners.note();
+  state.bookmarkNote.value = pending.note;
+  listeners.note();
+  assert.equal(state.bookmarkDrafts.has(key), false);
+  assert.equal(state.conflict.saved.note, other.note);
+  assert.equal(state.bookmarkSave.textContent, 'Retry saving');
+  assert.match(state.bookmarkStatus.textContent, /different version was saved/);
+});
+
+function quotedRecord(overrides = {}) {
+  return record({ anchor: 'p-quote', quote: { id: 'quote-000000000003',
+    parts: [{ anchor: 'p-quote', start: 7, exact: 'freedom', prefix: 'Before ', suffix: ' after' }] }, ...overrides });
+}
+
+test('quotation controls retain Save quotation and reveal quote-specific pending conflicts', () => {
+  const original = quotedRecord({ note: 'Original quotation', updatedAt: 100 });
+  const passage = { documentId: original.documentId, anchor: original.anchor, section: original.section,
+    text: quoteText(original.quote), quote: original.quote };
+  const empty = bookmarkControls(memoryStorage(), passage);
+  empty.state.chooseBookmark(passage);
+  assert.equal(empty.state.bookmarkSave.textContent, 'Save quotation');
+
+  const { storage, blocked, putExternal } = flakyNotebook();
+  writeBookmark(storage, original);
+  blocked.writes = true;
+  const pending = { ...original, note: 'Pending exact quotation', updatedAt: 200 };
+  saveBookmark(storage, pending, original);
+  const other = { ...original, note: 'Durable quotation note', updatedAt: 300 };
+  putExternal(other);
+  blocked.writes = false;
+  const { state, key } = bookmarkControls(storage, passage);
+  state.chooseBookmark(passage, true);
+  assert.equal(key, 'reader:bookmark:quote:thesis:' + original.quote.id);
+  assert.equal(state.bookmarkSave.textContent, 'Retry saving');
+  assert.equal(state.bookmarkSave.disabled, false);
+  assert.equal(state.conflict.saved.quote.id, original.quote.id);
+  assert.equal(state.conflict.saved.note, other.note);
+  assert.equal(state.bookmarkExcerpt.textContent, quoteText(original.quote));
+  assert.equal(state.bookmarkNote.value, pending.note);
+  assert.equal(collectBookmarks(storage)[0].quote.id, original.quote.id);
+});
+
+test('the queued-save handler preserves quotation identity through pending-storage recovery', async () => {
+  const { storage, blocked, putExternal } = flakyNotebook();
+  const original = quotedRecord({ note: 'Original quotation', updatedAt: 100 });
+  writeBookmark(storage, original);
+  blocked.writes = true;
+  const pending = { ...original, note: 'Pending quotation', updatedAt: 200 };
+  saveBookmark(storage, pending, original);
+  const other = { ...original, note: 'Other durable quotation', updatedAt: 300 };
+  putExternal(other);
+  blocked.writes = false;
+  const draft = { ...pending, note: 'My reviewed quotation draft', updatedAt: 400 };
+  const { state, key } = saveEditor(storage, pending, draft);
+  await state.saveCurrentBookmark();
+  assert.equal(key, bookmarkKey(original));
+  assert.equal(state.conflict.quote.id, original.quote.id);
+  assert.equal(state.conflict.note, other.note);
+  assert.equal(state.bookmarkDrafts.get(key).note, draft.note);
+  await state.saveCurrentBookmark(state.conflict);
+  assert.equal(state.bookmarkBase.quote.id, original.quote.id);
+  assert.equal(state.bookmarkDrafts.has(key), false);
+  assert.equal(collectBookmarks(storage)[0].note, draft.note);
+  assert.equal(JSON.stringify(collectBookmarks(storage)[0].quote), JSON.stringify(original.quote));
 });

@@ -393,5 +393,137 @@ class NotebookTests(unittest.TestCase):
 
 
 
+    def test_recovered_storage_reviews_hidden_durable_conflicts_before_resolving(self):
+        flaky = """(() => {
+            window.notebookWritesBlocked = false;
+            window.notebookReadsBlocked = false;
+            const set = Storage.prototype.setItem;
+            const get = Storage.prototype.getItem;
+            Storage.prototype.setItem = function(key, value) {
+                if (window.notebookWritesBlocked && key.startsWith('reader:bookmark:'))
+                    throw new DOMException('Quota exceeded', 'QuotaExceededError');
+                return set.call(this, key, value);
+            };
+            Storage.prototype.getItem = function(key) {
+                if (window.notebookReadsBlocked && key.startsWith('reader:bookmark:'))
+                    throw new DOMException('Read denied', 'SecurityError');
+                return get.call(this, key);
+            };
+        })();"""
+        for choice in ("saved", "draft"):
+            with self.subTest(choice=choice), self.page("root", init=flaky) as (page, context):
+                self.visit(page, "root", fragment="#the-argument")
+                page.locator("#readerBookmarksToggle").click()
+                page.locator("#readerBookmarkNote").fill("Original")
+                page.locator("#readerBookmarkSave").click()
+                expect(page.locator(".reader-bookmark-saved-note")).to_have_text("Original")
+                page.evaluate("window.notebookWritesBlocked = true")
+                page.locator("#readerBookmarkNote").fill("Session-only contribution")
+                page.locator("#readerBookmarkSave").click()
+                expect(page.locator("#readerBookmarksDialog > .reader-dialog-body > [role=status]")).to_contain_text("Saved for this visit")
+
+                other = context.new_page()
+                self.visit(other, "root", fragment="#the-argument")
+                other.locator("#readerBookmarksToggle").click()
+                other.locator("#readerBookmarkNote").fill("Other tab's durable contribution")
+                other.locator("#readerBookmarkSave").click()
+                expect(other.locator(".reader-bookmark-saved-note")).to_have_text("Other tab's durable contribution")
+                page.evaluate("window.notebookWritesBlocked = false")
+                page.locator("#readerBookmarkNote").fill("My edited draft")
+                page.locator("#readerBookmarkSave").click()
+                expect(page.locator("#readerBookmarkConflictNote")).to_have_text("Other tab's durable contribution")
+                expect(page.locator("#readerBookmarkNote")).to_have_value("My edited draft")
+                with page.expect_download() as downloaded:
+                    page.locator("#readerNotebookExport").click()
+                exported = json.loads(Path(downloaded.value.path()).read_bytes())
+                self.assertEqual(exported["bookmarks"][0]["note"], "Session-only contribution")
+
+                if choice == "saved":
+                    page.evaluate("window.notebookReadsBlocked = true")
+                    page.locator("#readerBookmarkUseSaved").click()
+                    expect(page.locator("#readerBookmarkConflict")).to_be_visible()
+                    expect(page.locator("#readerBookmarkNote")).to_have_value("My edited draft")
+                    expect(page.locator("#readerBookmarksDialog > .reader-dialog-body > [role=status]")).to_contain_text("session-only note are still here")
+                    page.evaluate("window.notebookReadsBlocked = false")
+                    page.locator("#readerBookmarkUseSaved").click()
+                    expected = "Other tab's durable contribution"
+                else:
+                    page.locator("#readerBookmarkReplace").click()
+                    expected = "My edited draft"
+                expect(page.locator("#readerBookmarkConflict")).to_be_hidden()
+                expect(page.locator("#readerBookmarkNote")).to_have_value(expected)
+                expect(page.locator(".reader-bookmark-saved-note")).to_have_text(expected)
+                self.assertEqual(page.evaluate("JSON.parse(localStorage.getItem('reader:bookmark:thesis:the-argument')).note"), expected)
+                other.close()
+
+
+
+    def test_unchanged_session_only_note_can_retry_and_survive_reload(self):
+        flaky = """(() => {
+            window.notebookWritesBlocked = true;
+            const set = Storage.prototype.setItem;
+            Storage.prototype.setItem = function(key, value) {
+                if (window.notebookWritesBlocked && key.startsWith('reader:bookmark:'))
+                    throw new DOMException('Quota exceeded', 'QuotaExceededError');
+                return set.call(this, key, value);
+            };
+        })();"""
+        with self.page("root", init=flaky) as (page, _):
+            self.visit(page, "root", fragment="#the-argument")
+            page.locator("#readerBookmarksToggle").click()
+            page.locator("#readerBookmarkNote").fill("Persist this unchanged session-only note")
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator("#readerBookmarkSave")).to_have_text("Retry saving")
+            expect(page.locator("#readerBookmarkSave")).to_be_enabled()
+            page.keyboard.press("Escape")
+            page.evaluate("window.notebookWritesBlocked = false")
+            page.locator("#readerBookmarksToggle").click()
+            expect(page.locator("#readerBookmarkSave")).to_have_text("Retry saving")
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator("#readerBookmarkSave")).to_have_text("Saved")
+            expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+            page.reload()
+            page.locator("#readerBookmarksToggle").click()
+            expect(page.locator("#readerBookmarkNote")).to_have_value("Persist this unchanged session-only note")
+
+
+
+    def test_pending_exact_quotation_retries_without_changing_its_identity_or_selectors(self):
+        flaky = """(() => {
+            window.notebookWritesBlocked = true;
+            const set = Storage.prototype.setItem;
+            Storage.prototype.setItem = function(key, value) {
+                if (window.notebookWritesBlocked && key.startsWith('reader:bookmark:'))
+                    throw new DOMException('Quota exceeded', 'QuotaExceededError');
+                return set.call(this, key, value);
+            };
+        })();"""
+        with self.page("root", init=flaky) as (page, _):
+            self.install_quotation_fixture(page)
+            self.visit(page, "root", fragment="#quote-fixture-first")
+            self.select_fixture_quotation(page)
+            page.locator("#readerBookmarksToggle").click()
+            page.locator("#readerBookmarkName").fill("Session quotation")
+            page.locator("#readerBookmarkNote").fill("Keep these exact source selectors")
+            page.get_by_role("button", name="Save quotation", exact=True).click()
+            expect(page.locator("#readerBookmarkSave")).to_have_text("Retry saving")
+            with page.expect_download() as downloaded:
+                page.locator("#readerNotebookExport").click()
+            pending = json.loads(Path(downloaded.value.path()).read_bytes())
+            self.assertEqual(pending["version"], 2)
+            quote = pending["bookmarks"][0]["quote"]
+            page.evaluate("window.notebookWritesBlocked = false")
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator("#readerBookmarkSave")).to_have_text("Saved")
+            self.assertEqual(page.evaluate("""id => JSON.parse(localStorage.getItem(
+                'reader:bookmark:quote:thesis:' + id)).quote""", quote["id"]), quote)
+            page.reload()
+            page.locator("#readerBookmarksToggle").click()
+            page.get_by_role("button", name="Edit bookmark: Session quotation", exact=True).click()
+            expect(page.locator("#readerBookmarkNote")).to_have_value("Keep these exact source selectors")
+            expect(page.locator(".reader-bookmark-quotation")).to_have_text(
+                "freedom and responsibility remain.\n\nA second paragraph.")
+
+
 if __name__ == "__main__":
     unittest.main()

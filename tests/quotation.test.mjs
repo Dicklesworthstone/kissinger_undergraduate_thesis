@@ -141,3 +141,83 @@ test('Web Locks and version checks also protect competing edits to the same quot
   assert.equal(results[1].reason.code, 'bookmark-conflict');
   assert.equal(collectBookmarks(storage)[0].note, 'First tab');
 });
+
+function quotationDisk() {
+  const values = new Map();
+  let blocked = false;
+  const disk = {
+    getItem: key => values.get(key) ?? null,
+    setItem(key, value) { if (blocked) throw Error('Quota exceeded'); values.set(key, value); },
+    removeItem(key) { if (blocked) throw Error('Storage denied'); values.delete(key); },
+    key: index => [...values.keys()][index] ?? null,
+    get length() { return values.size; }
+  };
+  return {
+    storage: createStorage(() => disk), values, block(value) { blocked = value; },
+    external(record) { values.set(bookmarkKey(record), JSON.stringify({ format: 'kissinger-passage', version: record.quote ? 2 : 1, ...record })); }
+  };
+}
+
+test('pending quotation conflicts use quotation identity without changing neighboring records', () => {
+  const disk = quotationDisk(), first = quotation(), second = quotation('quote-000000000002');
+  for (const record of [plain(), first, second]) writeBookmark(disk.storage, record);
+  disk.block(true);
+  const pending = { ...first, note: 'Pending first quotation', updatedAt: 200 };
+  assert.equal(saveBookmark(disk.storage, pending, first), false);
+  const other = { ...first, note: 'Other tab first quotation', updatedAt: 300 };
+  disk.external(other);
+  disk.block(false);
+  const draft = { ...pending, note: 'Reviewed first quotation', updatedAt: 400 };
+  assert.throws(() => saveBookmark(disk.storage, draft, pending),
+    error => error.fromBackingStore && error.saved.quote.id === first.quote.id && error.saved.note === other.note);
+  const before = new Map(collectBookmarks(disk.storage).map(record => [bookmarkKey(record), record]));
+  assert.equal(before.get(bookmarkKey(first)).note, pending.note);
+  assert.equal(before.get(bookmarkKey(second)).note, second.note);
+  assert.equal(before.get(bookmarkKey(plain())).note, plain().note);
+  assert.equal(mergeNotebook(disk.storage, [{ ...first, note: 'Backup first quotation', updatedAt: 1000 }]).conflicts, 1);
+  assert.equal(saveBookmark(disk.storage, draft, other), true);
+  const after = new Map(collectBookmarks(disk.storage).map(record => [bookmarkKey(record), record]));
+  assert.equal(after.get(bookmarkKey(first)).note, draft.note);
+  assert.equal(JSON.stringify(after.get(bookmarkKey(first)).quote), JSON.stringify(first.quote));
+  assert.equal(after.get(bookmarkKey(second)).note, second.note);
+  assert.equal(after.get(bookmarkKey(plain())).note, plain().note);
+  assert.equal(JSON.parse(disk.values.get(bookmarkKey(first))).version, 2);
+});
+
+test('reviewing a hidden durable quotation never authorizes changing its source selectors', () => {
+  const disk = quotationDisk(), original = quotation();
+  writeBookmark(disk.storage, original);
+  disk.block(true);
+  const pending = { ...original, note: 'Pending quotation', updatedAt: 200 };
+  saveBookmark(disk.storage, pending, original);
+  const other = { ...original, note: 'Other tab quotation', updatedAt: 300 };
+  disk.external(other);
+  disk.block(false);
+  const moved = quotation();
+  moved.anchor = moved.quote.parts[0].anchor = 'another-passage';
+  moved.updatedAt = 400;
+  assert.throws(() => saveBookmark(disk.storage, moved, other),
+    error => error.code === 'bookmark-conflict' && error.fromBackingStore && error.saved.anchor === original.anchor);
+  assert.equal(collectBookmarks(disk.storage)[0].anchor, original.anchor);
+  assert.equal(collectBookmarks(disk.storage)[0].note, pending.note);
+  assert.equal(JSON.parse(disk.values.get(bookmarkKey(original))).note, other.note);
+  assert.equal(disk.storage.useStored(bookmarkKey(original)), true);
+  assert.equal(mergeNotebook(disk.storage, [moved]).kept, 1);
+  assert.equal(collectBookmarks(disk.storage)[0].anchor, original.anchor);
+});
+
+test('a reviewed durable deletion can restore a session-only quotation under its original identity', () => {
+  const disk = quotationDisk(), original = quotation();
+  writeBookmark(disk.storage, original);
+  disk.block(true);
+  const pending = { ...original, note: 'Retained exact quotation', updatedAt: 200 };
+  saveBookmark(disk.storage, pending, original);
+  disk.values.delete(bookmarkKey(original));
+  disk.block(false);
+  assert.throws(() => saveBookmark(disk.storage, { ...pending, updatedAt: 300 }, pending),
+    error => error.fromBackingStore && error.saved === null);
+  assert.equal(collectBookmarks(disk.storage)[0].quote.id, original.quote.id);
+  assert.equal(saveBookmark(disk.storage, { ...pending, updatedAt: 300 }, null), true);
+  assert.equal(collectBookmarks(disk.storage)[0].quote.id, original.quote.id);
+  assert.equal(quoteText(collectBookmarks(disk.storage)[0].quote), quoteText(original.quote));
+});

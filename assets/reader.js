@@ -8,18 +8,39 @@
 
   function createStorage(getStorage) {
     const memory = new Map();
+    const failedBases = new Map();
+    function readStored(key) {
+      try { return { value: getStorage().getItem(key) }; } catch (_) { return null; }
+    }
     return {
       get(key) {
         if (memory.has(key)) return memory.get(key);
         try { return getStorage().getItem(key); } catch (_) { return null; }
       },
       set(key, value) {
-        try { getStorage().setItem(key, String(value)); memory.delete(key); return true; }
-        catch (_) { memory.set(key, String(value)); return false; }
+        try {
+          getStorage().setItem(key, String(value));
+          memory.delete(key);
+          failedBases.delete(key);
+          return true;
+        } catch (_) {
+          // Remember the durable value on which this session-only save was based.
+          failedBases.set(key, readStored(key));
+          memory.set(key, String(value));
+          return false;
+        }
       },
       remove(key) {
-        try { getStorage().removeItem(key); memory.delete(key); return true; }
-        catch (_) { memory.set(key, null); return false; }
+        try {
+          getStorage().removeItem(key);
+          memory.delete(key);
+          failedBases.delete(key);
+          return true;
+        } catch (_) {
+          failedBases.set(key, readStored(key));
+          memory.set(key, null);
+          return false;
+        }
       },
       keys(prefix) {
         const keys = new Set();
@@ -37,6 +58,25 @@
           }
         }
         return keys;
+      },
+      hasPending(key) { return memory.has(key); },
+      changedWhilePending(key) {
+        if (!memory.has(key)) return null;
+        const stored = readStored(key);
+        if (!stored || stored.value === memory.get(key)) return null;
+        const base = failedBases.get(key);
+        // If reads were denied too, an existing durable value must be reviewed
+        // before a session-only note can replace it once storage becomes usable.
+        return (base ? stored.value !== base.value :
+          stored.value !== null && stored.value !== memory.get(key)) ? stored : null;
+      },
+      useStored(key) {
+        // Only an explicit reader choice can abandon a pending session-only value.
+        // An unavailable backing store must never erase the pending contribution.
+        if (!readStored(key)) return false;
+        memory.delete(key);
+        failedBases.delete(key);
+        return true;
       },
       // Only failed writes live in memory. External storage events must not discard them.
       clearCache() {},
@@ -290,24 +330,39 @@
       .every(field => left[field] === right[field]) && sameQuotation(left.quote, right.quote);
   }
 
-  function changedBookmark(previous) {
+  function mutationBookmark(storage, record) {
+    const key = bookmarkKey(record);
+    const backing = storage.changedWhilePending?.(key);
+    return {
+      previous: backing
+        ? readBookmark(backing.value, record.documentId, record.quote ? undefined : record.anchor, record.quote?.id)
+        : storedBookmark(storage, record),
+      fromBackingStore: !!backing
+    };
+  }
+
+  function changedBookmark(previous, fromBackingStore = false) {
     const error = new Error('This passage changed while you were editing. Your draft is still here; review the saved version before replacing it.');
     error.code = 'bookmark-conflict';
     error.saved = previous;
+    error.fromBackingStore = fromBackingStore;
     return error;
   }
 
   function saveBookmark(storage, record, expected) {
-    const previous = storedBookmark(storage, record);
-    // Compare against the editor's original version before assigning a new edit time.
-    if (expected !== undefined && !sameBookmarkVersion(previous, expected)) throw changedBookmark(previous);
-    if (previous?.quote && !sameQuotation(previous.quote, record.quote)) throw changedBookmark(previous);
+    const { previous, fromBackingStore } = mutationBookmark(storage, record);
+    // Also inspect durable changes hidden by a failed-write memory overlay.
+    if ((expected !== undefined || fromBackingStore) && !sameBookmarkVersion(previous, expected)) {
+      throw changedBookmark(previous, fromBackingStore);
+    }
+    // A reviewed note conflict never authorizes moving a quotation's source selectors.
+    if (previous?.quote && !sameQuotation(previous.quote, record.quote)) throw changedBookmark(previous, fromBackingStore);
     return writeBookmark(storage, { ...record, updatedAt: nextBookmarkTimestamp(previous, record.updatedAt) });
   }
 
   function removeBookmark(storage, record) {
-    const previous = storedBookmark(storage, record);
-    if (!sameBookmarkVersion(previous, record)) throw changedBookmark(previous);
+    const { previous, fromBackingStore } = mutationBookmark(storage, record);
+    if (!sameBookmarkVersion(previous, record)) throw changedBookmark(previous, fromBackingStore);
     return storage.remove(bookmarkKey(record));
   }
 
@@ -388,9 +443,18 @@
   function mergeNotebook(storage, records) {
     let imported = 0;
     let kept = 0;
+    let conflicts = 0;
     let persistent = true;
     for (const record of records) {
-      const previous = storedBookmark(storage, record);
+      const { previous, fromBackingStore } = mutationBookmark(storage, record);
+      if (fromBackingStore) {
+        // Keep both a session-only contribution and a competing durable edit
+        // until the reader reviews them, including independent quotation records.
+        kept++;
+        conflicts++;
+        persistent = false;
+        continue;
+      }
       // Equal timestamps keep the local copy too: an ambiguous conflict must not
       // discard a locally edited note. Importing the same backup is idempotent.
       if (previous && (previous.updatedAt >= record.updatedAt ||
@@ -398,7 +462,7 @@
       if (!writeBookmark(storage, record)) persistent = false;
       imported++;
     }
-    return { imported, kept, persistent };
+    return { imported, kept, persistent, conflicts };
   }
 
   function notebookMarkdown(records) {
@@ -1215,10 +1279,10 @@
       bookmarkConflictPanel.hidden = true;
     }
 
-    function showBookmarkConflict(saved) {
+    function showBookmarkConflict(saved, fromBackingStore = false) {
       const record = currentBookmark();
       if (!record) return;
-      bookmarkConflict = { key: bookmarkKey(record), saved };
+      bookmarkConflict = { key: bookmarkKey(record), saved, fromBackingStore };
       conflictName.textContent = saved ? saved.name || saved.section || 'Saved passage' : 'Bookmark removed';
       conflictNote.textContent = saved ? saved.note || 'The saved version has no personal notes.' :
         'This bookmark was removed while you were editing. Your draft has not been discarded.';
@@ -1259,6 +1323,13 @@
         'Select text in the reader to save an exact quotation, or save this whole passage. Save your name and notes before leaving the page.';
       manualLink.hidden = true;
       updateSaveButton();
+      const backing = storage.changedWhilePending(bookmarkKey(record));
+      if (backing) {
+        showBookmarkConflict(readBookmark(backing.value, record.documentId, record.quote ? undefined : record.anchor, record.quote?.id), true);
+        bookmarkStatus.textContent = 'A different version was saved in browser storage. Your session-only note and any draft remain here; review the saved version before choosing which to keep.';
+      } else if (!draft && saved && storage.hasPending(bookmarkKey(record))) {
+        bookmarkStatus.textContent = 'Saved for this visit. Choose Retry saving to try browser storage again, or export a backup before leaving.';
+      }
       if (focus) {
         bookmarks.body.scrollTop = 0;
         bookmarkName.focus({ preventScroll: true });
@@ -1337,6 +1408,12 @@
             if (bookmarkDrafts.has(key)) bookmarkStatus.textContent += ' Your newer unsaved edits are still here.';
           } catch (error) {
             refreshBookmarkList();
+            if (error.code === 'bookmark-conflict' && error.fromBackingStore) {
+              // Preserve quotation identity while exposing its durable alternative.
+              chooseBookmark(record.quote ? savedQuotePassage(record) :
+                passage || { documentId: record.documentId, anchor: record.anchor, section, text: excerpt }, true);
+              showBookmarkConflict(error.saved, true);
+            }
             bookmarkStatus.textContent = error.code === 'bookmark-conflict' ?
               'This bookmark changed before it could be removed. It was not removed; review the latest saved version before trying again.' :
               'Could not remove this bookmark. Your saved notes and drafts are still here.';
@@ -1357,24 +1434,41 @@
       const record = currentBookmark();
       if (!record) return;
       const previous = storedBookmark(storage, record);
-      const pending = pendingBookmarks.has(bookmarkKey(record));
-      bookmarkSave.disabled = pending || (!!previous && previous.name === record.name && previous.note === record.note);
-      bookmarkSave.textContent = pending ? 'Saving…' : !previous ? record.quote ? 'Save quotation' : 'Save passage' : bookmarkSave.disabled ? 'Saved' :
-        previous.note === record.note ? 'Update name' : 'Update notes';
+      const key = bookmarkKey(record);
+      const pending = pendingBookmarks.has(key);
+      const unchanged = !!previous && previous.name === record.name && previous.note === record.note;
+      const retry = unchanged && storage.hasPending(key);
+      bookmarkSave.disabled = pending || (unchanged && !retry);
+      bookmarkSave.textContent = pending ? 'Saving…' : retry ? 'Retry saving' :
+        !previous ? record.quote ? 'Save quotation' : 'Save passage' :
+        unchanged ? 'Saved' : previous.note === record.note ? 'Update name' : 'Update notes';
       replaceSavedBookmark.disabled = pending;
       useSavedBookmark.disabled = pending;
     }
     for (const input of [bookmarkName, bookmarkNote]) input.addEventListener('input', () => {
       const record = currentBookmark();
+      const key = bookmarkKey(record);
+      const previous = storedBookmark(storage, record);
+      const unchanged = !!previous && previous.name === record.name && previous.note === record.note;
       updateSaveButton();
-      if (!pendingBookmarks.has(bookmarkKey(record)) && bookmarkSave.disabled) {
-        bookmarkBase = storedBookmark(storage, record);
-        bookmarkDrafts.delete(bookmarkKey(record));
-        clearBookmarkConflict();
-        bookmarkStatus.textContent = 'Your saved passage is up to date.';
+      if (!pendingBookmarks.has(key) && unchanged) {
+        bookmarkBase = previous;
+        bookmarkDrafts.delete(key);
+        const backing = storage.changedWhilePending(key);
+        if (backing) {
+          showBookmarkConflict(readBookmark(backing.value, record.documentId, record.quote ? undefined : record.anchor, record.quote?.id), true);
+          bookmarkStatus.textContent = 'A different version was saved in browser storage. Your session-only note remains here; review the saved version before choosing which to keep.';
+        } else {
+          clearBookmarkConflict();
+          bookmarkStatus.textContent = storage.hasPending(key) ?
+            'Saved for this visit. Choose Retry saving to try browser storage again, or export a backup before leaving.' :
+            'Your saved passage is up to date.';
+        }
       } else {
-        bookmarkDrafts.set(bookmarkKey(record), { name: bookmarkName.value, note: bookmarkNote.value, base: bookmarkBase });
-        bookmarkStatus.textContent = 'Unsaved changes. Choose ' + bookmarkSave.textContent + ' to keep your notes.';
+        bookmarkDrafts.set(key, { name: bookmarkName.value, note: bookmarkNote.value, base: bookmarkBase });
+        bookmarkStatus.textContent = pendingBookmarks.has(key) ?
+          'Saving the submitted version. Your current edits will remain available.' :
+          'Unsaved changes. Choose ' + bookmarkSave.textContent + ' to keep your notes.';
       }
     });
     bookmarkScope.addEventListener('change', refreshBookmarkList);
@@ -1410,7 +1504,7 @@
         const current = currentBookmark();
         if (current && bookmarkKey(current) === key) {
           bookmarkStatus.textContent = error.message || 'Could not save this passage. Your draft is still here.';
-          if (error.code === 'bookmark-conflict') showBookmarkConflict(error.saved);
+          if (error.code === 'bookmark-conflict') showBookmarkConflict(error.saved, error.fromBackingStore);
           if (bookmarks.dialog.open) bookmarkNote.focus();
         } else {
           announce('Could not save the previous passage. Its unsaved draft is still available in Bookmarks.');
@@ -1430,6 +1524,10 @@
     useSavedBookmark.addEventListener('click', () => {
       const record = currentBookmark();
       if (!record || !bookmarkConflict || bookmarkConflict.key !== bookmarkKey(record)) return;
+      if (bookmarkConflict.fromBackingStore && !storage.useStored(bookmarkKey(record))) {
+        bookmarkStatus.textContent = 'Browser storage is unavailable. Your draft and session-only note are still here; export a backup before leaving.';
+        return;
+      }
       bookmarkDrafts.delete(bookmarkKey(record));
       chooseBookmark(currentPassage, true);
       bookmarkStatus.textContent = 'Loaded the latest saved version. Your previous draft was discarded.';
@@ -1550,12 +1648,14 @@
       try {
         if (file.size > notebookMaxBytes) throw new Error('Choose a notebook backup smaller than 5 MB.');
         const records = parseNotebook(await file.text());
-        const { imported, kept, persistent } = await mutateNotebook(() => mergeNotebook(storage, records));
+        const { imported, kept, persistent, conflicts } = await mutateNotebook(() => mergeNotebook(storage, records));
         refreshBookmarkList();
         // Preserve a draft being edited while refreshing a saved passage changed by import.
         if (currentPassage) chooseBookmark(currentPassage);
         notebookStatus.textContent = `${imported} imported; ${kept} existing or newer ${kept === 1 ? 'passage' : 'passages'} kept.` +
-          (persistent ? '' : ' Browser storage is unavailable. Imported notes last for this visit; export a backup before leaving.') +
+          (persistent ? '' : conflicts ? ' Session-only notes remain; export a backup before leaving.' :
+            ' Browser storage is unavailable. Imported notes last for this visit; export a backup before leaving.') +
+          (conflicts ? ' ' + conflicts + ' conflicting session-only and browser saves were kept. Edit each entry to choose a version before importing again.' : '') +
           (records.some(record => record.documentId !== documentId) ? ' Choose All three documents to see every imported passage.' : '');
       } catch (error) {
         notebookStatus.textContent = error.message || 'Could not read this backup. No bookmarks were changed.';
@@ -1730,7 +1830,7 @@
   if (typeof module === 'object' && module.exports) {
     module.exports = { normalizeText, createStorage, readPreferences, readPosition, findLiteralRange, makeExcerpt,
       notebookFormat, notebookMaxBytes, utf8ByteLength, serializeNotebook,
-      quoteMaxCharacters, quoteMaxParts, validQuote, quoteText, bookmarkKey, resolveQuoteParts,
+      quoteMaxCharacters, quoteMaxParts, validQuote, quoteText, bookmarkKey, storedBookmark, resolveQuoteParts,
       captureQuotation, quotationBlocks, quotationRanges, sameQuotation,
       nextBookmarkTimestamp, sameBookmarkVersion, saveBookmark, removeBookmark, withNotebookLock,
       readBookmark, writeBookmark, collectBookmarks, parseNotebook, mergeNotebook, notebookMarkdown };
