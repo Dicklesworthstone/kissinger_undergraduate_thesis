@@ -1,0 +1,143 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const commonJS = { exports: {} }, context = { module: commonJS };
+vm.runInNewContext(readFileSync(new URL('../assets/search-core.js', import.meta.url), 'utf8'), context);
+vm.runInNewContext(readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8'), context);
+const { createStorage, bookmarkKey, quoteText, validQuote, resolveQuoteParts, serializeNotebook,
+  parseNotebook, mergeNotebook, collectBookmarks, readBookmark, writeBookmark, saveBookmark,
+  sameBookmarkVersion, removeBookmark, withNotebookLock, notebookMarkdown } = commonJS.exports;
+
+const memoryStorage = () => createStorage(() => { throw Error('Storage blocked'); });
+function quotation(id = 'quote-000000000001', changes = {}) {
+  return { documentId: 'thesis', anchor: 'p-one', name: 'On freedom', note: 'Compare this claim.',
+    section: 'The argument', excerpt: 'A paragraph prefix, not the selected quotation.', updatedAt: 100,
+    quote: { id, parts: [{ anchor: 'p-one', start: 7, exact: 'freedom', prefix: 'Before ', suffix: ' after' }] },
+    ...changes };
+}
+function plain() { const { quote, ...record } = quotation(); return record; }
+
+test('independent quotations and a whole-passage bookmark coexist at the same anchor', () => {
+  const storage = memoryStorage(), first = quotation(), second = quotation('quote-000000000002');
+  second.quote.parts[0] = { anchor: 'p-one', start: 15, exact: 'after', prefix: 'Before freedom ', suffix: '' };
+  for (const entry of [plain(), first, second]) writeBookmark(storage, entry);
+  assert.equal(collectBookmarks(storage).length, 3);
+  assert.equal(new Set(collectBookmarks(storage).map(bookmarkKey)).size, 3);
+  saveBookmark(storage, { ...first, note: 'Edited first quote', updatedAt: 101 }, first);
+  assert.equal(readBookmark(storage.get(bookmarkKey(second)), 'thesis', 'p-one', second.quote.id).note, second.note);
+  removeBookmark(storage, second);
+  assert.equal(collectBookmarks(storage).length, 2);
+  assert.notEqual(storage.get(bookmarkKey(plain())), null);
+});
+
+test('v2 round trips complete cross-paragraph quotations and preserves v1 passage backups', () => {
+  const first = quotation();
+  first.quote.parts = [
+    { anchor: 'p-one', start: 1500, exact: 'A later sentence. '.repeat(120), prefix: 'x'.repeat(32), suffix: '' },
+    { anchor: 'p-two', start: 0, exact: 'A second paragraph with café and 雪.', prefix: '', suffix: ' Remainder.' }
+  ];
+  const serialized = serializeNotebook([plain(), first, quotation('quote-000000000002', { documentId: 'summary' })]);
+  assert.equal(JSON.parse(serialized).version, 2);
+  const parsed = parseNotebook(serialized);
+  assert.equal(quoteText(parsed[1].quote), quoteText(first.quote));
+  assert.ok(quoteText(parsed[1].quote).length > 1000);
+  const storage = memoryStorage();
+  assert.equal(mergeNotebook(storage, parsed).imported, 3);
+  assert.equal(mergeNotebook(storage, parsed).kept, 3);
+  assert.equal(JSON.parse(serializeNotebook([plain()])).version, 1);
+  assert.equal(parseNotebook(serializeNotebook([plain()]))[0].note, plain().note);
+});
+
+test('selectors resolve exact text at the original anchor and never search for replacement text', () => {
+  const quote = quotation().quote, lookup = anchor => anchor === 'p-one' ? { text: 'Before freedom after' } : null;
+  assert.equal(resolveQuoteParts(quote, lookup)[0].end, 14);
+  for (const text of ['Before Freedom after', 'Before  freedom after', 'Before freedom changed',
+    'freedom occurs somewhere else', 'Before freedom after and more context']) {
+    assert.equal(resolveQuoteParts(quote, () => ({ text })), null, text);
+  }
+  assert.equal(resolveQuoteParts(quote, () => null), null);
+  assert.equal(resolveQuoteParts(null, lookup), null);
+  assert.equal(resolveQuoteParts({ ...quote, parts: [...quote.parts,
+    { anchor: 'missing', start: 0, exact: 'Another paragraph', prefix: '', suffix: '' }] }, lookup), null);
+});
+
+test('invalid quotation imports reject the whole backup and keep local notes untouched', () => {
+  const storage = memoryStorage(); writeBookmark(storage, plain());
+  const before = JSON.stringify(collectBookmarks(storage)), part = quotation().quote.parts[0];
+  const bad = [null, { id: '__proto__', parts: [part] }, { id: 'quote-000000000001', parts: [] },
+    { id: 'quote-000000000001', parts: [{ ...part, start: -1 }] },
+    { id: 'quote-000000000001', parts: [{ ...part, start: 1.5 }] },
+    { id: 'quote-000000000001', parts: [{ ...part, prefix: 'x'.repeat(33) }] },
+    { id: 'quote-000000000001', parts: [{ ...part, exact: 'x'.repeat(20001) }] },
+    { id: 'quote-000000000001', parts: [{ ...part, anchor: 'different-start' }] },
+    { id: 'quote-000000000001', parts: [part, part] }];
+  for (const quote of bad) {
+    const data = JSON.stringify({ format: 'kissinger-reading-notebook', version: 2,
+      bookmarks: [quotation('quote-000000000002'), quotation('quote-000000000001', { quote })] });
+    assert.throws(() => mergeNotebook(storage, parseNotebook(data)), /invalid/);
+    assert.equal(JSON.stringify(collectBookmarks(storage)), before);
+  }
+  for (const anchor of ['\ud800', '\udc00', 'valid😀\udfff']) {
+    const entry = quotation(); entry.anchor = entry.quote.parts[0].anchor = anchor;
+    assert.throws(() => parseNotebook(serializeNotebook([entry])), /invalid/);
+  }
+  assert.throws(() => parseNotebook(JSON.stringify({ format: 'kissinger-reading-notebook',
+    version: 1, bookmarks: [quotation()] })), /invalid/);
+  assert.throws(() => parseNotebook(serializeNotebook([quotation(),
+    quotation('quote-000000000001', { note: 'Conflicting duplicate' })])), /conflicting/);
+});
+
+test('import retains supported selector fields and damaged stored quotes do not become legacy bookmarks', () => {
+  const record = quotation(); record.quote.html = '<script>bad()</script>';
+  record.quote.parts[0].url = 'javascript:bad()';
+  const parsed = parseNotebook(serializeNotebook([record]))[0];
+  assert.equal(Object.hasOwn(parsed.quote, 'html'), false);
+  assert.equal(Object.hasOwn(parsed.quote.parts[0], 'url'), false);
+  assert.equal(readBookmark('{broken', 'thesis', 'p-one', record.quote.id), null);
+  assert.equal(readBookmark(JSON.stringify({ format: 'kissinger-passage', version: 2, ...record }),
+    'thesis', 'p-one', 'quote-000000000002'), null);
+  assert.equal(validQuote(parsed.quote, parsed.anchor), true);
+});
+
+test('Markdown export retains the full quotation and renders imported markup as text', () => {
+  const record = quotation(), selected = 'An exact quotation after the paragraph prefix. '.repeat(40);
+  record.quote.parts[0].exact = selected + '<script>bad()</script>';
+  record.quote.parts.push({ anchor: 'p-two', start: 0, exact: '**Second paragraph**', prefix: '', suffix: '' });
+  const markdown = notebookMarkdown([record]);
+  assert.match(markdown, /\*\*Saved quotation\*\*/);
+  assert.match(markdown, /kissinger_thesis\.html#p-one/);
+  assert.ok(markdown.includes(selected));
+  assert.ok(!markdown.includes(record.excerpt));
+  assert.ok(markdown.includes('\\<script\\>bad()\\</script\\>'));
+  assert.ok(markdown.includes('\\*\\*Second paragraph\\*\\*'));
+});
+
+test('quotation identity and source selectors remain immutable when importing or editing a newer note', () => {
+  const storage = memoryStorage(), original = quotation(); writeBookmark(storage, original);
+  const moved = quotation(); moved.anchor = moved.quote.parts[0].anchor = 'different'; moved.updatedAt = 500;
+  assert.equal(mergeNotebook(storage, [moved]).kept, 1);
+  assert.equal(collectBookmarks(storage)[0].anchor, original.anchor);
+  assert.throws(() => saveBookmark(storage, moved, original), error => error.code === 'bookmark-conflict');
+  const changed = quotation(); changed.quote.parts[0].exact = 'Freedom';
+  assert.equal(sameBookmarkVersion(original, changed), false);
+  assert.throws(() => removeBookmark(storage, changed), error => error.code === 'bookmark-conflict');
+  assert.equal(collectBookmarks(storage).length, 1);
+});
+
+test('Web Locks and version checks also protect competing edits to the same quotation', async () => {
+  const storage = memoryStorage(), original = quotation(); writeBookmark(storage, original);
+  let tail = Promise.resolve();
+  const locks = { request(_name, action) {
+    const operation = tail.then(action); tail = operation.catch(() => {}); return operation;
+  } };
+  const results = await Promise.allSettled([
+    withNotebookLock(() => locks, () => saveBookmark(storage, { ...original, note: 'First tab', updatedAt: 200 }, original)),
+    withNotebookLock(() => locks, () => saveBookmark(storage, { ...original, note: 'Losing draft', updatedAt: 201 }, original))
+  ]);
+  assert.equal(results[0].status, 'fulfilled');
+  assert.equal(results[1].status, 'rejected');
+  assert.equal(results[1].reason.code, 'bookmark-conflict');
+  assert.equal(collectBookmarks(storage)[0].note, 'First tab');
+});

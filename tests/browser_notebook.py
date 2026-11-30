@@ -241,5 +241,157 @@ class NotebookTests(unittest.TestCase):
             expect(page.locator(".reader-bookmark-saved-note")).to_have_text("New typing while waiting")
 
 
+    def install_quotation_fixture(self, page):
+        """Keep the same test passages across reloads without editing publication files."""
+        state = {"changed": False}
+        def serve(route):
+            response = route.fetch()
+            word = "liberty" if state["changed"] else "freedom"
+            fixture = ('<p id="quote-fixture-first">' + 'Before '.ljust(1200, 'x') +
+                       '<em>' + word + '</em><sup class="footnote-ref"><a href="#fn1">321</a></sup>' +
+                       ' and <strong>responsibility</strong><span data-reader-exclude>GENERATED UI</span> remain.</p>' +
+                       '<p data-reader-exclude>GENERATED CHAPTER NAVIGATION</p>' +
+                       '<p id="quote-fixture-second">A second paragraph. More context remains.</p>')
+            body = response.text()
+            marker = '<article id="reader" tabindex="-1" aria-label="The thesis">'
+            self.assertIn(marker, body)
+            route.fulfill(response=response, body=body.replace(marker, marker + fixture, 1))
+        page.route("**/kissinger_thesis.html*", serve)
+        return state
+
+    def select_fixture_quotation(self, page, backwards=False):
+        page.evaluate("""backwards => {
+          const first = document.querySelector('#quote-fixture-first em').firstChild;
+          const second = document.querySelector('#quote-fixture-second').firstChild;
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          if (backwards) selection.setBaseAndExtent(second, 'A second paragraph.'.length, first, 0);
+          else selection.setBaseAndExtent(first, 0, second, 'A second paragraph.'.length);
+        }""", backwards)
+
+    def test_exact_quotation_crosses_formatting_and_paragraphs_and_survives_reload(self):
+        expected = "freedom and responsibility remain.\n\nA second paragraph."
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                self.install_quotation_fixture(page)
+                self.visit(page, mode, fragment="#quote-fixture-first")
+                original = page.locator("#quote-fixture-first").inner_html()
+                self.select_fixture_quotation(page, backwards=True)
+                page.locator("#readerBookmarksToggle").click()
+                expect(page.locator(".reader-bookmark-quotation")).to_have_text(expected)
+                page.locator("#readerBookmarkName").fill("Exact quotation")
+                page.locator("#readerBookmarkNote").fill("Keep this precise argument.")
+                page.get_by_role("button", name="Save quotation", exact=True).click()
+                expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+                with page.expect_download() as downloaded:
+                    page.get_by_role("button", name="Export backup", exact=True).click()
+                backup = json.loads(Path(downloaded.value.path()).read_bytes())
+                self.assertEqual(backup["version"], 2)
+                quote = backup["bookmarks"][0]["quote"]
+                self.assertEqual(quote["parts"][0]["start"], 1200)
+                self.assertEqual(len(quote["parts"]), 2)
+                self.assertEqual("\n\n".join(part["exact"] for part in quote["parts"]), expected)
+                self.assertNotIn("321", json.dumps(quote))
+                self.assertNotIn("GENERATED", json.dumps(quote))
+                page.locator(".reader-bookmarks a").click()
+                expect(page.locator("#readerBookmarksDialog")).not_to_be_visible()
+                self.assertEqual(page.locator("#quote-fixture-first").inner_html(), original)
+                self.assertTrue(page.evaluate("CSS.highlights.has('reader-saved-quote')"))
+                page.reload()
+                expect(page.locator("#readerAnnounce")).to_have_text("Saved quotation located.")
+                self.assertTrue(page.evaluate("CSS.highlights.has('reader-saved-quote')"))
+                page.locator("#readerBookmarksToggle").click()
+                page.get_by_role("button", name="Edit bookmark: Exact quotation", exact=True).click()
+                expect(page.locator(".reader-bookmark-quotation")).to_have_text(expected)
+                expect(page.locator("#readerBookmarkNote")).to_have_value("Keep this precise argument.")
+                with page.expect_download() as downloaded:
+                    page.get_by_role("button", name="Export Markdown", exact=True).click()
+                markdown = Path(downloaded.value.path()).read_text()
+                self.assertIn("> freedom and responsibility remain.", markdown)
+                self.assertIn("> A second paragraph.", markdown)
+                self.assertNotIn("GENERATED", markdown)
+
+    def test_multiple_quotations_in_one_paragraph_remain_independent(self):
+        with self.page("root") as (page, _):
+            self.install_quotation_fixture(page)
+            self.visit(page, "root", fragment="#quote-fixture-first")
+            for selector, name, note in [("em", "Freedom quote", "First note"), ("strong", "Responsibility quote", "Second note")]:
+                page.evaluate("""selector => {
+                  const node = document.querySelector('#quote-fixture-first ' + selector);
+                  const range = document.createRange(); range.selectNodeContents(node);
+                  const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+                }""", selector)
+                page.locator("#readerBookmarksToggle").click()
+                page.locator("#readerBookmarkName").fill(name)
+                page.locator("#readerBookmarkNote").fill(note)
+                page.locator("#readerBookmarkSave").click()
+                expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+                page.keyboard.press("Escape")
+            page.evaluate("window.getSelection().removeAllRanges()")
+            page.locator("#readerBookmarksToggle").click()
+            expect(page.locator(".reader-bookmarks > li")).to_have_count(2)
+            page.get_by_role("button", name="Edit bookmark: Freedom quote", exact=True).click()
+            expect(page.locator("#readerBookmarkNote")).to_have_value("First note")
+            page.locator("#readerBookmarkNote").fill("Edited first note")
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+            page.get_by_role("button", name="Edit bookmark: Responsibility quote", exact=True).click()
+            expect(page.locator("#readerBookmarkNote")).to_have_value("Second note")
+            page.get_by_role("button", name="Remove bookmark: Freedom quote", exact=True).click()
+            expect(page.locator(".reader-bookmarks > li")).to_have_count(1)
+            expect(page.locator(".reader-bookmark-saved-note")).to_have_text("Second note")
+
+    def test_changed_quotation_is_retained_without_rebinding(self):
+        with self.page("root") as (page, _):
+            state = self.install_quotation_fixture(page)
+            self.visit(page, "root", fragment="#quote-fixture-first")
+            self.select_fixture_quotation(page)
+            page.locator("#readerBookmarksToggle").click()
+            page.locator("#readerBookmarkName").fill("Preserved quotation")
+            page.locator("#readerBookmarkNote").fill("Keep my source text and notes.")
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+            page.locator(".reader-bookmarks a").click()
+            state["changed"] = True
+            page.reload()
+            expect(page.locator("#readerAnnounce")).to_contain_text("no longer matches")
+            page.locator("#readerBookmarksToggle").click()
+            page.locator(".reader-bookmarks a").click()
+            expect(page.locator("#readerBookmarksDialog")).to_be_visible()
+            page.get_by_role("button", name="Edit bookmark: Preserved quotation", exact=True).click()
+            expect(page.locator(".reader-bookmark-quotation")).to_contain_text("freedom")
+            expect(page.locator("#readerBookmarkNote")).to_have_value("Keep my source text and notes.")
+            page.locator("#readerBookmarkNote").fill("Updated notes on the unavailable quote.")
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+            with page.expect_download() as downloaded:
+                page.get_by_role("button", name="Export backup", exact=True).click()
+            entry = json.loads(Path(downloaded.value.path()).read_bytes())["bookmarks"][0]
+            self.assertIn("freedom", entry["quote"]["parts"][0]["exact"])
+            self.assertEqual(entry["note"], "Updated notes on the unavailable quote.")
+
+    def test_oversized_selection_is_rejected_without_truncation_or_disabled_future_editing(self):
+        with self.page("root") as (page, _):
+            self.install_quotation_fixture(page)
+            self.visit(page, "root", fragment="#quote-fixture-first")
+            page.evaluate("""() => {
+              const range = document.createRange(); range.selectNodeContents(document.querySelector('#reader'));
+              const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+            }""")
+            page.locator("#readerBookmarksToggle").click()
+            expect(page.locator("#readerBookmarksDialog")).to_contain_text("nothing has been saved or truncated")
+            expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+            expect(page.locator("#readerBookmarkNote")).to_be_disabled()
+            self.assertEqual(page.evaluate("Object.keys(localStorage).filter(key => key.startsWith('reader:bookmark:')).length"), 0)
+            page.keyboard.press("Escape")
+            self.select_fixture_quotation(page)
+            page.locator("#readerBookmarksToggle").click()
+            expect(page.locator("#readerBookmarkNote")).to_be_enabled()
+            page.locator("#readerBookmarkNote").fill("A shorter exact quotation.")
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+
+
+
 if __name__ == "__main__":
     unittest.main()

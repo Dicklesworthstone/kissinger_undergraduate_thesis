@@ -77,7 +77,7 @@ test('import keeps newer and equal local notes, updates older notes, and is idem
 
 test('invalid imports reject the entire file before any merge can take place', () => {
   const invalid = [
-    '{not json', backup([], { format: 'unrelated' }), backup([], { version: 2 }),
+    '{not json', backup([], { format: 'unrelated' }), backup([], { version: 3 }),
     backup([record(), record({ documentId: '__proto__' })]),
     backup([record({ anchor: '' })]), backup([record({ anchor: 'space in id' })]),
     backup([record({ note: { malicious: true } })]), backup([record({ note: 'x'.repeat(10001) })]),

@@ -102,6 +102,10 @@ html.reader-enhanced #reader [id] { scroll-margin-top: 0; }
 .reader-result-snippet { display: block; font-family: Georgia, serif; line-height: 1.7; }
 .reader-result-snippet mark { padding: .05em .08em; border-radius: .15rem; background: #fde68a; color: #422006; }
 .dark .reader-result-snippet mark { background: #854d0e; color: #fef9c3; }
+::highlight(reader-saved-quote) { background: #fde68a; color: #422006; }
+.dark ::highlight(reader-saved-quote) { background: #854d0e; color: #fef9c3; }
+.reader-bookmark-quotation { max-height: 20rem; overflow-y: auto; white-space: pre-wrap; }
+.reader-bookmark-kind { display: block; color: var(--reader-ui-muted); font-size: .75rem; font-weight: 650; }
 .reader-contents-list { padding: 0; margin: 1rem 0 0; list-style: none; }
 .reader-contents-list li { margin-left: min(calc(var(--section-level, 0) * .8rem), 2.4rem); }
 .reader-contents-list a {
