@@ -189,9 +189,9 @@ is eternal peace in God.[^arg-21]
 
 [^arg-4]: See post Ch. History and Man's Experience of Morality.
 
-[^arg-5]: Popper - The Open Society and its Enemies Vol. 2 p. 256. [Available](https://archive.org/details/in.ernet.dli.2015.59272 "Archive.org")
+[^arg-5]: Popper - The Open Society and its Enemies Vol. 2 p. 256. [Available](https://archive.org/details/in.ernet.dli.2015.33968 "Internet Archive · volume II")
 
-[^arg-6]: Popper - Op. cit. Vol. 2 p. 264. [Available](https://archive.org/details/in.ernet.dli.2015.59272 "Archive.org")
+[^arg-6]: Popper - Op. cit. Vol. 2 p. 264. [Available](https://archive.org/details/in.ernet.dli.2015.33968 "Internet Archive · volume II")
 
 [^arg-7]: For full discussion of the concept of "meaning" see Post Appendix A "The Concept of Meaning."
 
@@ -569,7 +569,7 @@ In the souls of the people, arises at this stage a great desire for peace. Every
 
 Money at the beginning of this period permeated public life. Economics, the activity which belongs to the spindle-side of being, its mere preserving aspects, is the primary mode of thought in the young Cosmopolis. Ethics becomes social-engineering. "Property is theft" representing the ultra-materialistic conception of the thought: "What shall it profit a man if he shall gain the whole world and lose his own soul." But money is merely a form of thought, ordering all activity with reference to itself. Like all problems of the Culture it will reach a state of absolute inner finishedness, no matter how powerful its present manifestations. The dynamic economics of the Faustian Culture, symbolized by double-entry bookkeeping, a pure spatial analysis of an economic condition and in which the true values are production and work not as mistakenly assumed gold, has reached the limit of its inner possibilities.[^sp-14] Just as at the time of Diocletian, thinking in terms of money will gradually cease and the force of law, the power aspect of becoming triumph over the mere acquisitive side.
 
-This, Spengler believes, may be the fate, too, of that prime-symbol of the West, the Machine. No other Culture has constructed its relationship to the macrocosm, in such masterful fashion, or achieved such a thoroughgoing revision of its environment. The working-hypothesis ever exhibits the Faustian attitude towards the universe. Work and deed are the great ethical concepts of this Culture, Kant's categorical imperative a command of activity. But technical knowledge will be of no avail, to a soul that has lost its meaning. If the best young minds of the future will no longer see life's purpose in practical pursuit and withdraw into mysticism, if the succeeding generations become obsessed with the Satanism of their creations, then nothing can stop the decay of this prime symbol, a creation of the intellect and not of pure labor as Marx ([Das Kapital](https://archive.org/details/capitalacritique00marxuoft "Archive.org")) supposed.
+This, Spengler believes, may be the fate, too, of that prime-symbol of the West, the Machine. No other Culture has constructed its relationship to the macrocosm, in such masterful fashion, or achieved such a thoroughgoing revision of its environment. The working-hypothesis ever exhibits the Faustian attitude towards the universe. Work and deed are the great ethical concepts of this Culture, Kant's categorical imperative a command of activity. But technical knowledge will be of no avail, to a soul that has lost its meaning. If the best young minds of the future will no longer see life's purpose in practical pursuit and withdraw into mysticism, if the succeeding generations become obsessed with the Satanism of their creations, then nothing can stop the decay of this prime symbol, a creation of the intellect and not of pure labor as Marx ([Das Kapital](https://www.marxists.org/archive/marx/works/1867-c1/ "Marxists Internet Archive · Capital, volume I, with links to volumes II and III")) supposed.
 
 This will be the stage of pure Caesarism, the formless force, which whatever its outward trappings will depend on the personal power of its possessor. The huge citizen-militia is replaced by the chief's followings, private armies whose destinies depend on their leaders as in the time of Caesar, Pompey and Octavian. The real focus of events becomes the Megalopolis in which wars of infinite bloodiness because of their private nature herald the beginning of the final contest for power. The victorious Caesarism will then constitute the last attempt by the powers of the blood, doomed to petrification because the fire in the soul of the Civilization has long died out. Its outward manifestations are mere appearance. People's rights take the place of the scepter and crown in constitutional monarchy. They are carefully paraded for the multitudes to hide their total lack of real meaning. With power without tradition as its last manifestation, with waking-consciousness defeated by itself, the Civilization turns itself into a fellah state where time is meaningless, and history at an end:
 
@@ -2864,7 +2864,7 @@ The Philosophy of Giambattista Vico (translated by R.G. Collingwood, London, How
 
 **Collingwood, R.G.** - Idea of History (Oxford, Clarendon Press, 1946) [Available](https://archive.org/details/in.ernet.dli.2015.168203 "Archive.org")
 
-**Dilthey, Wilhelm** - Der Aufbau der Geschichtlichen Welt in den Geisteswissenschaften (Koeniglich-Preussische Akademie der Wissenschaften - Berlin 1910) [German text](https://archive.org/details/einleitungindieg00dilt "Archive.org")
+**Dilthey, Wilhelm** - Der Aufbau der Geschichtlichen Welt in den Geisteswissenschaften (Koeniglich-Preussische Akademie der Wissenschaften - Berlin 1910) [German text](https://books.google.com/books?id=uX87AQAAMAAJ "Google Books · Dilthey, 1910")
 
 **Jaspers, Karl** - Geschichte (Artemis Verlag - Zuerich, 1949) [Available](https://archive.org/details/origingoalofhist0000jasp_q8t5 "Archive.org")
 
@@ -2878,8 +2878,8 @@ The Philosophy of Giambattista Vico (translated by R.G. Collingwood, London, How
 
 **Popper, K. R.** - The Open Society and Its Enemies (George Routledge and Sons Ltd.) [Available](https://archive.org/details/in.ernet.dli.2015.59272 "Archive.org")
 
-**Sorokin, Pitirim A.** - Crisis of our Age (1946) [Available](https://archive.org/details/crisisofourage00soro "Archive.org")
-Social and Cultural Dynamics (American Book Company - 1937-41 4vols.) [Available](https://archive.org/details/socialculturald00sorogoog "Archive.org")
+**Sorokin, Pitirim A.** - Crisis of our Age (1946) [Available](https://archive.org/details/crisisofourageso0000soro_b1e0 "Internet Archive · Dutton, 1946")
+Social and Cultural Dynamics (American Book Company - 1937-41 4vols.) [Available](https://archive.org/details/in.ernet.dli.2015.187174 "Internet Archive · Sorokin, volume I, 1937")
 
 **Weber, Alfred** - Farewell To European History (Yale University Press - 1949) [Available](https://archive.org/details/FareWellToEuropeanHistory "Archive.org")
 
@@ -2895,7 +2895,7 @@ Western Political Heritage (Prentice Hall 1949) [Available](https://archive.org/
 
 **Friedrich, C. J.** - The New Belief in the Common Man (Little 1942) [Available](https://archive.org/details/newbeliefincommo0000frie "Archive.org")
 
-**Hook, Sidney** - The Hero in History (John Day Company, N.Y.) [Available](https://archive.org/details/herohistory00hook "Archive.org")
+**Hook, Sidney** - The Hero in History (John Day Company, N.Y.) [Available](https://archive.org/details/heroinhistorystu00hook_0 "Internet Archive · John Day, 1943")
 
 **Jaeger, Werner** - Paideia (translated by Gilbert Highet - Oxford University Press - 1945) [Available](https://archive.org/details/paideiaidealsofg01jaeg "Archive.org")
 
@@ -2911,9 +2911,9 @@ Western Political Heritage (Prentice Hall 1949) [Available](https://archive.org/
 
 **Watkins, Frederick** - The Political Tradition of the West (Harvard University Press - 1948) [Available](https://archive.org/details/politicaltraditi0000watk "Archive.org")
 
-**Whitehead** - Adventure of Ideas (Macmillan - 1937) [Available](https://archive.org/details/adventureofideas00alfr "Archive.org")
+**Whitehead** - Adventure of Ideas (Macmillan - 1937) [Available](https://archive.org/details/adventuresofidea00whitrich "Internet Archive · 1933 Macmillan edition")
 
-**Wolfson, Harry** - The Philosophy of Spinoza (2 vols.) [Available](https://archive.org/details/philosophyofspin01wolf "Archive.org")
+**Wolfson, Harry** - The Philosophy of Spinoza (2 vols.) [Available](https://archive.org/details/philosophyofspin033315mbp "Internet Archive · Wolfson, volume I, 1934")
 
 **McIlwain, Charles** - Growth of Political Thought in the West (Macmillan Company 1932) [Available](https://archive.org/details/in.ernet.dli.2015.164038 "Archive.org")
 
@@ -2925,7 +2925,7 @@ Some Problems raised by historical relativism. D.J. Loewenberg. Journal of Moder
 
 Study of History Review. Helmut Kuhn. Journal of Philosophy. 44:489-99. August 28, 1947. [Available (vol. 44 index)](https://archive.org/details/sim_journal-of-philosophy_1947_44_index "Archive.org")
 
-Meaning of Human History by M.R. Cohen. Review, H. Cairns. Law and Contemporary Problems: 13 no. 3: 547-9. 1948 [Available](https://scholarship.law.duke.edu/lcp/vol13/iss3/ "Duke Law")
+Meaning of Human History by M.R. Cohen. Review, H. Cairns. Law and Contemporary Problems: 13 no. 3: 547-9. 1948 [Available](https://scholarship.law.duke.edu/lcp/vol13/iss3/14/ "Duke Law")
 
 Toynbee against History. C. Trinkaus. Science and Society 12 no. 2: 318-39, 1948 [Available (vol. 12 contents)](https://archive.org/details/sim_science-society_1948_12_contents "Archive.org")
 
