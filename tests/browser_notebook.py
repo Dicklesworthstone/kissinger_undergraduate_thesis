@@ -144,5 +144,102 @@ class NotebookTests(unittest.TestCase):
             other.close()
 
 
+    def test_conflicting_tab_edits_require_an_explicit_reviewed_choice(self):
+        with self.page("root", mobile=True) as (page, context):
+            self.visit(page, "root", fragment="#the-argument")
+            page.locator("#readerBookmarksToggle").click()
+            page.locator("#readerBookmarkNote").fill("Original")
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator(".reader-bookmark-saved-note")).to_have_text("Original")
+            other = context.new_page()
+            self.visit(other, "root", fragment="#the-argument")
+            other.locator("#readerBookmarksToggle").click()
+            page.locator("#readerBookmarkNote").fill("My draft")
+            other.locator("#readerBookmarkNote").fill("Other tab's first edit")
+            other.locator("#readerBookmarkSave").click()
+            expect(page.locator(".reader-bookmark-saved-note")).to_have_text("Other tab's first edit")
+
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator("#readerBookmarkConflict")).to_be_visible()
+            expect(page.locator("#readerBookmarkConflictNote")).to_have_text("Other tab's first edit")
+            expect(page.locator("#readerBookmarkNote")).to_have_value("My draft")
+            self.assertEqual(page.evaluate("JSON.parse(localStorage.getItem('reader:bookmark:thesis:the-argument')).note"),
+                             "Other tab's first edit")
+
+            # A replacement is conditional on the version the reader actually saw.
+            other.locator("#readerBookmarkNote").fill("Other tab's second edit")
+            other.locator("#readerBookmarkSave").click()
+            expect(page.locator(".reader-bookmark-saved-note")).to_have_text("Other tab's second edit")
+            page.locator("#readerBookmarkReplace").click()
+            expect(page.locator("#readerBookmarkConflictNote")).to_have_text("Other tab's second edit")
+            expect(page.locator("#readerBookmarkNote")).to_have_value("My draft")
+            page.locator("#readerBookmarkReplace").click()
+            expect(page.locator("#readerBookmarkConflict")).to_be_hidden()
+            expect(page.locator(".reader-bookmark-saved-note")).to_have_text("My draft")
+            expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+
+            page.locator("#readerBookmarkNote").fill("Another unsaved draft")
+            expect(other.locator("#readerBookmarkNote")).to_have_value("My draft")
+            other.locator("#readerBookmarkNote").fill("Use this saved version")
+            other.locator("#readerBookmarkSave").click()
+            expect(page.locator(".reader-bookmark-saved-note")).to_have_text("Use this saved version")
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator("#readerBookmarkConflict")).to_be_visible()
+            page.locator("#readerBookmarkUseSaved").click()
+            expect(page.locator("#readerBookmarkNote")).to_have_value("Use this saved version")
+            expect(page.locator("#readerBookmarkConflict")).to_be_hidden()
+            expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+            self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 391)
+            other.close()
+
+    def test_import_conflict_preserves_the_editable_draft_and_rejects_malformed_anchors(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode) as (page, _):
+                self.visit(page, mode, fragment="#the-argument")
+                page.locator("#readerBookmarksToggle").click()
+                self.upload(page, payload([entry(note="Original imported note")]))
+                expect(page.locator("#readerNotebookStatus")).to_contain_text("1 imported")
+                page.locator("#readerBookmarkNote").fill("My unsaved edit")
+                self.upload(page, payload([entry(note="Newer imported note", updatedAt=200)]))
+                expect(page.locator("#readerNotebookStatus")).to_contain_text("1 imported")
+                expect(page.locator("#readerBookmarkNote")).to_have_value("My unsaved edit")
+                page.locator("#readerBookmarkSave").click()
+                expect(page.locator("#readerBookmarkConflictNote")).to_have_text("Newer imported note")
+                expect(page.locator(".reader-bookmark-saved-note")).to_have_text("Newer imported note")
+                page.locator("#readerBookmarkUseSaved").click()
+                expect(page.locator("#readerBookmarkNote")).to_have_value("Newer imported note")
+
+                self.upload(page, payload([entry(anchor="must-not-import"), entry(anchor="\ud800")]))
+                expect(page.locator("#readerNotebookStatus")).to_contain_text("invalid passage")
+                self.assertIsNone(page.evaluate("localStorage.getItem('reader:bookmark:thesis:must-not-import')"))
+                expect(page.locator(".reader-bookmark-saved-note")).to_have_text("Newer imported note")
+                page.locator("#readerBookmarkNote").fill("Tools still work after rejection")
+                page.locator("#readerBookmarkSave").click()
+                expect(page.locator(".reader-bookmark-saved-note")).to_have_text("Tools still work after rejection")
+
+    def test_typing_during_a_queued_save_is_not_cleared(self):
+        with self.page("root") as (page, _):
+            self.visit(page, "root", fragment="#the-argument")
+            page.locator("#readerBookmarksToggle").click()
+            page.locator("#readerBookmarkNote").fill("First version to save")
+            page.evaluate("""() => {
+                window.notebookLockAcquired = false;
+                void navigator.locks.request('kissinger-reading-notebook', () => {
+                    window.notebookLockAcquired = true;
+                    return new Promise(resolve => { window.releaseNotebookLock = resolve; });
+                });
+            }""")
+            page.wait_for_function("window.notebookLockAcquired")
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator("#readerBookmarkSave")).to_have_text("Saving…")
+            page.locator("#readerBookmarkNote").fill("New typing while waiting")
+            page.evaluate("window.releaseNotebookLock()")
+            expect(page.locator(".reader-bookmark-saved-note")).to_have_text("First version to save")
+            expect(page.locator("#readerBookmarkNote")).to_have_value("New typing while waiting")
+            expect(page.locator("#readerBookmarksDialog > .reader-dialog-body > [role=status]")).to_contain_text("newer unsaved edits")
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator(".reader-bookmark-saved-note")).to_have_text("New typing while waiting")
+
+
 if __name__ == "__main__":
     unittest.main()

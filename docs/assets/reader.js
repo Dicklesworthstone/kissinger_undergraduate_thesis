@@ -81,10 +81,20 @@
     summary: { label: 'Summary & questions', path: 'henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_summary.html' }
   };
 
+  function encodableAnchor(anchor) {
+    // JSON permits lone UTF-16 surrogates, but passage URLs do not. Reject them
+    // before importing anything; encodeURIComponent would otherwise break the list.
+    for (const character of anchor) {
+      const code = character.codePointAt(0);
+      if (code >= 0xd800 && code <= 0xdfff) return false;
+    }
+    return true;
+  }
+
   function validBookmark(value) {
     return value && Object.hasOwn(notebookDocuments, value.documentId) &&
       typeof value.anchor === 'string' && value.anchor.length > 0 && value.anchor.length <= 256 &&
-      !/[\s\u0000-\u001f\u007f]/u.test(value.anchor) &&
+      !/[\s\u0000-\u001f\u007f]/u.test(value.anchor) && encodableAnchor(value.anchor) &&
       ['name', 'note', 'section', 'excerpt'].every(key => typeof value[key] === 'string') &&
       value.name.length <= 120 && value.note.length <= 10000 &&
       value.section.length <= 500 && value.excerpt.length <= 1000 &&
@@ -121,9 +131,45 @@
     return Math.max(now, previous ? previous.updatedAt + 1 : 0);
   }
 
-  function saveBookmark(storage, record) {
+  function sameBookmarkVersion(left, right) {
+    if (!left || !right) return left === right;
+    return ['documentId', 'anchor', 'name', 'note', 'section', 'excerpt', 'updatedAt']
+      .every(field => left[field] === right[field]);
+  }
+
+  function changedBookmark(previous) {
+    const error = new Error('This passage changed while you were editing. Your draft is still here; review the saved version before replacing it.');
+    error.code = 'bookmark-conflict';
+    error.saved = previous;
+    return error;
+  }
+
+  function saveBookmark(storage, record, expected) {
     const previous = readBookmark(storage.get(bookmarkKey(record)), record.documentId, record.anchor);
+    // Compare against the editor's original version before assigning a new edit time.
+    if (expected !== undefined && !sameBookmarkVersion(previous, expected)) throw changedBookmark(previous);
     return writeBookmark(storage, { ...record, updatedAt: nextBookmarkTimestamp(previous, record.updatedAt) });
+  }
+
+  function removeBookmark(storage, record) {
+    const previous = readBookmark(storage.get(bookmarkKey(record)), record.documentId, record.anchor);
+    if (!sameBookmarkVersion(previous, record)) throw changedBookmark(previous);
+    return storage.remove(bookmarkKey(record));
+  }
+
+  async function withNotebookLock(getLocks, action) {
+    let locks;
+    try { locks = getLocks(); } catch (_) { /* Storage-related browser APIs can be denied. */ }
+    if (typeof locks?.request !== 'function') return action();
+    let entered = false;
+    try {
+      // One origin-wide lock covers edits, removals, and imports across all readers.
+      return await locks.request(notebookFormat, () => { entered = true; return action(); });
+    } catch (error) {
+      // A denied lock falls back to version checks. Never retry a failed mutation.
+      if (entered) throw error;
+      return action();
+    }
   }
 
   function writeBookmark(storage, record) {
@@ -815,6 +861,23 @@
     manualLink.setAttribute('aria-label', 'Passage link to copy');
     const bookmarkStatus = element('p', 'reader-status');
     bookmarkStatus.setAttribute('role', 'status');
+    const bookmarkConflictPanel = element('section', 'reader-notebook-tools');
+    bookmarkConflictPanel.id = 'readerBookmarkConflict';
+    bookmarkConflictPanel.hidden = true;
+    const conflictTitle = element('h3', '', 'Review the saved version');
+    conflictTitle.id = 'readerBookmarkConflictTitle';
+    bookmarkConflictPanel.setAttribute('aria-labelledby', conflictTitle.id);
+    const conflictName = element('p', 'reader-result-context');
+    const conflictNote = element('blockquote', 'reader-bookmark-excerpt');
+    conflictNote.id = 'readerBookmarkConflictNote';
+    conflictNote.style.whiteSpace = 'pre-wrap';
+    const useSavedBookmark = button('Use saved version', 'readerBookmarkUseSaved');
+    const replaceSavedBookmark = button('Replace saved version with my edits', 'readerBookmarkReplace');
+    const conflictActions = element('div', 'reader-bookmark-actions');
+    conflictActions.append(useSavedBookmark, replaceSavedBookmark);
+    bookmarkConflictPanel.append(conflictTitle,
+      element('p', 'reader-status', 'Your edits remain above. Copy anything you want to combine before choosing which version to keep.'),
+      conflictName, conflictNote, conflictActions);
     const bookmarkScopeLabel = element('label', 'reader-field-label', 'Show saved passages from');
     const bookmarkScope = element('select', 'reader-input');
     bookmarkScope.id = bookmarkScopeLabel.htmlFor = 'readerBookmarkScope';
@@ -843,12 +906,33 @@
       element('p', 'reader-status', 'Exports include saved passages and notes from all three documents. Import merges a backup, keeping any newer notes already in this browser. Files stay on your device.'),
       notebookActions, notebookStatus);
     bookmarks.body.append(element('h3', '', 'Current passage'), bookmarkSection, bookmarkExcerpt,
-      bookmarkLabel, bookmarkName, bookmarkNoteLabel, bookmarkNote, bookmarkActions, bookmarkStatus, manualLink,
+      bookmarkLabel, bookmarkName, bookmarkNoteLabel, bookmarkNote, bookmarkActions, bookmarkStatus, manualLink, bookmarkConflictPanel,
       element('h3', '', 'Saved passages'), bookmarkScopeLabel, bookmarkScope, bookmarkList, notebookTools);
     let currentPassage;
     const passageById = new Map(passages.map(passage => [passage.node.id, passage]));
     const passageOrder = new Map(passages.map((passage, index) => [passage.node.id, index]));
     const bookmarkDrafts = new Map();
+    const pendingBookmarks = new Set();
+    let bookmarkBase = null;
+    let bookmarkConflict = null;
+    const mutateNotebook = action => withNotebookLock(() => navigator.locks, action);
+
+    function clearBookmarkConflict() {
+      bookmarkConflict = null;
+      bookmarkConflictPanel.hidden = true;
+    }
+
+    function showBookmarkConflict(saved) {
+      const record = currentBookmark();
+      if (!record) return;
+      bookmarkConflict = { key: bookmarkKey(record), saved };
+      conflictName.textContent = saved ? saved.name || saved.section || 'Saved passage' : 'Bookmark removed';
+      conflictNote.textContent = saved ? saved.note || 'The saved version has no personal notes.' :
+        'This bookmark was removed while you were editing. Your draft has not been discarded.';
+      replaceSavedBookmark.textContent = saved ? 'Replace saved version with my edits' : 'Save my edits as a new bookmark';
+      useSavedBookmark.textContent = saved ? 'Use saved version' : 'Discard my draft';
+      bookmarkConflictPanel.hidden = false;
+    }
 
     function currentBookmark() {
       if (!currentPassage) return null;
@@ -867,6 +951,8 @@
       const record = currentBookmark();
       const saved = readBookmark(storage.get(bookmarkKey(record)), record.documentId, record.anchor);
       const draft = bookmarkDrafts.get(bookmarkKey(record));
+      bookmarkBase = draft ? draft.base : saved;
+      clearBookmarkConflict();
       bookmarkSection.textContent = notebookDocuments[record.documentId].label + (passage.section ? ' · ' + passage.section : '');
       bookmarkExcerpt.textContent = previewText(passage.text) || 'This passage is not available in the current document. Its saved notes are retained.';
       bookmarkName.value = draft?.name ?? saved?.name ?? '';
@@ -920,19 +1006,40 @@
         }, true));
         const remove = button('Remove');
         remove.setAttribute('aria-label', `Remove bookmark: ${record.name || previewText(excerpt) || record.anchor}`);
-        remove.addEventListener('click', () => {
+        remove.addEventListener('click', async () => {
+          if (pendingBookmarks.has(key)) return;
           const next = item.nextElementSibling || item.previousElementSibling;
           const nextHref = next?.querySelector('a')?.getAttribute('href');
-          const persisted = storage.remove(key);
-          bookmarkDrafts.delete(key);
-          if (currentBookmark() && bookmarkKey(currentBookmark()) === key) {
-            bookmarkName.value = '';
-            bookmarkNote.value = '';
+          const removedDraft = bookmarkDrafts.get(key);
+          pendingBookmarks.add(key);
+          updateSaveButton();
+          try {
+            const persisted = await mutateNotebook(() => removeBookmark(storage, record));
+            const draft = bookmarkDrafts.get(key);
+            if (draft === removedDraft) bookmarkDrafts.delete(key);
+            else if (draft) bookmarkDrafts.set(key, { ...draft, base: null });
+            if (currentBookmark() && bookmarkKey(currentBookmark()) === key) {
+              bookmarkBase = null;
+              clearBookmarkConflict();
+              if (!bookmarkDrafts.has(key)) {
+                bookmarkName.value = '';
+                bookmarkNote.value = '';
+              }
+            }
+            refreshBookmarkList();
+            const nextLink = [...bookmarkList.querySelectorAll('a')].find(other => other.getAttribute('href') === nextHref);
+            if (bookmarks.dialog.open) (nextLink || bookmarkName).focus();
+            bookmarkStatus.textContent = persisted ? 'Bookmark removed.' : 'Bookmark removed for this visit. Browser storage is unavailable.';
+            if (bookmarkDrafts.has(key)) bookmarkStatus.textContent += ' Your newer unsaved edits are still here.';
+          } catch (error) {
+            refreshBookmarkList();
+            bookmarkStatus.textContent = error.code === 'bookmark-conflict' ?
+              'This bookmark changed before it could be removed. It was not removed; review the latest saved version before trying again.' :
+              'Could not remove this bookmark. Your saved notes and drafts are still here.';
+          } finally {
+            pendingBookmarks.delete(key);
+            updateSaveButton();
           }
-          refreshBookmarkList();
-          const nextLink = [...bookmarkList.querySelectorAll('a')].find(other => other.getAttribute('href') === nextHref);
-          (nextLink || bookmarkName).focus();
-          bookmarkStatus.textContent = persisted ? 'Bookmark removed.' : 'Bookmark removed for this visit. Browser storage is unavailable.';
         });
         controls.append(edit, remove);
         item.append(details, controls);
@@ -946,34 +1053,82 @@
       const record = currentBookmark();
       if (!record) return;
       const previous = readBookmark(storage.get(bookmarkKey(record)), record.documentId, record.anchor);
-      bookmarkSave.disabled = !!previous && previous.name === record.name && previous.note === record.note;
-      bookmarkSave.textContent = !previous ? 'Save passage' : bookmarkSave.disabled ? 'Saved' :
+      const pending = pendingBookmarks.has(bookmarkKey(record));
+      bookmarkSave.disabled = pending || (!!previous && previous.name === record.name && previous.note === record.note);
+      bookmarkSave.textContent = pending ? 'Saving…' : !previous ? 'Save passage' : bookmarkSave.disabled ? 'Saved' :
         previous.note === record.note ? 'Update name' : 'Update notes';
+      replaceSavedBookmark.disabled = pending;
+      useSavedBookmark.disabled = pending;
     }
     for (const input of [bookmarkName, bookmarkNote]) input.addEventListener('input', () => {
       const record = currentBookmark();
       updateSaveButton();
-      if (bookmarkSave.disabled) {
+      if (!pendingBookmarks.has(bookmarkKey(record)) && bookmarkSave.disabled) {
+        bookmarkBase = readBookmark(storage.get(bookmarkKey(record)), record.documentId, record.anchor);
         bookmarkDrafts.delete(bookmarkKey(record));
+        clearBookmarkConflict();
         bookmarkStatus.textContent = 'Your saved passage is up to date.';
       } else {
-        bookmarkDrafts.set(bookmarkKey(record), { name: bookmarkName.value, note: bookmarkNote.value });
+        bookmarkDrafts.set(bookmarkKey(record), { name: bookmarkName.value, note: bookmarkNote.value, base: bookmarkBase });
         bookmarkStatus.textContent = 'Unsaved changes. Choose ' + bookmarkSave.textContent + ' to keep your notes.';
       }
     });
     bookmarkScope.addEventListener('change', refreshBookmarkList);
-    bookmarkSave.addEventListener('click', () => {
+    async function saveCurrentBookmark(expected = bookmarkBase) {
+      const record = currentBookmark();
+      if (!record) return;
+      const key = bookmarkKey(record);
+      if (pendingBookmarks.has(key)) return;
+      // Preserve even an unnamed new bookmark while waiting for another tab's lock.
+      bookmarkBase = expected;
+      bookmarkDrafts.set(key, { name: bookmarkName.value, note: bookmarkNote.value, base: expected });
+      pendingBookmarks.add(key);
+      updateSaveButton();
       try {
-        const record = currentBookmark();
-        const persisted = saveBookmark(storage, record);
-        bookmarkDrafts.delete(bookmarkKey(record));
+        const { persisted, saved } = await mutateNotebook(() => {
+          const persisted = saveBookmark(storage, record, expected);
+          return { persisted, saved: readBookmark(storage.get(key), record.documentId, record.anchor) };
+        });
+        const draft = bookmarkDrafts.get(key);
+        if (draft && draft.name.trim() === record.name && draft.note === record.note) bookmarkDrafts.delete(key);
+        else if (draft) bookmarkDrafts.set(key, { ...draft, base: saved });
+        const current = currentBookmark();
+        if (current && bookmarkKey(current) === key) {
+          bookmarkBase = saved;
+          clearBookmarkConflict();
+          bookmarkStatus.textContent = persisted ? 'Bookmark saved in this browser.' :
+            'Saved for this visit. Browser storage is unavailable; export a backup before leaving.';
+          if (bookmarkDrafts.has(key)) bookmarkStatus.textContent += ' Your newer unsaved edits are still here.';
+          else if (bookmarks.dialog.open) bookmarkName.focus();
+        }
         refreshBookmarkList();
-        bookmarkStatus.textContent = persisted ? 'Bookmark saved in this browser.' : 'Saved for this visit. Browser storage is unavailable; export a backup before leaving.';
-        bookmarkName.focus();
       } catch (error) {
-        bookmarkStatus.textContent = error.message || 'Could not save this passage. Your draft is still here.';
-        bookmarkNote.focus();
+        const current = currentBookmark();
+        if (current && bookmarkKey(current) === key) {
+          bookmarkStatus.textContent = error.message || 'Could not save this passage. Your draft is still here.';
+          if (error.code === 'bookmark-conflict') showBookmarkConflict(error.saved);
+          if (bookmarks.dialog.open) bookmarkNote.focus();
+        } else {
+          announce('Could not save the previous passage. Its unsaved draft is still available in Bookmarks.');
+        }
+      } finally {
+        pendingBookmarks.delete(key);
+        updateSaveButton();
       }
+    }
+    bookmarkSave.addEventListener('click', () => { void saveCurrentBookmark(); });
+    replaceSavedBookmark.addEventListener('click', () => {
+      const record = currentBookmark();
+      if (!record || !bookmarkConflict || bookmarkConflict.key !== bookmarkKey(record)) return;
+      // Compare against the version actually displayed in the conflict panel, too.
+      void saveCurrentBookmark(bookmarkConflict.saved);
+    });
+    useSavedBookmark.addEventListener('click', () => {
+      const record = currentBookmark();
+      if (!record || !bookmarkConflict || bookmarkConflict.key !== bookmarkKey(record)) return;
+      bookmarkDrafts.delete(bookmarkKey(record));
+      chooseBookmark(currentPassage, true);
+      bookmarkStatus.textContent = 'Loaded the latest saved version. Your previous draft was discarded.';
     });
     bookmarkName.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && !event.isComposing) {
@@ -1062,7 +1217,7 @@
       try {
         if (file.size > notebookMaxBytes) throw new Error('Choose a notebook backup smaller than 5 MB.');
         const records = parseNotebook(await file.text());
-        const { imported, kept, persistent } = mergeNotebook(storage, records);
+        const { imported, kept, persistent } = await mutateNotebook(() => mergeNotebook(storage, records));
         refreshBookmarkList();
         // Preserve a draft being edited while refreshing a saved passage changed by import.
         if (currentPassage) chooseBookmark(currentPassage);
@@ -1231,7 +1386,8 @@
   if (typeof module === 'object' && module.exports) {
     module.exports = { normalizeText, createStorage, readPreferences, readPosition, findLiteralRange, makeExcerpt,
       notebookFormat, notebookMaxBytes, utf8ByteLength, serializeNotebook,
-      nextBookmarkTimestamp, saveBookmark, readBookmark, writeBookmark, collectBookmarks, parseNotebook, mergeNotebook, notebookMarkdown };
+      nextBookmarkTimestamp, sameBookmarkVersion, saveBookmark, removeBookmark, withNotebookLock,
+      readBookmark, writeBookmark, collectBookmarks, parseNotebook, mergeNotebook, notebookMarkdown };
   } else if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => initialize(document), { once: true });
   } else {

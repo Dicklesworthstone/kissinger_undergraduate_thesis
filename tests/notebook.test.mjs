@@ -10,7 +10,8 @@ vm.runInNewContext(readFileSync(new URL('../assets/search-core.js', import.meta.
 const readerSource = readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8');
 vm.runInNewContext(readerSource, context);
 const { createStorage, notebookFormat, notebookMaxBytes, utf8ByteLength, serializeNotebook, readBookmark, writeBookmark, collectBookmarks,
-  nextBookmarkTimestamp, saveBookmark, parseNotebook, mergeNotebook, notebookMarkdown } = commonJS.exports;
+  nextBookmarkTimestamp, sameBookmarkVersion, saveBookmark, removeBookmark, withNotebookLock,
+  parseNotebook, mergeNotebook, notebookMarkdown } = commonJS.exports;
 
 function memoryStorage() {
   return createStorage(() => { throw new Error('Browser storage denied'); });
@@ -179,31 +180,91 @@ test('timestamp boundaries reject unsafe saves without changing the stored bookm
   for (const clock of [-1, Infinity, NaN, maximum + 1]) assert.throws(() => nextBookmarkTimestamp(null, clock), /invalid/);
 });
 
-test('the save handler shows an overflow error and retains the editable draft', () => {
+function saveEditor(storage, original, draft, mutate = action => Promise.resolve().then(action)) {
+  const key = 'reader:bookmark:' + draft.documentId + ':' + draft.anchor;
+  const state = {
+    storage, saveBookmark, readBookmark,
+    bookmarkBase: original, bookmarkDrafts: new Map(), pendingBookmarks: new Set(),
+    bookmarkName: { value: draft.name, focus() {} },
+    bookmarkNote: { value: draft.note, focus() { state.noteFocused = true; } },
+    bookmarkStatus: { textContent: '' }, bookmarks: { dialog: { open: true } },
+    mutateNotebook: mutate, updateSaveButton() {},
+    currentBookmark: () => ({ ...draft, name: state.bookmarkName.value.trim(), note: state.bookmarkNote.value }),
+    bookmarkKey: value => 'reader:bookmark:' + value.documentId + ':' + value.anchor,
+    refreshBookmarkList() { state.refreshed = true; },
+    clearBookmarkConflict() { state.conflict = undefined; },
+    showBookmarkConflict(saved) { state.conflict = saved; },
+    announce(message) { state.announcement = message; }
+  };
+  const begin = readerSource.indexOf('    async function saveCurrentBookmark(');
+  const finish = readerSource.indexOf("    bookmarkSave.addEventListener('click'", begin);
+  assert.ok(begin >= 0 && finish > begin);
+  vm.runInNewContext(readerSource.slice(begin, finish), state);
+  return { state, key };
+}
+
+test('the save handler shows an overflow error and retains the editable draft', async () => {
   const storage = memoryStorage();
   const original = record({ updatedAt: Number.MAX_SAFE_INTEGER, note: 'Existing note' });
   writeBookmark(storage, original);
   const draft = { ...original, note: 'Keep this unsaved draft', updatedAt: 1000 };
-  const key = 'reader:bookmark:thesis:the-argument';
-  const drafts = new Map([[key, { name: draft.name, note: draft.note }]]);
-  const status = { textContent: '' };
-  let saveClick, noteFocused = false, refreshed = false;
-  const start = readerSource.indexOf("    bookmarkSave.addEventListener('click', () => {");
-  const end = readerSource.indexOf("    bookmarkName.addEventListener('keydown'", start);
-  assert.ok(start >= 0 && end > start);
-  vm.runInNewContext(readerSource.slice(start, end), {
-    bookmarkSave: { addEventListener(_event, handler) { saveClick = handler; } },
-    currentBookmark: () => draft, saveBookmark, storage, bookmarkDrafts: drafts,
-    bookmarkKey: () => key, refreshBookmarkList() { refreshed = true; }, bookmarkStatus: status,
-    bookmarkName: { focus() {} }, bookmarkNote: { focus() { noteFocused = true; } }
-  });
-  saveClick();
-  assert.match(status.textContent, /edit time cannot advance/);
-  assert.match(status.textContent, /draft is still here/);
-  assert.equal(drafts.get(key).note, draft.note);
+  const { state, key } = saveEditor(storage, original, draft);
+  await state.saveCurrentBookmark();
+  assert.match(state.bookmarkStatus.textContent, /edit time cannot advance/);
+  assert.match(state.bookmarkStatus.textContent, /draft is still here/);
+  assert.equal(state.bookmarkDrafts.get(key).note, draft.note);
   assert.equal(collectBookmarks(storage)[0].note, original.note);
-  assert.equal(noteFocused, true);
-  assert.equal(refreshed, false);
+  assert.equal(state.noteFocused, true);
+  assert.equal(state.refreshed, undefined);
+  assert.equal(state.pendingBookmarks.size, 0);
+});
+
+test('a stale editor cannot overwrite another tab or imported note without reviewing it', async () => {
+  const storage = memoryStorage();
+  const original = record({ note: 'Original', updatedAt: 100 });
+  writeBookmark(storage, original);
+  const draft = { ...original, note: 'My unsaved contribution', updatedAt: 300 };
+  const { state, key } = saveEditor(storage, original, draft);
+  const other = { ...original, note: 'A contribution from another tab', updatedAt: 200 };
+  mergeNotebook(storage, [other]);
+  await state.saveCurrentBookmark();
+  assert.equal(collectBookmarks(storage)[0].note, other.note);
+  assert.equal(state.bookmarkDrafts.get(key).note, draft.note);
+  assert.equal(state.bookmarkNote.value, draft.note);
+  assert.equal(state.conflict.note, other.note);
+  assert.match(state.bookmarkStatus.textContent, /changed while you were editing/);
+
+  const latest = { ...other, note: 'Another edit after the conflict was displayed', updatedAt: 400 };
+  mergeNotebook(storage, [latest]);
+  await state.saveCurrentBookmark(state.conflict);
+  assert.equal(collectBookmarks(storage)[0].note, latest.note, 'Explicit replacement checks the displayed revision again');
+  assert.equal(state.conflict.note, latest.note);
+  await state.saveCurrentBookmark(state.conflict);
+  assert.equal(collectBookmarks(storage)[0].note, draft.note);
+  assert.equal(collectBookmarks(storage)[0].updatedAt, 401);
+  assert.equal(state.bookmarkDrafts.has(key), false);
+});
+
+test('typing while a save waits for its lock preserves the newer editable draft', async () => {
+  const storage = memoryStorage();
+  const original = record({ note: 'Original', updatedAt: 100 });
+  writeBookmark(storage, original);
+  const draft = { ...original, note: 'Version submitted for saving', updatedAt: 200 };
+  let release;
+  const { state, key } = saveEditor(storage, original, draft, action => new Promise(resolve => {
+    release = () => resolve(action());
+  }));
+  const saving = state.saveCurrentBookmark();
+  state.bookmarkNote.value = 'More typing while the save waits';
+  state.bookmarkDrafts.set(key, { name: draft.name, note: state.bookmarkNote.value, base: original });
+  release();
+  await saving;
+  assert.equal(collectBookmarks(storage)[0].note, draft.note);
+  assert.equal(state.bookmarkNote.value, 'More typing while the save waits');
+  assert.equal(state.bookmarkDrafts.get(key).note, state.bookmarkNote.value);
+  assert.equal(state.bookmarkDrafts.get(key).base.note, draft.note);
+  assert.equal(state.bookmarkBase.note, draft.note);
+  assert.match(state.bookmarkStatus.textContent, /newer unsaved edits are still here/);
 });
 
 test('a session-only notebook save remains exportable after another tab changes storage', () => {
@@ -228,4 +289,80 @@ test('a session-only notebook save remains exportable after another tab changes 
   const exported = parseNotebook(serializeNotebook(collectBookmarks(storage)));
   assert.equal(exported[0].note, 'Session-only contribution');
   assert.equal(JSON.parse(values.get(key)).note, 'Other tab contribution');
+});
+
+test('malformed Unicode passage anchors reject the entire backup before import', () => {
+  const storage = memoryStorage();
+  const original = record({ note: 'Keep this saved note' });
+  writeBookmark(storage, original);
+  for (const anchor of ['\ud800', '\udc00', 'prefix\ud800suffix', 'valid😀\udfff']) {
+    assert.throws(() => mergeNotebook(storage, parseNotebook(backup([
+      record({ anchor: 'otherwise-valid', note: 'Do not partially import' }), record({ anchor })
+    ]))), /invalid passage/);
+    assert.equal(collectBookmarks(storage).length, 1);
+    assert.equal(collectBookmarks(storage)[0].note, original.note);
+  }
+  const unicode = record({ anchor: 'passage-😀-𝒦-自由' });
+  const restored = parseNotebook(backup([unicode]));
+  assert.equal(restored[0].anchor, unicode.anchor);
+  assert.ok(notebookMarkdown(restored).includes('#' + encodeURIComponent(unicode.anchor)));
+});
+
+test('version checks protect stale removals and edits after another tab removes a note', () => {
+  const storage = memoryStorage();
+  const original = record();
+  const other = { ...original, note: 'Newer note', updatedAt: 200 };
+  writeBookmark(storage, other);
+  assert.equal(sameBookmarkVersion(other, { ...other }), true);
+  assert.equal(sameBookmarkVersion(other, original), false);
+  assert.throws(() => removeBookmark(storage, original), error => error.code === 'bookmark-conflict' && error.saved.note === other.note);
+  assert.equal(collectBookmarks(storage)[0].note, other.note);
+  removeBookmark(storage, other);
+  assert.equal(collectBookmarks(storage).length, 0);
+  const draft = { ...other, note: 'Draft after deletion', updatedAt: 300 };
+  assert.throws(() => saveBookmark(storage, draft, other), error => error.code === 'bookmark-conflict' && error.saved === null);
+  assert.equal(collectBookmarks(storage).length, 0);
+  saveBookmark(storage, draft, null);
+  assert.equal(collectBookmarks(storage)[0].note, draft.note);
+});
+
+test('notebook locks serialize competing tabs and preserve the losing draft', async () => {
+  let tail = Promise.resolve();
+  const names = [];
+  const locks = {
+    request(name, action) {
+      names.push(name);
+      const operation = tail.then(action);
+      tail = operation.catch(() => {});
+      return operation;
+    }
+  };
+  const storage = memoryStorage();
+  const original = record();
+  writeBookmark(storage, original);
+  const first = { ...original, note: 'First tab', updatedAt: 200 };
+  const second = { ...original, note: 'Second tab', updatedAt: 201 };
+  const results = await Promise.allSettled([
+    withNotebookLock(() => locks, () => saveBookmark(storage, first, original)),
+    withNotebookLock(() => locks, () => saveBookmark(storage, second, original))
+  ]);
+  assert.equal(results[0].status, 'fulfilled');
+  assert.equal(results[1].status, 'rejected');
+  assert.equal(results[1].reason.code, 'bookmark-conflict');
+  assert.equal(collectBookmarks(storage)[0].note, first.note);
+  assert.equal(second.note, 'Second tab', 'Conflicting drafts are not mutated');
+  assert.deepEqual(names, [notebookFormat, notebookFormat]);
+});
+
+test('unavailable or denied Web Locks falls back once without retrying failed mutations', async () => {
+  let calls = 0;
+  assert.equal(await withNotebookLock(() => undefined, () => ++calls), 1);
+  assert.equal(await withNotebookLock(() => { throw Error('API blocked'); }, () => ++calls), 2);
+  assert.equal(await withNotebookLock(() => ({ request: () => Promise.reject(Error('Lock denied')) }), () => ++calls), 3);
+  const failure = Error('A mutation failed');
+  await assert.rejects(withNotebookLock(() => ({ request: (_name, action) => Promise.resolve().then(action) }), () => {
+    calls++;
+    throw failure;
+  }), error => error === failure);
+  assert.equal(calls, 4, 'Failure after entering the lock is not run twice');
 });
