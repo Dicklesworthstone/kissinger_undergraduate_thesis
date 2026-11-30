@@ -13,6 +13,10 @@
 #reader .reading-route-start p { margin:0 0 .4rem; }
 #reader .reading-route-controls { margin:1rem 0 1.5rem; padding:1rem; border:1px solid var(--line); border-radius:.6rem; background:var(--page-bg); color:var(--text); font:.85rem/1.55 system-ui,sans-serif; }
 #reader .reading-route-controls p { margin:0 0 .65rem; }
+.reading-route-progress { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem 1rem; margin-top:.8rem; }
+.reading-route-progress button { cursor:pointer; color:var(--text); }
+.reading-route-mark { color:var(--muted); font-weight:600; }
+.reading-route-button[hidden],.reading-route-mark[hidden] { display:none; }
 .reading-route-controls nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
 .reading-route-controls nav a { display:block; }
 .reading-route-controls nav strong { display:block; font-size:.75rem; color:var(--muted); }

@@ -29,6 +29,16 @@
     return index < 0 ? { active: false, invalid: true } : { active: true, id, index, explicit: Boolean(requested) };
   }
 
+  function resumeStep(ids, last, completed) {
+    if (!ids.includes(last) && !completed.size) return null;
+    const start = Math.max(ids.indexOf(last), 0);
+    for (let offset = 0; offset < ids.length; offset++) {
+      const id = ids[(start + offset) % ids.length];
+      if (!completed.has(id)) return id;
+    }
+    return null;
+  }
+
   function initialize(document) {
     const view = document.defaultView;
     const reader = document.querySelector('#reader');
@@ -54,6 +64,90 @@
     headerLink.hidden = true;
     document.querySelector('.header-actions')?.append(headerLink);
 
+    // Each selection has its own key so marks from two tabs cannot overwrite
+    // one another. Keep a local snapshot for readers whose storage is blocked.
+    const prefix = 'kissinger:honors-route:v1:';
+    let storage;
+    try { storage = view.localStorage; } catch { /* Session-only progress. */ }
+    const snapshot = new Map();
+    const unsaved = new Set();
+    function read(key) {
+      if (storage && !unsaved.has(key)) {
+        try { snapshot.set(key, storage.getItem(prefix + key)); } catch { storage = null; }
+      }
+      return snapshot.get(key);
+    }
+    function write(key, value) {
+      snapshot.set(key, value);
+      if (storage) {
+        try {
+          if (value === null) storage.removeItem(prefix + key);
+          else storage.setItem(prefix + key, value);
+          unsaved.delete(key);
+        } catch { unsaved.add(key); }
+      }
+    }
+
+    const progress = document.createElement('div');
+    const summary = document.createElement('p');
+    const resume = document.createElement('a');
+    resume.className = 'reading-route-button';
+    progress.append(summary, resume);
+    overview.querySelector('details').before(progress);
+    const marks = links.map(link => {
+      const mark = document.createElement('span');
+      mark.className = 'reading-route-mark';
+      mark.textContent = ' · Read';
+      link.querySelector('small').append(mark);
+      return mark;
+    });
+    const actions = document.createElement('div');
+    actions.className = 'reading-route-progress';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'reading-route-button';
+    const count = document.createElement('span');
+    count.setAttribute('role', 'status');
+    actions.append(toggle, count);
+    navigation.after(actions);
+    let activeId = null;
+
+    function renderProgress() {
+      const completed = new Set(ids.filter(id => read('read:' + id) === '1'));
+      const last = read('last');
+      const message = `${completed.size} of ${ids.length} selections marked as read.` +
+        (storage && !unsaved.size ? '' : ' Progress is available for this visit only.');
+      if (count.textContent !== message) count.textContent = message;
+      summary.textContent = message;
+      progress.hidden = !ids.includes(last) && !completed.size;
+      for (const [index, mark] of marks.entries()) mark.hidden = !completed.has(ids[index]);
+      toggle.dataset.action = completed.has(activeId) ? 'unread' : 'read';
+      toggle.textContent = completed.has(activeId) ? 'Mark selection as unread' : 'Mark selection as read';
+      const nextId = resumeStep(ids, last, completed);
+      resume.hidden = !nextId;
+      if (nextId) {
+        resume.dataset.readingRouteGo = nextId;
+        resume.href = routeURL(view.location.href, nextId);
+        const next = steps[ids.indexOf(nextId)];
+        resume.textContent = 'Resume reading route: ' + next.label + ' — ' + next.chapter;
+      } else {
+        delete resume.dataset.readingRouteGo;
+        resume.removeAttribute('href');
+      }
+    }
+    toggle.addEventListener('click', () => {
+      if (!activeId) return;
+      const key = 'read:' + activeId;
+      // Follow the action displayed when clicked even if another tab just
+      // changed this selection and its storage event has yet to arrive.
+      write(key, toggle.dataset.action === 'read' ? '1' : null);
+      renderProgress();
+    });
+    view.addEventListener('storage', event => {
+      if (storage && event.storageArea === storage && (event.key === null || event.key.startsWith(prefix))) renderProgress();
+    });
+    view.addEventListener('pageshow', renderProgress);
+
     function focusDestination(id) {
       const target = document.getElementById(id);
       if (!target || !reader.contains(target)) return;
@@ -67,6 +161,9 @@
     function render() {
       const href = view.location.href;
       const state = selectedStep(href, ids);
+      if (state.active && state.id !== activeId) write('last', state.id);
+      activeId = state.active ? state.id : null;
+      renderProgress();
       for (const link of document.querySelectorAll('[data-reading-route-go]')) link.href = routeURL(href, link.dataset.readingRouteGo);
       for (const link of links) {
         if (state.active && link.dataset.readingRouteStep === state.id) link.setAttribute('aria-current', 'step');
@@ -166,7 +263,7 @@
     render();
   }
 
-  const api = { routeURL, exitURL, selectedStep };
+  const api = { routeURL, exitURL, selectedStep, resumeStep };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initialize(document), { once: true });
   else initialize(document);

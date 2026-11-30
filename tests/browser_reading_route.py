@@ -58,6 +58,61 @@ class AuthorReadingRouteTests(unittest.TestCase):
                 expect(page.locator('#readerFindStatus')).to_contain_text('freedom')
                 self.assertTrue(page.locator(':target').get_attribute('id').startswith('p-'))
 
+    def test_read_marks_survive_return_visits_and_sync_across_tabs(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode) as (page, context):
+                url = self.urls[mode] + smoke.READERS['thesis']
+                page.goto(url + '?route=honors&step=the-argument#fn1')
+                expect(page.locator(':target')).to_have_attribute('id', 'fn1')
+                count = page.locator('.reading-route-progress [role=status]')
+                expect(count).to_have_text('0 of 11 selections marked as read.')
+                page.get_by_role('button', name='Mark selection as read', exact=True).click()
+                expect(count).to_have_text('1 of 11 selections marked as read.')
+                second = context.new_page()
+                second.goto(url)
+                resume = second.get_by_role('link', name='Resume reading route:', exact=False)
+                expect(resume).to_contain_text('Spengler (History-as-Intuition)')
+                resume.click()
+                second.get_by_role('button', name='Mark selection as read', exact=True).click()
+                expect(count).to_have_text('2 of 11 selections marked as read.')
+                page.get_by_role('button', name='Mark selection as unread', exact=True).click()
+                expect(second.locator('.reading-route-progress [role=status]')).to_have_text('1 of 11 selections marked as read.')
+                second.close()
+                page.goto(url + '#introductory-note')
+                expect(page.locator(':target')).to_have_attribute('id', 'introductory-note')
+                expect(page.locator('#reading-route-controls')).to_have_count(0)
+                page.get_by_role('link', name='Resume reading route:', exact=False).click()
+                expect(page.locator(':target')).to_have_attribute('id', 'metaphysics')
+                expect(count).to_have_text('1 of 11 selections marked as read.')
+                page.locator('#reading-route-list summary').click()
+                expect(page.locator('[data-reading-route-step="history-as-intuition-spengler"] .reading-route-mark')).to_be_visible()
+                expect(page.locator('[data-reading-route-step="the-argument"] .reading-route-mark')).to_be_hidden()
+
+    def test_failed_writes_preserve_previously_saved_marks(self):
+        with self.page('root') as (page, _):
+            url = self.urls['root'] + smoke.READERS['thesis']
+            page.goto(url + '?route=honors&step=the-argument#the-argument')
+            page.get_by_role('button', name='Mark selection as read', exact=True).click()
+            page.evaluate("Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError'); };")
+            page.locator('[data-reading-route-direction="next"]').click()
+            page.get_by_role('button', name='Mark selection as read', exact=True).click()
+            expect(page.locator('.reading-route-progress [role=status]')).to_have_text(
+                '2 of 11 selections marked as read. Progress is available for this visit only.')
+            page.reload()
+            expect(page.locator('.reading-route-progress [role=status]')).to_have_text('1 of 11 selections marked as read.')
+            expect(page.get_by_role('button', name='Mark selection as read', exact=True)).to_be_visible()
+
+    def test_marks_stay_available_for_the_visit_when_storage_is_blocked(self):
+        denied = "Object.defineProperty(window, 'localStorage', {get() { throw Error('blocked'); }});"
+        with self.page('root', init=denied) as (page, _):
+            page.goto(self.urls['root'] + smoke.READERS['thesis'] + '?route=honors&step=the-argument#the-argument')
+            page.get_by_role('button', name='Mark selection as read', exact=True).click()
+            page.locator('[data-reading-route-direction="next"]').click()
+            expect(page.locator('.reading-route-progress [role=status]')).to_have_text(
+                '1 of 11 selections marked as read. Progress is available for this visit only.')
+            page.locator('[data-reading-route-direction="previous"]').click()
+            expect(page.get_by_role('button', name='Mark selection as unread')).to_be_visible()
+
     def test_last_destination_finishes_without_hiding_text_and_static_links_work_without_scripts(self):
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode) as (page, _):

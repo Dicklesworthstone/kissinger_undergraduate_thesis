@@ -12,7 +12,7 @@ const steps = route.authorSelections;
 const ids = steps.map(step => step.id);
 const context = { module: { exports: {} }, URL };
 vm.runInNewContext(await read('assets/reading-route.js'), context);
-const { routeURL, exitURL, selectedStep } = context.module.exports;
+const { routeURL, exitURL, selectedStep, resumeStep } = context.module.exports;
 
 test('the route follows exactly the 11 author-selected destinations and keeps repeated titles in their own chapters', () => {
   assert.equal(steps.length, 11);
@@ -89,4 +89,15 @@ test('both static publishing roots provide the complete ordered route and every 
   }
   assert.equal(await read('assets/reading-route.js'), await read('docs/assets/reading-route.js'));
   assert.equal(await read('assets/reading-route.css'), await read('docs/assets/reading-route.css'));
+});
+
+test('resume starts at the last unread selection or the next unread one in printed order', () => {
+  const [first, second, third] = ids;
+  assert.equal(resumeStep(ids, null, new Set()), null);
+  assert.equal(resumeStep(ids, 'retired-id', new Set()), null);
+  assert.equal(resumeStep(ids, second, new Set([first])), second);
+  assert.equal(resumeStep(ids, second, new Set([second])), third);
+  assert.equal(resumeStep(ids, ids.at(-1), new Set([ids.at(-1), first])), second);
+  assert.equal(resumeStep(ids, null, new Set([first])), second);
+  assert.equal(resumeStep(ids, first, new Set(ids)), null);
 });
