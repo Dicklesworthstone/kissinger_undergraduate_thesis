@@ -18,6 +18,7 @@ test('offline manifests fingerprint complete local resources in both publishing 
       'sources.html', 'sources.json', 'assets/sources.js', 'assets/sources.css',
       'bibliography.html', 'bibliography.json', 'assets/bibliography.js', 'assets/bibliography.css',
       'study-guide.html', 'study-guide.json', 'assets/study-guide.js', 'assets/study-guide.css',
+      'assets/reading-route.js', 'assets/reading-route.css',
       'assets/reader.js', 'assets/offline.js', 'content/mindmap.mmd']) assert.ok(paths.has(required));
     assert.equal(edition.files.filter(file => file.path.endsWith('.html')).length, 8);
     for (const file of edition.files) {

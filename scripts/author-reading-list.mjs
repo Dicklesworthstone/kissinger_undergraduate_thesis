@@ -29,6 +29,7 @@ const selections = new Map([
 export function linkFrontMatter(tokens) {
   const chapters = new Map();
   const lists = [];
+  const steps = [];
   let chapter;
   for (let i = 0; i < tokens.length; i++) {
     const block = tokens[i];
@@ -47,17 +48,20 @@ export function linkFrontMatter(tokens) {
     if (chapter === 'Table of Contents' && contents.has(inline.content)) {
       lists.push({ inline, destinations: [contents.get(inline.content)] });
     } else if (chapter === 'Introductory Note' && selections.has(inline.content)) {
-      lists.push({ inline, destinations: selections.get(inline.content) });
+      lists.push({ inline, destinations: selections.get(inline.content), source: id });
     }
   }
 
-  for (const { inline, destinations: [section, ...sections] } of lists) {
+  for (const { inline, destinations: [section, ...sections], source } of lists) {
     const targets = sections.length ? sections : [section];
     const labels = inline.children.filter((token) => token.type === 'text');
     // If the transcription changes, leave unfamiliar markup untouched.
     if (labels.length !== targets.length || inline.children.some((t) => !['softbreak', 'text'].includes(t.type))) continue;
     const ids = targets.map((name) => chapters.get(section)?.get(name));
     if (ids.some((id) => !id)) continue;
+    if (source) steps.push(...labels.map((label, index) => ({
+      id: ids[index], label: label.content, chapter: section, source,
+    })));
     let line = 0;
     inline.children = inline.children.flatMap((token) => {
       if (token.type === 'softbreak') return [new token.constructor('hardbreak', 'br', 0)];
@@ -66,4 +70,5 @@ export function linkFrontMatter(tokens) {
       return [link, token, new token.constructor('link_close', 'a', -1)];
     });
   }
+  return steps;
 }

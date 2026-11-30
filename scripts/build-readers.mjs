@@ -10,6 +10,7 @@ import { addRelatedReading } from './related-reading.mjs';
 import { collectSourceNotes, sourceNoteId } from './source-catalog.mjs';
 import { addChapterSourceLinks } from './chapter-source-links.mjs';
 import { addStudyGuideLinks, collectStudyEntries } from './study-guide.mjs';
+import { addReadingRouteStart, renderReadingRouteOverview, validateAuthorRoute } from './reading-route.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const PREFIX = 'henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf';
@@ -228,13 +229,13 @@ function renderToc(headings, documentId) {
   return html;
 }
 
-export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOut = false, studyEntries } = {}) {
+export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOut = false, studyEntries, readingRoute = false } = {}) {
   const md = new MarkdownIt({ html: false, linkify: true, typographer: true, breaks: false, xhtmlOut }).use(footnote);
   preserveSourceNotes(md);
   assignAnchors(md);
   const env = {};
   const tokens = md.parse(source, env);
-  if (documentId === 'thesis') linkFrontMatter(tokens);
+  const authorSelections = documentId === 'thesis' ? linkFrontMatter(tokens) : [];
   const sourceNotes = collectSourceNotes(md, tokens, env, {
     documentFile: (DOCUMENTS.find((document) => document.id === documentId) || DOCUMENTS[0]).output,
   });
@@ -244,10 +245,15 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
       ? addChapterSourceLinks(tokens, env.headings, sourceNotes)
       : tokens;
   if (documentId === 'thesis' && !xhtmlOut && studyEntries) readingTokens = addStudyGuideLinks(readingTokens, env.headings, studyEntries);
+  if (documentId === 'thesis' && !xhtmlOut && readingRoute) {
+    validateAuthorRoute(authorSelections, tokens);
+    readingTokens = addReadingRouteStart(readingTokens, authorSelections);
+  }
   const outline = documentId === 'outline' && mapTree ? connectOutlineTokens(readingTokens, mapTree) : null;
   const html = md.renderer.render(outline?.tokens || readingTokens, md.options, env);
   return {
     html,
+    authorSelections,
     outlineTargets: outline?.targets,
     toc: renderToc(env.headings, documentId),
     headings: env.headings,
@@ -269,7 +275,7 @@ export async function buildReaders({ root = ROOT, check = false } = {}) {
   const studyEntries = collectStudyEntries({ ...aids, nodes });
   for (const [index, doc] of DOCUMENTS.entries()) {
     const source = sources[index];
-    const rendered = aids[doc.id] || renderMarkdown(source, { documentId: doc.id, studyEntries });
+    const rendered = aids[doc.id] || renderMarkdown(source, { documentId: doc.id, studyEntries, readingRoute: true });
     for (const directory of ['', 'docs/']) {
       const values = {
         id: doc.id,
@@ -283,6 +289,8 @@ export async function buildReaders({ root = ROOT, check = false } = {}) {
         outlineHref: DOCUMENTS[1].output,
         summaryHref: DOCUMENTS[2].output,
         mindmapHref: `${PREFIX}_mindmap.html`,
+        readingRouteAssets: doc.id === 'thesis' ? '<link rel="stylesheet" href="assets/reading-route.css">\n    <script src="assets/reading-route.js" defer></script>' : '',
+        readingRouteOverview: doc.id === 'thesis' ? renderReadingRouteOverview(rendered.authorSelections) : '',
         content: rendered.html,
         toc: rendered.toc,
       };
@@ -297,7 +305,7 @@ export async function buildReaders({ root = ROOT, check = false } = {}) {
     stats.push({ document: doc.id, headings: rendered.headings.length, sourceNotes: rendered.footnoteDefinitions,
       referencedNotes: rendered.referencedNotes, unlinkedNotes: rendered.unlinkedNotes.length });
   }
-  for (const asset of ['reader.css', 'reader.js', 'reader-tools.css', 'search-core.js', 'reader-find.js', 'reader-find-ui.js']) {
+  for (const asset of ['reader.css', 'reader.js', 'reader-tools.css', 'search-core.js', 'reader-find.js', 'reader-find-ui.js', 'reading-route.css', 'reading-route.js']) {
     outputs.set(`docs/assets/${asset}`, await readFile(path.join(root, 'assets', asset), 'utf8'));
   }
   outputs.set('docs/safari-pinned-tab.svg', await readFile(path.join(root, 'safari-pinned-tab.svg'), 'utf8'));
