@@ -158,12 +158,41 @@
       target.focus({ preventScroll: true });
     }
 
+    // pushState changes the URL without moving the browser's CSS :target.
+    // Paint the actual fragment until native navigation catches up. Other
+    // reader tools also move to passages with pushState and then focus them.
+    let paintedFragment = null;
+    let staleFragment = null;
+    function syncFragment() {
+      if (!activeId && !paintedFragment && !staleFragment) return;
+      let id = '';
+      try { id = decodeURIComponent(view.location.hash.slice(1)); } catch { /* No matching fragment. */ }
+      const node = id ? document.getElementById(id) : null;
+      const target = node && reader.contains(node) ? node : null;
+      const native = reader.querySelector(':target');
+      const paint = native === target ? null : target;
+      const stale = native === target ? null : native;
+      if (paint !== paintedFragment) {
+        paintedFragment?.classList.remove('reading-route-fragment');
+        paint?.classList.add('reading-route-fragment');
+        paintedFragment = paint;
+      }
+      if (stale !== staleFragment) {
+        staleFragment?.classList.remove('reading-route-stale-fragment');
+        stale?.classList.add('reading-route-stale-fragment');
+        staleFragment = stale;
+      }
+    }
+    view.navigation?.addEventListener('currententrychange', syncFragment);
+    document.addEventListener('focusin', syncFragment);
+
     function render() {
       const href = view.location.href;
       const state = selectedStep(href, ids);
       if (state.active && state.id !== activeId) write('last', state.id);
       activeId = state.active ? state.id : null;
       renderProgress();
+      syncFragment();
       for (const link of document.querySelectorAll('[data-reading-route-go]')) link.href = routeURL(href, link.dataset.readingRouteGo);
       for (const link of links) {
         if (state.active && link.dataset.readingRouteStep === state.id) link.setAttribute('aria-current', 'step');

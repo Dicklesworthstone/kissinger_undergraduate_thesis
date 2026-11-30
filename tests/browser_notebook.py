@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 import unittest
 
 from playwright.sync_api import expect
@@ -245,17 +246,18 @@ class NotebookTests(unittest.TestCase):
         """Keep the same test passages across reloads without editing publication files."""
         state = {"changed": False}
         def serve(route):
-            response = route.fetch()
+            mode = next(mode for mode, origin in self.urls.items() if route.request.url.startswith(origin))
+            directory = smoke.ROOT / "docs" if mode == "docs" else smoke.ROOT
             word = "liberty" if state["changed"] else "freedom"
             fixture = ('<p id="quote-fixture-first">' + 'Before '.ljust(1200, 'x') +
                        '<em>' + word + '</em><sup class="footnote-ref"><a href="#fn1">321</a></sup>' +
                        ' and <strong>responsibility</strong><span data-reader-exclude>GENERATED UI</span> remain.</p>' +
                        '<p data-reader-exclude>GENERATED CHAPTER NAVIGATION</p>' +
                        '<p id="quote-fixture-second">A second paragraph. More context remains.</p>')
-            body = response.text()
+            body = (directory / smoke.READERS["thesis"]).read_text(encoding="utf-8")
             marker = '<article id="reader" tabindex="-1" aria-label="The thesis">'
             self.assertIn(marker, body)
-            route.fulfill(response=response, body=body.replace(marker, marker + fixture, 1))
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=body.replace(marker, marker + fixture, 1))
         page.route("**/kissinger_thesis.html*", serve)
         return state
 
@@ -315,31 +317,50 @@ class NotebookTests(unittest.TestCase):
     def test_quotation_links_work_in_a_fresh_browser_and_verify_each_segment(self):
         expected = "freedom and responsibility remain.\n\nA second paragraph."
         for mode in self.urls:
-            with self.subTest(mode=mode), self.page(mode) as (sender, _):
-                self.install_quotation_fixture(sender)
-                self.visit(sender, mode, fragment="#quote-fixture-first")
-                self.select_fixture_quotation(sender)
-                sender.locator("#readerBookmarksToggle").click()
-                sender.locator("#readerBookmarkName").fill("Private title")
-                sender.locator("#readerBookmarkNote").fill("Private interpretation")
-                # Exercise the manual-copy path, including sharing without saving first.
-                sender.evaluate("""Object.defineProperty(navigator, 'clipboard', {
-                  configurable: true, value: { writeText: async () => { throw Error('Denied'); } }
-                })""")
-                sender.get_by_role("button", name="Copy quotation link").click()
-                url = sender.get_by_role("textbox", name="Quotation link to copy").input_value()
-                self.assertLess(len(url), 250)
-                self.assertNotIn("Private", url)
-                self.assertNotIn("freedom", url)
-                sender.locator("#readerBookmarkSave").click()
-                expect(sender.locator("#readerBookmarkSave")).to_be_disabled()
-                with sender.expect_download() as downloaded:
-                    sender.get_by_role("button", name="Export Markdown", exact=True).click()
-                self.assertIn(url.split("kissinger_thesis.html", 1)[1], Path(downloaded.value.path()).read_text())
+            with self.subTest(mode=mode):
+                with self.page(mode) as (sender, _):
+                    self.install_quotation_fixture(sender)
+                    self.visit(sender, mode, fragment="?q=history&mode=all&route=honors&step=the-argument#quote-fixture-first")
+                    self.select_fixture_quotation(sender)
+                    sender.locator("#readerBookmarksToggle").click()
+                    sender.locator("#readerBookmarkName").fill("Private title")
+                    sender.locator("#readerBookmarkNote").fill("Private interpretation")
+                    # Exercise the manual-copy path, including sharing without saving first.
+                    sender.evaluate("""Object.defineProperty(navigator, 'clipboard', {
+                      configurable: true, value: { writeText: async () => { throw Error('Denied'); } }
+                    })""")
+                    sender.get_by_role("button", name="Copy quotation link").click()
+                    url = sender.get_by_role("textbox", name="Quotation link to copy").input_value()
+                    self.assertLess(len(url), 250)
+                    self.assertNotIn("Private", url)
+                    self.assertNotIn("freedom", url)
+                    sender.locator("#readerBookmarkSave").click()
+                    expect(sender.locator("#readerBookmarkSave")).to_be_disabled()
+                    with sender.expect_download() as downloaded:
+                        sender.get_by_role("button", name="Export Markdown", exact=True).click()
+                    self.assertIn(url.split("kissinger_thesis.html", 1)[1], Path(downloaded.value.path()).read_text())
+
+                    # A link copied from the notebook row or opened in a new tab is
+                    # also the destination of an ordinary click in the current reader.
+                    link = sender.locator(".reader-bookmarks a")
+                    href = link.evaluate("a => a.href")
+                    query = parse_qs(urlsplit(href).query)
+                    self.assertEqual(query["quote"], parse_qs(urlsplit(url).query)["quote"])
+                    self.assertEqual(urlsplit(href).fragment, "quote-fixture-first")
+                    self.assertEqual([query[k][0] for k in ("q", "mode", "route", "step")],
+                                     ["history", "all", "honors", "the-argument"])
+                    link.click()
+                    expect(sender.locator("#readerAnnounce")).to_have_text("Saved quotation located.")
+                    self.assertEqual(sender.url, href)
+                    sender.reload()
+                    expect(sender.locator("#readerAnnounce")).to_have_text("Saved quotation located.")
+                    sender.locator("#readerBookmarksToggle").click()
+                    expect(sender.locator("#readerBookmarkName")).to_have_value("Private title")
+                    expect(sender.locator("#readerBookmarkNote")).to_have_value("Private interpretation")
 
                 with self.page(mode, mobile=True) as (recipient, _):
                     state = self.install_quotation_fixture(recipient)
-                    recipient.goto(url)
+                    recipient.goto(href)
                     expect(recipient.locator("#readerAnnounce")).to_have_text("Shared quotation located.")
                     highlighted = recipient.evaluate("""() => Array.from(
                       CSS.highlights.get('reader-saved-quote'), range => range.toString()).join('')""")

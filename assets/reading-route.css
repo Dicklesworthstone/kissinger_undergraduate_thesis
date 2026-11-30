@@ -24,3 +24,8 @@
 .reading-route-controls :focus-visible,.reading-route-overview :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
 @media (max-width:560px) { .reading-route-overview { padding:1rem; } #reader .reading-route-controls { padding:.8rem; } }
 @media print { .reading-route-overview,.reading-route-controls,.reading-route-start,.reading-route-header { display:none!important; } }
+
+@media screen {
+  #reader .reading-route-fragment { background-color:var(--accent-soft); box-shadow:0 0 0 .3rem var(--accent-soft); border-radius:.1rem; }
+  #reader .reading-route-stale-fragment:target { background-color:transparent; box-shadow:none; }
+}
