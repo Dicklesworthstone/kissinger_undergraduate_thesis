@@ -95,6 +95,82 @@ class StudyGuideTests(unittest.TestCase):
                 expect(page.locator('#study-more')).to_be_hidden()
                 self.assertEqual(page.locator('a').filter(has_text='Read generated answer').count(), 448)
 
+    def test_practice_uses_every_matching_question_and_preserves_complete_existing_answers(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                page.goto(self.urls[mode] + 'study-guide.html')
+                page.locator('#study-more').click()
+                page.locator('#study-practice-start').click()
+                expect(page.locator('#study-practice-position')).to_contain_text('1 of 448')
+                expect(page.locator('#study-practice-title')).to_be_focused()
+                expect(page.locator('#study-results')).to_be_hidden()
+                page.locator('#study-practice-reveal').click()
+                expect(page.locator('#study-practice-answer')).to_be_visible()
+                expect(page.locator('#study-practice-answer-title')).to_be_focused()
+                self.assertGreater(len(page.locator('#study-practice-answer-text').inner_text()), 1500)
+                expect(page.locator('#study-practice-answer-text [id], #study-practice-answer-text script')).to_have_count(0)
+                page.locator('#study-practice-next').click()
+                expect(page.locator('#study-practice-position')).to_contain_text('2 of 448')
+                expect(page.locator('#study-practice-answer')).to_be_hidden()
+                page.locator('#study-practice-previous').click()
+                expect(page.locator('#study-practice-position')).to_contain_text('1 of 448')
+                page.locator('#study-practice-close').click()
+                expect(page.locator('#study-practice-start')).to_be_focused()
+                expect(page.locator('.study-card:visible')).to_have_count(60)
+                page.locator('#study-section').select_option('unassigned')
+                page.locator('#study-type').select_option('question')
+                page.locator('#study-practice-start').click()
+                expect(page.locator('#study-practice-position')).to_contain_text('1 of 274')
+                expect(page.locator('#study-practice-routes')).to_contain_text('No topical thesis route supplied')
+                self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 391)
+
+    def test_practice_retries_unavailable_and_mismatched_summaries_and_discards_late_answers(self):
+        summary = (smoke.ROOT / smoke.READERS['summary']).read_text()
+        catalog = json.loads((smoke.ROOT / 'study-guide.json').read_text())
+        first = next(entry for entry in catalog['entries'] if entry['type'] == 'question')
+        stale = summary.replace(first['prompt'], 'An unrelated question from a different edition.')
+        self.assertNotEqual(summary, stale)
+        with self.page('root') as (page, _):
+            attempts, pending = [], []
+
+            def response(route):
+                attempts.append(True)
+                if len(attempts) == 1:
+                    route.abort()
+                elif len(attempts) == 2:
+                    route.fulfill(status=200, content_type='text/html', body=stale)
+                else:
+                    pending.append(route)
+
+            page.route('**/' + smoke.READERS['summary'], response)
+            page.goto(self.urls['root'] + 'study-guide.html')
+            page.locator('#study-practice-start').click()
+            page.locator('#study-practice-reveal').click()
+            expect(page.locator('#study-practice-status')).to_contain_text('unavailable')
+            page.locator('#study-practice-reveal').click()
+            expect(page.locator('#study-practice-status')).to_contain_text('does not match this question')
+            expect(page.locator('#study-practice-answer')).to_be_hidden()
+            page.locator('#study-practice-reveal').click()
+            page.locator('#study-practice-next').click()
+            expect(page.locator('#study-practice-position')).to_contain_text('2 of 448')
+            self.assertEqual(len(pending), 1)
+            pending[0].fulfill(status=200, content_type='text/html', body=summary)
+            page.wait_for_function("document.querySelector('#study-practice-status').textContent === ''")
+            expect(page.locator('#study-practice-answer')).to_be_hidden()
+            page.locator('#study-practice-reveal').click()
+            expect(page.locator('#study-practice-answer')).to_be_visible()
+            self.assertEqual(len(attempts), 3)
+            page.locator('#study-practice-next').click()
+            page.evaluate("document.querySelector('#study-practice-reveal').click(); document.querySelector('#study-practice-close').click()")
+            expect(page.locator('#study-practice')).to_be_hidden()
+            expect(page.locator('#study-practice-answer-text')).to_be_empty()
+            page.locator('#study-practice-start').click()
+            page.evaluate("""document.querySelector('#study-practice-reveal').click();
+                const section = document.querySelector('#study-section'); section.value = 'unassigned';
+                section.dispatchEvent(new Event('change'));""")
+            expect(page.locator('#study-practice')).to_be_hidden()
+            expect(page.locator('#study-practice-answer-text')).to_be_empty()
+
 
 if __name__ == '__main__':
     unittest.main()

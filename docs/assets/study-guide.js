@@ -1,7 +1,29 @@
 (() => {
   'use strict';
+  const compact = value => String(value ?? '').replace(/\s+/gu, ' ').trim();
+
+  // Verify the exact question-to-answer association before displaying fetched
+  // text. Stable question IDs alone cannot detect an older, renumbered edition.
+  function verifiedPracticeAnswer(expected, supplied) {
+    if (!supplied || supplied.questionId !== expected.questionId ||
+        compact(supplied.title) !== compact(expected.title) ||
+        compact(supplied.prompt) !== compact(expected.prompt) ||
+        supplied.nextHeadingId !== expected.answerId || supplied.answerId !== expected.answerId ||
+        !/^Answer\s*:?$/iu.test(compact(supplied.answerTitle)) ||
+        !Number.isInteger(supplied.questionLevel) || !Number.isInteger(supplied.answerLevel) ||
+        supplied.questionLevel < 1 || supplied.answerLevel > 6 ||
+        supplied.answerLevel <= supplied.questionLevel) {
+      throw new Error('The summary does not match this question. Reload the guide or retry to check the current edition.');
+    }
+    if (!Array.isArray(supplied.blocks) || !supplied.blocks.length ||
+        supplied.blocks.some(block => typeof block !== 'string') || !supplied.blocks.some(block => block.trim())) {
+      throw new Error('The generated answer is unavailable in this summary. Open the answer in context or retry.');
+    }
+    return supplied.blocks;
+  }
+  if (typeof module === 'object' && module.exports) module.exports = { verifiedPracticeAnswer };
   const search = globalThis.ReaderSearch;
-  if (!search) return;
+  if (!search || typeof document === 'undefined') return;
   const form = document.querySelector('#study-filters');
   if (!form) return;
   const query = document.querySelector('#study-query');
@@ -24,6 +46,179 @@
   let visibleLimit = PAGE;
   let matching = [];
   let active = { q: '', section: 'all', type: 'all' };
+  let practice = [];
+  let practiceIndex = 0;
+  let practiceVersion = 0;
+  const summaries = new Map();
+
+  const launch = document.createElement('div');
+  launch.className = 'study-practice-launch';
+  launch.innerHTML = '<button id="study-practice-start" type="button">Practice matching questions</button><p id="study-practice-ready"></p>';
+  form.after(launch);
+  const practicePane = document.createElement('section');
+  practicePane.id = 'study-practice';
+  practicePane.className = 'study-practice';
+  practicePane.hidden = true;
+  practicePane.setAttribute('aria-labelledby', 'study-practice-title');
+  practicePane.innerHTML = `<header><p class="eyebrow">Practice the matching questions</p><p id="study-practice-position" role="status"></p><h2 id="study-practice-title" tabindex="-1"></h2></header>
+    <p id="study-practice-prompt" class="study-practice-prompt"></p>
+    <p class="study-explanation">Think through your response, then reveal the existing generated answer. This study aid may contain interpretations beyond the thesis; return to the original text to check its claims.</p>
+    <p id="study-practice-links" class="study-actions"></p><div id="study-practice-routes" class="study-routes"></div>
+    <button id="study-practice-reveal" type="button" aria-controls="study-practice-answer" aria-expanded="false">Reveal generated answer</button>
+    <p id="study-practice-status" role="status" aria-live="polite"></p>
+    <section id="study-practice-answer" hidden aria-labelledby="study-practice-answer-title"><h3 id="study-practice-answer-title" tabindex="-1">Generated answer</h3><div id="study-practice-answer-text"></div></section>
+    <nav class="study-practice-controls" aria-label="Practice questions"><button id="study-practice-previous" type="button">← Previous question</button><button id="study-practice-next" type="button">Next question →</button><button id="study-practice-close" type="button">Return to materials</button></nav>`;
+  launch.after(practicePane);
+  const startPractice = launch.querySelector('button');
+  const practiceReady = launch.querySelector('p');
+  const practiceTitle = practicePane.querySelector('#study-practice-title');
+  const practicePrompt = practicePane.querySelector('#study-practice-prompt');
+  const practicePosition = practicePane.querySelector('#study-practice-position');
+  const practiceStatus = practicePane.querySelector('#study-practice-status');
+  const practiceAnswer = practicePane.querySelector('#study-practice-answer');
+  const reveal = practicePane.querySelector('#study-practice-reveal');
+  const previous = practicePane.querySelector('#study-practice-previous');
+  const next = practicePane.querySelector('#study-practice-next');
+
+  function questionDetails(entry) {
+    const links = entry.element.querySelectorAll('.study-actions a');
+    const source = new URL(links[0].getAttribute('href'), location.href);
+    const answer = new URL(links[1].getAttribute('href'), location.href);
+    return {
+      title: entry.element.querySelector('h3').textContent,
+      prompt: entry.element.querySelector('.study-prompt').textContent,
+      questionId: decodeURIComponent(source.hash.slice(1)),
+      answerId: decodeURIComponent(answer.hash.slice(1)),
+      source, answer,
+    };
+  }
+
+  function practiceVisibility(open) {
+    practicePane.hidden = !open;
+    for (const element of [form, launch, status, document.querySelector('.study-section-links'), document.querySelector('#study-results')]) element.hidden = open;
+    if (open) more.hidden = true;
+  }
+
+  function closePractice({ focus = false } = {}) {
+    if (!practice.length) return;
+    practiceVersion++;
+    practice = [];
+    practiceAnswer.hidden = true;
+    practicePane.querySelector('#study-practice-answer-text').replaceChildren();
+    practiceVisibility(false);
+    render();
+    if (focus) startPractice.focus();
+  }
+
+  function renderPracticeQuestion() {
+    practiceVersion++;
+    const entry = practice[practiceIndex];
+    const details = questionDetails(entry);
+    practiceTitle.textContent = details.title;
+    practicePrompt.textContent = details.prompt;
+    practicePosition.textContent = `Question ${practiceIndex + 1} of ${practice.length} in this practice set.`;
+    practiceStatus.textContent = '';
+    practiceAnswer.hidden = true;
+    practicePane.querySelector('#study-practice-answer-text').replaceChildren();
+    reveal.disabled = false;
+    reveal.textContent = 'Reveal generated answer';
+    reveal.setAttribute('aria-expanded', 'false');
+    previous.disabled = practiceIndex === 0;
+    next.textContent = practiceIndex === practice.length - 1 ? 'Finish practice' : 'Next question →';
+    const links = practicePane.querySelector('#study-practice-links');
+    links.replaceChildren();
+    for (const [label, url] of [['Read question in context', details.source], ['Read generated answer in context', details.answer]]) {
+      const link = document.createElement('a'); link.textContent = label; link.href = url; links.append(link);
+    }
+    const routes = practicePane.querySelector('#study-practice-routes');
+    routes.replaceChildren();
+    const label = document.createElement('p');
+    const originals = entry.element.querySelectorAll('.study-routes a');
+    label.textContent = originals.length ? 'Topical reading in the thesis' : 'No topical thesis route supplied for this question.';
+    routes.append(label);
+    if (originals.length) {
+      const list = document.createElement('ul');
+      for (const original of originals) {
+        const item = document.createElement('li'); const link = document.createElement('a');
+        link.href = original.href; link.textContent = original.textContent; item.append(link); list.append(item);
+      }
+      routes.append(list);
+    }
+    practiceTitle.focus();
+  }
+
+  async function sourceAnswer(expected) {
+    const url = new URL(expected.source); url.hash = '';
+    if (url.origin !== location.origin || expected.answer.origin !== url.origin || expected.answer.pathname !== url.pathname) throw new Error('The question and answer do not belong to the same local summary.');
+    if (!summaries.has(url.href)) {
+      summaries.set(url.href, (async () => {
+        const response = await fetch(url.href, { credentials: 'same-origin' });
+        if (!response.ok) throw new Error('The summary could not be loaded. If you are offline, save the edition when connected, then retry.');
+        return new DOMParser().parseFromString(await response.text(), 'text/html');
+      })());
+    }
+    try {
+      const summary = await summaries.get(url.href);
+      const reader = summary.querySelector('#reader');
+      const question = summary.getElementById(expected.questionId);
+      const answer = summary.getElementById(expected.answerId);
+      if (!reader || !question || !answer || question.parentElement !== reader || answer.parentElement !== reader || !/^H[1-6]$/u.test(question.tagName) || !/^H[1-6]$/u.test(answer.tagName)) return verifiedPracticeAnswer(expected, null);
+      let prompt = '';
+      let nextHeading;
+      for (let node = question.nextElementSibling; node; node = node.nextElementSibling) {
+        if (/^H[1-6]$/u.test(node.tagName)) { nextHeading = node; break; }
+        if (!prompt && node.tagName === 'P' && !node.matches('.related-reading,[data-reader-exclude]')) prompt = node.textContent;
+      }
+      const blocks = [];
+      for (let node = answer.nextElementSibling; node; node = node.nextElementSibling) {
+        if (/^H[1-6]$/u.test(node.tagName) && Number(node.tagName[1]) <= Number(answer.tagName[1])) break;
+        if (node.matches('.related-reading,[data-reader-exclude],script,style,template')) continue;
+        const copy = node.cloneNode(true);
+        for (const excluded of copy.querySelectorAll('.related-reading,[data-reader-exclude],.footnote-backref,script,style,template')) excluded.remove();
+        for (const br of copy.querySelectorAll('br')) br.replaceWith(summary.createTextNode('\n'));
+        if (copy.textContent.trim()) blocks.push(copy.textContent);
+      }
+      return verifiedPracticeAnswer(expected, {
+        questionId: question.id, title: question.textContent, prompt,
+        questionLevel: Number(question.tagName[1]), nextHeadingId: nextHeading?.id,
+        answerId: answer.id, answerTitle: answer.textContent, answerLevel: Number(answer.tagName[1]), blocks,
+      });
+    } catch (error) {
+      summaries.delete(url.href);
+      throw error;
+    }
+  }
+
+  startPractice.addEventListener('click', () => {
+    practice = matching.filter(entry => entry.type === 'question');
+    if (!practice.length) return;
+    practiceIndex = 0; notice.hidden = true;
+    practiceVisibility(true); renderPracticeQuestion();
+  });
+  previous.addEventListener('click', () => { if (practiceIndex > 0) { practiceIndex--; renderPracticeQuestion(); } });
+  next.addEventListener('click', () => {
+    if (practiceIndex < practice.length - 1) { practiceIndex++; renderPracticeQuestion(); }
+    else closePractice({ focus: true });
+  });
+  practicePane.querySelector('#study-practice-close').addEventListener('click', () => closePractice({ focus: true }));
+  reveal.addEventListener('click', async () => {
+    const expected = questionDetails(practice[practiceIndex]);
+    const version = practiceVersion;
+    reveal.disabled = true; practiceStatus.textContent = 'Loading the existing generated answer…';
+    try {
+      const blocks = await sourceAnswer(expected);
+      if (!practice.length || version !== practiceVersion) return;
+      const content = practicePane.querySelector('#study-practice-answer-text');
+      content.replaceChildren(...blocks.map(text => { const paragraph = document.createElement('p'); paragraph.textContent = text; return paragraph; }));
+      practiceAnswer.hidden = false; reveal.textContent = 'Answer revealed'; reveal.setAttribute('aria-expanded', 'true');
+      practiceStatus.textContent = 'Generated answer loaded. Use the thesis links to check its interpretation.';
+      practicePane.querySelector('#study-practice-answer-title').focus();
+    } catch (error) {
+      if (!practice.length || version !== practiceVersion) return;
+      practiceStatus.textContent = error instanceof TypeError ? 'The summary is unavailable. Reconnect or use a saved offline edition, then retry.' : error.message;
+      reveal.disabled = false; reveal.textContent = 'Retry generated answer';
+    }
+  });
 
   function readLocation() {
     const params = new URL(location.href).searchParams;
@@ -68,6 +263,8 @@
     }
     const count = Math.min(visibleLimit, matching.length);
     const questionCount = matching.filter(entry => entry.type === 'question').length;
+    startPractice.disabled = questionCount === 0;
+    practiceReady.textContent = questionCount ? `${questionCount} ${questionCount === 1 ? 'question' : 'questions'} in the full filtered set. Reveal each generated answer when ready.` : 'Choose filters that include questions to practice.';
     status.textContent = `Showing ${count} of ${matching.length} matching materials (${questionCount} ${questionCount === 1 ? 'question' : 'questions'}).`;
     if (active.section !== 'all') status.textContent += ' Section: ' + section.selectedOptions[0].textContent + '.';
     if (active.q) status.textContent += ` Search: “${active.q}”.`;
@@ -122,6 +319,7 @@
   }
 
   function commit() {
+    closePractice();
     active = { q: query.value.slice(0, 200).trim(), section: section.value, type: type.value };
     visibleLimit = PAGE;
     notice.hidden = true;
@@ -154,10 +352,11 @@
     });
   }
   addEventListener('popstate', () => {
+    closePractice({ focus: true });
     active = readLocation(); visibleLimit = PAGE; notice.hidden = true;
     showControls(); applyFilters(); render(); revealHash({ focus: Boolean(location.hash) });
   });
-  addEventListener('hashchange', () => revealHash({ focus: true }));
+  addEventListener('hashchange', () => { closePractice({ focus: true }); revealHash({ focus: true }); });
   active = readLocation();
   showControls(); applyFilters(); render(); revealHash({ focus: Boolean(location.hash) });
   form.hidden = false;
