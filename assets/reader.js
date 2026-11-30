@@ -488,6 +488,38 @@
     return lines.join('\n');
   }
 
+  function indexNotebook(records, resolvePassage = () => null) {
+    return records.map(record => {
+      const passage = resolvePassage(record);
+      // Saved text remains authoritative. Older name-only bookmarks can borrow
+      // context from the currently loaded document without rewriting storage.
+      const section = record.section || passage?.section || '';
+      const excerpt = record.quote ? quoteText(record.quote) : record.excerpt || passage?.text || '';
+      const fields = [record.name, record.note, section, excerpt];
+      return { record, key: bookmarkKey(record), section, excerpt,
+        folded: prepareText(fields.join('\n')).folded };
+    });
+  }
+
+  function queryNotebook(index, { query = '', scope = 'edition', documentId = 'thesis', kind = 'all', notes = 'all', sort = 'recent' } = {}) {
+    const selectedDocument = scope === 'document' ? documentId : Object.hasOwn(notebookDocuments, scope) ? scope : null;
+    const expression = prepareQuery(normalizeText(query).slice(0, 200), 'all');
+    const matches = index.filter(entry => {
+      const { record } = entry;
+      if (selectedDocument && record.documentId !== selectedDocument) return false;
+      if (kind === 'quotations' && !record.quote || kind === 'passages' && record.quote) return false;
+      if (notes === 'with' && !record.note.trim() || notes === 'without' && record.note.trim()) return false;
+      return expression.terms.every(term => entry.folded.includes(term));
+    });
+    const documents = Object.keys(notebookDocuments);
+    const byDocument = (left, right) => documents.indexOf(left.record.documentId) - documents.indexOf(right.record.documentId) ||
+      left.section.localeCompare(right.section) || left.record.anchor.localeCompare(right.record.anchor) ||
+      (left.record.quote?.parts[0].start || 0) - (right.record.quote?.parts[0].start || 0);
+    matches.sort((left, right) => (sort === 'document' ? byDocument(left, right) : right.record.updatedAt - left.record.updatedAt) ||
+      byDocument(left, right) || right.record.updatedAt - left.record.updatedAt || left.key.localeCompare(right.key));
+    return { matches, expression };
+  }
+
   function initialize(document) {
     const reader = document.getElementById('reader');
     const header = document.getElementById('siteHeader');
@@ -1209,12 +1241,60 @@
     const bookmarkScopeLabel = element('label', 'reader-field-label', 'Show saved passages from');
     const bookmarkScope = element('select', 'reader-input');
     bookmarkScope.id = bookmarkScopeLabel.htmlFor = 'readerBookmarkScope';
-    for (const [value, text] of [['document', 'This document'], ['edition', 'All three documents']]) {
+    for (const [value, text] of [['document', 'This document'], ['edition', 'All three documents'],
+      ['thesis', 'The thesis'], ['outline', 'Mindmap outline'], ['summary', 'Summary & questions']]) {
       const option = element('option', '', text);
       option.value = value;
       bookmarkScope.append(option);
     }
+    const notebookControls = element('section', 'reader-notebook-controls');
+    notebookControls.setAttribute('aria-label', 'Search saved notebook');
+    const notebookQueryLabel = element('label', 'reader-field-label', 'Search your notebook');
+    const notebookQuery = element('input', 'reader-input');
+    notebookQuery.id = notebookQueryLabel.htmlFor = 'readerNotebookSearch';
+    notebookQuery.type = 'search';
+    notebookQuery.maxLength = 200;
+    notebookQuery.autocomplete = 'off';
+    notebookQuery.placeholder = 'Names, personal notes, quotations, or sections';
+    const notebookHint = element('p', 'reader-status', 'All typed words must occur somewhere in an entry. Search and filters stay in this page; unsaved edits are not searched or exported.');
+    notebookHint.id = 'readerNotebookSearchHint';
+    notebookQuery.setAttribute('aria-describedby', notebookHint.id);
+    const notebookFilters = element('div', 'reader-notebook-filters');
+    const documentField = element('div');
+    documentField.append(bookmarkScopeLabel, bookmarkScope);
+    notebookFilters.append(documentField);
+    function notebookSelect(label, id, options) {
+      const field = element('div');
+      const caption = element('label', 'reader-field-label', label);
+      const control = element('select', 'reader-input');
+      control.id = caption.htmlFor = id;
+      for (const [value, text] of options) {
+        const option = element('option', '', text);
+        option.value = value;
+        control.append(option);
+      }
+      field.append(caption, control);
+      notebookFilters.append(field);
+      return control;
+    }
+    const notebookKind = notebookSelect('Entry type', 'readerNotebookKind', [['all', 'All entries'], ['quotations', 'Exact quotations'], ['passages', 'Whole passages']]);
+    const notebookNotes = notebookSelect('Personal notes', 'readerNotebookNotes', [['all', 'With or without notes'], ['with', 'With notes'], ['without', 'Without notes']]);
+    const notebookSort = notebookSelect('Sort entries', 'readerNotebookSort', [['recent', 'Recent edits'], ['document', 'Document and section']]);
+    const notebookClear = button('Clear notebook filters', 'readerNotebookClear');
+    const exportMatching = button('Export matching Markdown', 'readerNotebookExportMatching');
+    const notebookFilterActions = element('div', 'reader-bookmark-actions');
+    notebookFilterActions.append(notebookClear, exportMatching);
+    const notebookCount = element('p', 'reader-status');
+    notebookCount.id = 'readerNotebookCount';
+    notebookCount.setAttribute('role', 'status');
+    notebookCount.setAttribute('aria-live', 'polite');
+    notebookControls.append(notebookQueryLabel, notebookQuery, notebookHint, notebookFilters, notebookFilterActions, notebookCount);
     const bookmarkList = element('ul', 'reader-search-results reader-bookmarks');
+    bookmarkList.id = 'readerNotebookResults';
+    notebookQuery.setAttribute('aria-controls', bookmarkList.id);
+    const notebookMore = button('Show more entries', 'readerNotebookMore');
+    notebookMore.hidden = true;
+    notebookMore.setAttribute('aria-controls', bookmarkList.id);
     const notebookTools = element('section', 'reader-notebook-tools');
     const notebookActions = element('div', 'reader-bookmark-actions');
     const exportBackup = button('Export backup', 'readerNotebookExport');
@@ -1231,19 +1311,24 @@
     notebookStatus.id = 'readerNotebookStatus';
     notebookStatus.setAttribute('aria-live', 'polite');
     notebookTools.append(element('h3', '', 'Back up your reading notebook'),
-      element('p', 'reader-status', 'Exports include saved passages, exact quotations, and notes from all three documents. Import merges a backup, keeping any newer notes already in this browser. Files stay on your device.'),
+      element('p', 'reader-status', 'Full exports include every saved passage, exact quotation, and note from all three documents, regardless of filters. Export matching Markdown above keeps just your filtered selection. Import merges a backup, keeping any newer notes already in this browser. Files stay on your device.'),
       notebookActions, notebookStatus);
     bookmarks.body.append(element('h3', '', 'Current passage or quotation'), bookmarkSection, bookmarkExcerpt,
       bookmarkLabel, bookmarkName, bookmarkNoteLabel, bookmarkNote, bookmarkActions, bookmarkStatus, manualLink, bookmarkConflictPanel,
-      element('h3', '', 'Saved passages'), bookmarkScopeLabel, bookmarkScope, bookmarkList, notebookTools);
+      element('h3', '', 'Saved notebook'), notebookControls, bookmarkList, notebookMore, notebookTools);
     let currentPassage;
     const passageById = new Map(passages.map(passage => [passage.node.id, passage]));
-    const passageOrder = new Map(passages.map((passage, index) => [passage.node.id, index]));
     const bookmarkDrafts = new Map();
     const pendingBookmarks = new Set();
     let bookmarkBase = null;
     let bookmarkConflict = null;
     const mutateNotebook = action => withNotebookLock(() => navigator.locks, action);
+    const notebookPageSize = 40;
+    let notebookLimit = notebookPageSize;
+    let notebookIndex = [];
+    let notebookMatches = [];
+    let notebookExpression = prepareQuery('', 'all');
+    let notebookScopeChosen = false;
 
     let quotationTimer;
 
@@ -1375,26 +1460,43 @@
     function previewText(text) {
       return text.length <= 160 ? text : text.slice(0, 160).replace(/\s+\S*$/, '') + '…';
     }
-    function refreshBookmarkList() {
+    function appendNotebookPreview(node, text) {
+      const ranges = notebookExpression.terms.length ?
+        findQueryRanges(text, { ...notebookExpression, mode: 'any' }, undefined, 24) : [];
+      if (!ranges.length) { node.textContent = previewText(text); return; }
+      for (const part of makeExcerptParts(text, ranges, 65)) {
+        node.append(part.match ? element('mark', '', part.text) : document.createTextNode(part.text));
+      }
+    }
+    function refreshBookmarkList({ reindex = true, reset = false } = {}) {
+      if (reset) notebookLimit = notebookPageSize;
+      if (reindex) notebookIndex = indexNotebook(collectBookmarks(storage), record =>
+        record.documentId === documentId ? passageById.get(record.anchor) : null);
+      const result = queryNotebook(notebookIndex, {
+        query: notebookQuery.value, scope: bookmarkScope.value, documentId,
+        kind: notebookKind.value, notes: notebookNotes.value, sort: notebookSort.value
+      });
+      notebookMatches = result.matches;
+      notebookExpression = result.expression;
+      const visible = notebookMatches.slice(0, notebookLimit);
       const fragment = document.createDocumentFragment();
-      const records = collectBookmarks(storage).filter(record => bookmarkScope.value === 'edition' || record.documentId === documentId);
-      const quoteSnapshot = records.some(record => record.quote) ? quotationBlocks(reader, blockSelector) : null;
-      records.sort((a, b) => a.documentId.localeCompare(b.documentId) ||
-        (a.documentId === documentId ? (passageOrder.get(a.anchor) ?? Infinity) - (passageOrder.get(b.anchor) ?? Infinity) : 0) ||
-        b.updatedAt - a.updatedAt);
-      for (const record of records) {
+      const quoteSnapshot = visible.some(entry => entry.record.quote && entry.record.documentId === documentId) ? quotationBlocks(reader, blockSelector) : null;
+      for (const entry of visible) {
+        const { record } = entry;
         const key = bookmarkKey(record);
         const passage = record.documentId === documentId ? passageById.get(record.anchor) : null;
-        const excerpt = record.quote ? quoteText(record.quote) : passage?.text || record.excerpt;
-        const section = passage?.section || record.section;
+        const { excerpt, section } = entry;
         const item = element('li');
         const details = element('div', 'reader-bookmark-details');
         const link = element('a', 'reader-search-result');
         link.href = (record.documentId === documentId ? '' : notebookDocuments[record.documentId].path) +
           (record.quote ? '?quote=' + encodeURIComponent(record.quote.id) : '') + `#${encodeURIComponent(record.anchor)}`;
-        link.append(element('span', 'reader-result-context', record.name || section || 'Passage'),
-          element('span', 'reader-result-snippet', previewText(excerpt) || 'Saved passage'));
-        if (bookmarkScope.value === 'edition') link.prepend(element('span', 'reader-bookmark-document', notebookDocuments[record.documentId].label));
+        const context = element('span', 'reader-result-context');
+        const snippet = element('span', 'reader-result-snippet');
+        appendNotebookPreview(context, record.name || section || 'Passage');
+        appendNotebookPreview(snippet, excerpt || 'Saved passage');
+        link.append(context, snippet);
+        if (bookmarkScope.value === 'edition' || record.documentId !== documentId) link.prepend(element('span', 'reader-bookmark-document', notebookDocuments[record.documentId].label));
         if (record.quote) link.prepend(element('span', 'reader-bookmark-kind', 'Saved quotation'));
         link.addEventListener('click', (event) => {
           if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -1405,7 +1507,11 @@
           else bookmarkStatus.textContent = 'This saved anchor is no longer in this edition. Your notes remain available to edit or export.';
         });
         details.append(link);
-        if (record.note) details.append(element('p', 'reader-bookmark-saved-note', record.note));
+        if (record.note.trim()) {
+          const note = element('p', 'reader-bookmark-saved-note');
+          appendNotebookPreview(note, record.note);
+          details.append(note);
+        }
         if (record.documentId === documentId && record.quote && !quotationRanges(reader, record.quote, blockSelector, quoteSnapshot)) {
           details.append(element('p', 'reader-status', quoteUnavailable()));
         } else if (record.documentId === documentId && !record.quote && !passage) details.append(element('p', 'reader-status', 'Passage unavailable in this edition; saved notes retained.'));
@@ -1462,8 +1568,13 @@
         item.append(details, controls);
         fragment.append(item);
       }
-      if (!fragment.childElementCount) fragment.append(element('li', 'reader-status', 'No saved passages yet.'));
+      if (!fragment.childElementCount) fragment.append(element('li', 'reader-status', notebookIndex.length ?
+        'No entries match these filters. Try different words or clear the notebook filters.' : 'No saved passages yet.'));
       bookmarkList.replaceChildren(fragment);
+      notebookCount.textContent = notebookMatches.length + ' matching ' + (notebookMatches.length === 1 ? 'entry' : 'entries') +
+        ' out of ' + notebookIndex.length + ' saved. Showing ' + visible.length + '.';
+      notebookMore.hidden = visible.length >= notebookMatches.length;
+      exportMatching.disabled = !notebookMatches.length;
       updateSaveButton();
     }
     function updateSaveButton() {
@@ -1507,7 +1618,49 @@
           'Unsaved changes. Choose ' + bookmarkSave.textContent + ' to keep your notes.';
       }
     });
-    bookmarkScope.addEventListener('change', refreshBookmarkList);
+    bookmarkScope.addEventListener('change', () => {
+      notebookScopeChosen = true;
+      refreshBookmarkList({ reindex: false, reset: true });
+    });
+    notebookQuery.addEventListener('input', () => refreshBookmarkList({ reindex: false, reset: true }));
+    for (const control of [notebookKind, notebookNotes, notebookSort]) {
+      control.addEventListener('change', () => refreshBookmarkList({ reindex: false, reset: true }));
+    }
+    notebookClear.addEventListener('click', () => {
+      notebookQuery.value = '';
+      bookmarkScope.value = 'edition';
+      notebookScopeChosen = true;
+      notebookKind.value = notebookNotes.value = 'all';
+      notebookSort.value = 'recent';
+      refreshBookmarkList({ reindex: false, reset: true });
+      notebookQuery.focus();
+    });
+    notebookMore.addEventListener('click', () => {
+      const previousLimit = notebookLimit;
+      notebookLimit += notebookPageSize;
+      refreshBookmarkList({ reindex: false });
+      if (notebookMore.hidden) bookmarkList.querySelectorAll('a')[previousLimit]?.focus();
+    });
+    const notebookBrowse = button('Notebook', 'readerNotebookToggle');
+    notebookBrowse.title = 'Browse your saved passages, quotations, and notes';
+    notebookBrowse.setAttribute('aria-haspopup', 'dialog');
+    notebookBrowse.setAttribute('aria-controls', bookmarks.dialog.id);
+    notebookBrowse.setAttribute('aria-expanded', 'false');
+    sessionTools.append(notebookBrowse);
+    notebookBrowse.addEventListener('click', () => {
+      if (!currentPassage) {
+        const passage = visibleLinkedPassage() || nearestPassage(passages, probeOffset());
+        if (passage) chooseBookmark(passage);
+      }
+      if (!notebookScopeChosen) bookmarkScope.value = 'edition';
+      notebookScopeChosen = true;
+      refreshBookmarkList();
+      openDialog(bookmarks.dialog, notebookBrowse, notebookQuery);
+      requestAnimationFrame(() => {
+        if (!bookmarks.dialog.open || document.activeElement !== notebookQuery) return;
+        bookmarks.body.scrollTop += notebookControls.getBoundingClientRect().top - bookmarks.body.getBoundingClientRect().top - 12;
+      });
+    });
     async function saveCurrentBookmark(expected = bookmarkBase) {
       const record = currentBookmark();
       if (!record) return;
@@ -1675,6 +1828,18 @@
     }
     exportBackup.addEventListener('click', () => exportNotebook(false));
     exportMarkdown.addEventListener('click', () => exportNotebook(true));
+    exportMatching.addEventListener('click', () => {
+      // Re-read storage at the moment of export. Pagination only bounds the DOM,
+      // never the set of records written to a research notebook.
+      refreshBookmarkList();
+      if (!notebookMatches.length) return;
+      const records = notebookMatches.map(({ record, section, excerpt }) => record.quote ? record :
+        { ...record, section, excerpt });
+      downloadNotebook(notebookMarkdown(records), 'kissinger-notebook-selection.md', 'text/markdown;charset=utf-8');
+      notebookStatus.textContent = records.length + ' matching ' + (records.length === 1 ? 'entry' : 'entries') + ' exported.' +
+        (bookmarkDrafts.size ? ' Unsaved edits are not included; save them and export again.' : '');
+      announce(notebookStatus.textContent);
+    });
     importBackup.addEventListener('click', () => importFile.click());
     importFile.addEventListener('change', async () => {
       const file = importFile.files?.[0];
@@ -1880,6 +2045,7 @@
   if (typeof module === 'object' && module.exports) {
     module.exports = { normalizeText, createStorage, readPreferences, readPosition, findLiteralRange, makeExcerpt,
       notebookFormat, notebookMaxBytes, utf8ByteLength, serializeNotebook,
+      indexNotebook, queryNotebook,
       quoteMaxCharacters, quoteMaxParts, validQuote, quoteText, bookmarkKey, storedBookmark, resolveQuoteParts,
       captureQuotation, quotationBlocks, quotationRanges, sameQuotation,
       nextBookmarkTimestamp, sameBookmarkVersion, saveBookmark, removeBookmark, withNotebookLock,

@@ -526,5 +526,124 @@ class NotebookTests(unittest.TestCase):
                 "freedom and responsibility remain.\n\nA second paragraph.")
 
 
+    def research_entries(self):
+        records = [entry(document=("thesis", "outline", "summary")[number % 3], anchor=f"research-p-{number}",
+                         name=f"Research entry {number}", section=f"Section {number % 4}",
+                         excerpt=f"Preserved excerpt {number}",
+                         note=f"Personal research note {number}" if number % 2 == 0 else "", updatedAt=number + 100)
+                   for number in range(85)]
+        records[80]["note"] = "Earlier notes. " * 150 + "late-needle full annotation"
+        return records
+
+    def test_searchable_notebook_paginates_and_exports_every_matching_entry(self):
+        records = self.research_entries()
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                self.visit(page, mode)
+                page.locator("#readerNotebookToggle").click()
+                expect(page.locator("#readerNotebookSearch")).to_be_focused()
+                expect(page.locator("#readerBookmarkScope")).to_have_value("edition")
+                self.upload(page, payload(records))
+                expect(page.locator("#readerNotebookCount")).to_contain_text("85 matching entries")
+                expect(page.locator(".reader-bookmarks > li")).to_have_count(40)
+                page.locator("#readerNotebookMore").click()
+                expect(page.locator(".reader-bookmarks > li")).to_have_count(80)
+                page.locator("#readerNotebookMore").click()
+                expect(page.locator(".reader-bookmarks > li")).to_have_count(85)
+                expect(page.locator("#readerNotebookMore")).not_to_be_visible()
+                original_url = page.url
+                page.locator("#readerNotebookSearch").fill("late-needle")
+                expect(page.locator(".reader-bookmarks > li")).to_have_count(1)
+                expect(page.locator(".reader-bookmark-saved-note mark")).to_have_text("late-needle")
+                expect(page.locator(".reader-bookmark-saved-note")).to_contain_text("full annotation")
+                self.assertEqual(page.url, original_url, "Private notebook queries must not enter the URL")
+                with page.expect_download() as downloaded:
+                    page.locator("#readerNotebookExport").click()
+                backup = json.loads(Path(downloaded.value.path()).read_bytes())
+                self.assertEqual(len(backup["bookmarks"]), 85, "Full backups ignore active filters")
+                page.locator("#readerNotebookClear").click()
+                page.locator("#readerNotebookSearch").fill("research")
+                expect(page.locator(".reader-bookmarks > li")).to_have_count(40)
+                with page.expect_download() as downloaded:
+                    page.locator("#readerNotebookExportMatching").click()
+                markdown = Path(downloaded.value.path()).read_text()
+                for number in range(85):
+                    self.assertIn(f"Research entry {number}", markdown)
+                self.assertIn("late-needle full annotation", markdown)
+                expect(page.locator("#readerNotebookStatus")).to_contain_text("85 matching entries exported")
+                page.locator("#readerNotebookClear").click()
+                page.locator("#readerBookmarkScope").select_option("summary")
+                page.locator("#readerNotebookNotes").select_option("without")
+                expected = sum(record["documentId"] == "summary" and not record["note"].strip() for record in records)
+                expect(page.locator(".reader-bookmarks > li")).to_have_count(expected)
+                page.locator("#readerNotebookKind").select_option("quotations")
+                expect(page.locator("#readerNotebookCount")).to_contain_text("0 matching entries")
+                expect(page.locator("#readerNotebookExportMatching")).to_be_disabled()
+
+    def test_notebook_filtering_retains_drafts_and_refreshes_when_another_tab_changes_notes(self):
+        records = self.research_entries()
+        with self.page("root") as (page, context):
+            self.visit(page, "root")
+            page.locator("#readerNotebookToggle").click()
+            self.upload(page, payload(records))
+            page.locator("#readerNotebookSearch").fill("late-needle")
+            page.get_by_role("button", name="Edit bookmark: Research entry 80", exact=True).click()
+            page.locator("#readerBookmarkNote").fill("An unsaved private interpretation")
+            page.locator("#readerNotebookSearch").fill("no-matching-entry")
+            page.locator("#readerNotebookSort").select_option("document")
+            page.locator("#readerNotebookClear").click()
+            expect(page.locator("#readerBookmarkNote")).to_have_value("An unsaved private interpretation")
+            page.locator("#readerNotebookSearch").fill("late-needle")
+            page.get_by_role("button", name="Edit bookmark: Research entry 80", exact=True).click()
+            expect(page.locator("#readerBookmarkNote")).to_have_value("An unsaved private interpretation")
+            with page.expect_download() as downloaded:
+                page.locator("#readerNotebookExportMatching").click()
+            self.assertNotIn("An unsaved private interpretation", Path(downloaded.value.path()).read_text())
+            expect(page.locator("#readerNotebookStatus")).to_contain_text("Unsaved edits are not included")
+            other = context.new_page()
+            self.visit(other, "root")
+            other.evaluate("""() => {
+              const key = 'reader:bookmark:summary:research-p-80';
+              const record = JSON.parse(localStorage.getItem(key));
+              record.note = 'A newer saved interpretation'; record.updatedAt = 9000;
+              localStorage.setItem(key, JSON.stringify(record));
+            }""")
+            expect(page.locator("#readerNotebookCount")).to_contain_text("0 matching entries")
+            expect(page.locator("#readerBookmarkNote")).to_have_value("An unsaved private interpretation")
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator("#readerBookmarkConflict")).to_be_visible()
+            expect(page.locator("#readerBookmarkConflictNote")).to_have_text("A newer saved interpretation")
+            expect(page.locator("#readerBookmarkNote")).to_have_value("An unsaved private interpretation")
+            other.close()
+
+    def test_notebook_type_filter_opens_the_exact_saved_quotation(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                self.install_quotation_fixture(page)
+                self.visit(page, mode, fragment="#quote-fixture-first")
+                self.select_fixture_quotation(page, backwards=True)
+                page.locator("#readerBookmarksToggle").click()
+                page.locator("#readerBookmarkName").fill("Collected argument")
+                page.locator("#readerBookmarkNote").fill("Preserve precision")
+                page.locator("#readerBookmarkSave").click()
+                expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+                page.keyboard.press("Escape")
+                page.locator("#readerNotebookToggle").click()
+                self.upload(page, payload([entry(document="summary", name="A study-aid passage")]))
+                page.locator("#readerNotebookKind").select_option("quotations")
+                page.locator("#readerNotebookSearch").fill("precision argument")
+                expect(page.locator(".reader-bookmarks > li")).to_have_count(1)
+                link = page.locator(".reader-bookmarks a")
+                self.assertIn("?quote=", link.get_attribute("href"))
+                link.click()
+                expect(page.locator("#readerBookmarksDialog")).not_to_be_visible()
+                expect(page.locator("#readerAnnounce")).to_have_text("Saved quotation located.")
+                self.assertTrue(page.evaluate("CSS.highlights.has('reader-saved-quote')"))
+                page.locator("#readerNotebookToggle").click()
+                page.locator("#readerNotebookClear").click()
+                page.locator("#readerBookmarkScope").select_option("summary")
+                self.assertIn(smoke.READERS["summary"], page.locator(".reader-bookmarks a").get_attribute("href"))
+
+
 if __name__ == "__main__":
     unittest.main()

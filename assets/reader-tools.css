@@ -106,6 +106,13 @@ html.reader-enhanced #reader [id] { scroll-margin-top: 0; }
 .dark ::highlight(reader-saved-quote) { background: #854d0e; color: #fef9c3; }
 .reader-bookmark-quotation { max-height: 20rem; overflow-y: auto; white-space: pre-wrap; }
 .reader-bookmark-kind { display: block; color: var(--reader-ui-muted); font-size: .75rem; font-weight: 650; }
+.reader-notebook-controls { margin-top: .75rem; }
+.reader-notebook-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin: 1rem 0; }
+.reader-notebook-filters > div { min-width: 0; }
+.reader-notebook-filters select { max-width: 100%; }
+.reader-bookmarks mark { background: #fde68a; color: #422006; border-radius: .15rem; }
+.dark .reader-bookmarks mark { background: #854d0e; color: #fef9c3; }
+@media (max-width: 450px) { .reader-notebook-filters { grid-template-columns: 1fr; } }
 .reader-contents-list { padding: 0; margin: 1rem 0 0; list-style: none; }
 .reader-contents-list li { margin-left: min(calc(var(--section-level, 0) * .8rem), 2.4rem); }
 .reader-contents-list a {
