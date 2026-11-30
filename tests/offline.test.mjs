@@ -16,7 +16,7 @@ test('offline manifests fingerprint complete local resources in both publishing 
     const paths = new Set(edition.files.map(file => file.path));
     for (const required of ['index.html', 'kissinger_thesis.html', 'kissinger_thesis_complete.epub',
       'sources.html', 'sources.json', 'assets/sources.js', 'assets/sources.css',
-      'bibliography.html', 'assets/bibliography.js', 'assets/bibliography.css',
+      'bibliography.html', 'bibliography.json', 'assets/bibliography.js', 'assets/bibliography.css',
       'assets/reader.js', 'assets/offline.js', 'content/mindmap.mmd']) assert.ok(paths.has(required));
     assert.equal(edition.files.filter(file => file.path.endsWith('.html')).length, 7);
     for (const file of edition.files) {

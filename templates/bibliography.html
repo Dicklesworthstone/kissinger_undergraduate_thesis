@@ -32,6 +32,7 @@
         <a href="sources.html">Explore source notes and cited passages →</a>
       </div>
       <p class="edition-explanation">Entries retain the transcription’s wording and grouping, including paragraphs that name several works. Shared links are matched by exact URL; no authorship, edition, or quotation relationship has been inferred. External sources require a connection.</p>
+      <p><a href="bibliography.json" download>Download the complete bibliography catalog (JSON)</a></p>
       <section data-offline-panel aria-label="Offline reading" hidden></section>
     </section>
 
@@ -46,6 +47,15 @@
     </form>
     <nav class="bibliography-categories" aria-label="Browse bibliography categories">{{categoryLinks}}</nav>
     <p id="bibliography-status" class="bibliography-status" role="status" aria-live="polite">{{bibliographyCount}} complete bibliography entries in {{categoryCount}} categories.</p>
+    <section id="bibliography-export" class="bibliography-export" aria-labelledby="bibliography-export-title" hidden>
+      <h2 id="bibliography-export-title">Keep a bibliography reading list</h2>
+      <p>Export all matching entries with their complete original text, supplied URLs, and exact shared links to source notes. Paragraphs that name several works stay together.</p>
+      <div class="bibliography-export-actions">
+        <button type="button" id="bibliography-export-markdown">Export matching entries (Markdown)</button>
+        <button type="button" id="bibliography-export-json">Export matching entries (JSON)</button>
+      </div>
+      <p id="bibliography-export-status" role="status" aria-live="polite"></p>
+    </section>
     <noscript><p class="no-script-note">All entries and links are available below. Use the category links or your browser’s Find command to navigate.</p></noscript>
     <div id="bibliography-results" tabindex="-1">
       <p id="bibliography-empty" class="bibliography-empty" hidden>No entries match these filters. Try a shorter phrase or clear the filters.</p>
@@ -56,6 +66,7 @@
       </section>
     </div>
   </main>
+  <script type="application/json" id="bibliography-catalog">{{catalog}}</script>
   <footer><a href="#bibliography-title">Back to bibliography</a> · <a href="kissinger_thesis.html#bibliography">Bibliography in the thesis</a> · <a href="sources.html">Source notes and cited passages</a></footer>
 </body>
 </html>

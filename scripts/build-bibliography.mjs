@@ -6,6 +6,7 @@ import { renderMarkdown } from './build-readers.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const THESIS = 'kissinger_thesis.html';
+const SITE = 'https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/';
 const escape = (value) => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
@@ -174,11 +175,40 @@ function recordMarkup(record) {
   </article>`;
 }
 
+// One record is one original bibliography paragraph, even when it names
+// several works. Display labels are not parsed author or work-title metadata.
+export function bibliographyCatalog(index) {
+  const notes = new Map(index.notes.map(note => [note.id, note]));
+  return {
+    format: 'kissinger-bibliography-catalog', version: 1, document: 'thesis',
+    title: 'The Meaning of History — Original bibliography',
+    canonical: SITE + 'bibliography.html',
+    description: 'Complete original bibliography paragraphs and exact supplied-URL relationships. Paragraphs may contain several works; no authorship, work, edition, or quotation identity has been inferred.',
+    categories: index.categories.map(category => ({ ...category })),
+    entries: index.bibliography.map(entry => ({
+      id: entry.id, anchor: entry.anchor, category: entry.category,
+      categoryLabel: entry.categoryLabel, label: entry.title, text: entry.text,
+      url: SITE + 'bibliography.html' + fragment(entry.id),
+      thesisUrl: SITE + thesisLink(entry.anchor),
+      links: [...entry.links],
+      relatedNotes: entry.related.map(relation => {
+        const note = notes.get(relation.id);
+        if (!note || note.label === null) throw new Error('A bibliography relationship has no original source-note label.');
+        return { id: note.id, label: note.label, urls: [...relation.urls],
+          url: SITE + 'sources.html' + fragment(note.id),
+          thesisUrl: SITE + thesisLink(note.id) };
+      }),
+    })),
+  };
+}
+
 export function renderBibliography(index, template) {
   const categoryId = category => 'bibliography-category-' + category.id;
   const values = {
     bibliographyCount: index.bibliography.length,
     categoryCount: index.categories.length,
+    // Exports use this page's edition, with no fetch that could mix revisions.
+    catalog: JSON.stringify(bibliographyCatalog(index)).replace(/</gu, '\\u003c'),
     categoryOptions: index.categories.map(category => `<option value="${escape(category.id)}">${escape(category.label)}</option>`).join(''),
     categoryLinks: index.categories.map(category => `<a href="${escape(fragment(categoryId(category)))}">${escape(category.label)} <span>(${index.bibliography.filter(entry => entry.category === category.id).length})</span></a>`).join('\n'),
     bibliography: index.categories.map(category => `<section id="${escape(categoryId(category))}" class="bibliography-category-group" data-category-group="${escape(category.id)}" aria-labelledby="${escape(categoryId(category))}-title">
@@ -198,7 +228,9 @@ export async function buildBibliography({ root = ROOT, check = false } = {}) {
   ]);
   const index = buildBibliographyIndex(source);
   const html = renderBibliography(index, template);
-  const outputs = new Map([['bibliography.html', html], ['docs/bibliography.html', html]]);
+  const json = JSON.stringify(bibliographyCatalog(index), null, 2) + '\n';
+  const outputs = new Map([['bibliography.html', html], ['docs/bibliography.html', html],
+    ['bibliography.json', json], ['docs/bibliography.json', json]]);
   for (const name of ['bibliography.js', 'bibliography.css']) outputs.set('docs/assets/' + name, await readFile(path.join(root, 'assets', name), 'utf8'));
   const stale = [];
   for (const [name, contents] of outputs) {

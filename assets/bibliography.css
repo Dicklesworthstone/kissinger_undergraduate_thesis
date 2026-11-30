@@ -35,6 +35,12 @@ h1 { margin: 0 0 1rem; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.15; let
 .bibliography-categories a:hover { background: var(--soft); }
 .bibliography-categories span { color: var(--muted); }
 .bibliography-status { color: var(--muted); font-size: .9rem; min-height: 1.5em; margin: 1rem .15rem; }
+.bibliography-export { padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); margin: 1rem 0 1.5rem; }
+.bibliography-export h2 { margin: 0 0 .35rem; font-size: 1rem; }
+.bibliography-export p { margin: .4rem 0 .75rem; font-size: .85rem; color: var(--muted); }
+.bibliography-export-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+.bibliography-export button:disabled { cursor: default; opacity: .5; }
+#bibliography-export-status:empty { display: none; }
 .bibliography-empty, .no-script-note { padding: 1rem; background: var(--soft); border-radius: .6rem; }
 .bibliography-collection > h2 { margin: 2rem 0 .5rem; font-size: 1.8rem; letter-spacing: -.02em; }
 .collection-intro { max-width: 90ch; margin-bottom: 1.5rem; }
@@ -83,7 +89,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 1rem 1.5rem 2rem; color: va
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
 @media print {
   :root { color-scheme: light; --background: #fff; --surface: #fff; --text: #000; --muted: #333; --line: #bbb; --accent: #000; --soft: #fff; }
-  .bibliography-header, .bibliography-filters, .bibliography-categories, [data-offline-panel], footer, .bibliography-actions { display: none !important; }
+  .bibliography-header, .bibliography-filters, .bibliography-categories, .bibliography-export, [data-offline-panel], footer, .bibliography-actions { display: none !important; }
   main { padding: 0; max-width: none; }
   .bibliography-grid { display: block; }
   .bibliography-card { margin-bottom: 1rem; break-inside: avoid; }
