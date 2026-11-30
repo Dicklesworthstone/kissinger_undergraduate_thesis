@@ -124,6 +124,74 @@ class StudyGuideTests(unittest.TestCase):
                 expect(page.locator('#study-practice-routes')).to_contain_text('No topical thesis route supplied')
                 self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 391)
 
+    def test_resume_returns_to_exact_filtered_question_after_following_a_source(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, context):
+                url = self.urls[mode] + 'study-guide.html'
+                page.goto(url + '?section=unassigned&type=question')
+                page.locator('#study-practice-start').click()
+                page.locator('#study-practice-next').click()
+                prompt = page.locator('#study-practice-prompt').text_content()
+                page.get_by_role('link', name='Read question in context').click()
+                expect(page.locator(':target')).to_be_visible()
+                other = context.new_page()
+                other.goto(url + '#study-outline')
+                # Incoming links still reveal their destination until Resume is chosen.
+                expect(other.locator('#study-type')).to_have_value('outline')
+                expect(other.locator('#study-saved-place')).to_contain_text('2 of 274')
+                other.locator('#study-practice-resume').click()
+                expect(other.locator('#study-practice-prompt')).to_have_text(prompt)
+                expect(other.locator('#study-practice-position')).to_contain_text('2 of 274')
+                expect(other.locator('#study-practice-title')).to_be_focused()
+                expect(other.locator('#study-practice-answer')).to_be_hidden()
+                other.reload()
+                expect(other.locator('#study-section')).to_have_value('unassigned')
+                expect(other.locator('#study-type')).to_have_value('question')
+                other.locator('#study-practice-forget').click()
+                other.reload()
+                expect(other.locator('#study-saved')).to_be_hidden()
+
+    def test_completion_clears_place_and_changed_question_is_never_resumed(self):
+        catalog = json.loads((smoke.ROOT / 'study-guide.json').read_text())
+        one = next(entry for entry in catalog['entries'] if entry['type'] == 'question')
+        with self.page('root') as (page, _):
+            page.goto(self.urls['root'] + 'study-guide.html')
+            # Use an exact question title/prompt subset that identifies one card.
+            page.locator('#study-query').fill(one['prompt'][:190])
+            page.locator('#study-query').press('Enter')
+            page.locator('#study-practice-start').click()
+            expect(page.locator('#study-practice-position')).to_contain_text('1 of 1')
+            page.locator('#study-practice-next').click()
+            expect(page.locator('#study-location-notice')).to_contain_text('Finished this set')
+            page.reload()
+            expect(page.locator('#study-saved')).to_be_hidden()
+            page.locator('#study-practice-start').click()
+            page.evaluate("""() => {
+                const key = Object.keys(localStorage).find(k => k.includes('study-practice'));
+                const record = JSON.parse(localStorage[key]);
+                record.prompt = 'A question from a previous edition';
+                localStorage[key] = JSON.stringify(record);
+            }""")
+            page.reload()
+            expect(page.locator('#study-saved-place')).to_contain_text('unavailable in this edition')
+            expect(page.locator('#study-practice-resume')).to_be_hidden()
+            page.locator('#study-practice-forget').click()
+            expect(page.locator('#study-saved')).to_be_hidden()
+
+    def test_practice_remains_usable_with_blocked_storage(self):
+        with self.page('root', init="""Object.defineProperty(window, 'localStorage', {
+            get() { throw new DOMException('Unavailable', 'SecurityError'); }
+        });""") as (page, _):
+            page.goto(self.urls['root'] + 'study-guide.html')
+            page.locator('#study-practice-start').click()
+            page.locator('#study-practice-next').click()
+            expect(page.locator('#study-practice-saving')).to_contain_text('this tab only')
+            page.locator('#study-practice-close').click()
+            page.locator('#study-practice-resume').click()
+            expect(page.locator('#study-practice-position')).to_contain_text('2 of 448')
+            page.reload()
+            expect(page.locator('#study-saved')).to_be_hidden()
+
     def test_practice_retries_unavailable_and_mismatched_summaries_and_discards_late_answers(self):
         summary = (smoke.ROOT / smoke.READERS['summary']).read_text()
         catalog = json.loads((smoke.ROOT / 'study-guide.json').read_text())

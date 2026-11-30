@@ -52,6 +52,9 @@ label { display:block; font-size:.85rem; font-weight:700; margin-bottom:.4rem; }
 .study-more { display:block; margin:2rem auto 0; min-width:15rem; }
 .study-practice-launch { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; margin:1.25rem 0; }
 .study-practice-launch p { margin:0; color:var(--muted); font-size:.85rem; }
+#study-saved { flex-basis:100%; border-left:3px solid var(--accent); padding-left:1rem; }
+#study-saved p { margin-bottom:.45rem; }
+#study-practice-saving { color:var(--muted); font-size:.85rem; }
 .study-practice { max-width:58rem; margin:2rem auto; padding:clamp(1rem,3vw,2rem); border:1px solid var(--border); border-radius:.8rem; background:var(--surface); }
 .study-practice h2 { font-family:Georgia,serif; font-size:1.8rem; margin:.5rem 0; }
 .study-practice-prompt { font-size:1.2rem; line-height:1.7; }

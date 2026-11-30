@@ -50,10 +50,19 @@
   let practiceIndex = 0;
   let practiceVersion = 0;
   const summaries = new Map();
+  const placeKey = 'kissinger:study-practice:v1:' + location.pathname;
+  let savedPlace = '';
+  let activePlace = '';
+  let sessionOnly = false;
 
   const launch = document.createElement('div');
   launch.className = 'study-practice-launch';
-  launch.innerHTML = '<button id="study-practice-start" type="button">Practice matching questions</button><p id="study-practice-ready"></p>';
+  launch.innerHTML = `<button id="study-practice-start" type="button">Practice matching questions</button>
+    <p id="study-practice-ready"></p>
+    <div id="study-saved" hidden><p id="study-saved-place"></p>
+      <button id="study-practice-resume" type="button" aria-describedby="study-saved-place">Resume saved practice</button>
+      <button id="study-practice-forget" type="button">Forget saved place</button>
+    </div>`;
   form.after(launch);
   const practicePane = document.createElement('section');
   practicePane.id = 'study-practice';
@@ -67,10 +76,15 @@
     <button id="study-practice-reveal" type="button" aria-controls="study-practice-answer" aria-expanded="false">Reveal generated answer</button>
     <p id="study-practice-status" role="status" aria-live="polite"></p>
     <section id="study-practice-answer" hidden aria-labelledby="study-practice-answer-title"><h3 id="study-practice-answer-title" tabindex="-1">Generated answer</h3><div id="study-practice-answer-text"></div></section>
+    <p id="study-practice-saving" role="status"></p>
     <nav class="study-practice-controls" aria-label="Practice questions"><button id="study-practice-previous" type="button">← Previous question</button><button id="study-practice-next" type="button">Next question →</button><button id="study-practice-close" type="button">Return to materials</button></nav>`;
   launch.after(practicePane);
   const startPractice = launch.querySelector('button');
-  const practiceReady = launch.querySelector('p');
+  const practiceReady = launch.querySelector('#study-practice-ready');
+  const savedPanel = launch.querySelector('#study-saved');
+  const savedLabel = launch.querySelector('#study-saved-place');
+  const resume = launch.querySelector('#study-practice-resume');
+  const forget = launch.querySelector('#study-practice-forget');
   const practiceTitle = practicePane.querySelector('#study-practice-title');
   const practicePrompt = practicePane.querySelector('#study-practice-prompt');
   const practicePosition = practicePane.querySelector('#study-practice-position');
@@ -91,6 +105,62 @@
       answerId: decodeURIComponent(answer.hash.slice(1)),
       source, answer,
     };
+  }
+
+  function readSavedPlace() {
+    try { savedPlace = localStorage.getItem(placeKey) || ''; }
+    catch { sessionOnly = true; }
+  }
+
+  // IDs are assigned by the edition. Verify the prompt as well as the saved
+  // filters so a renumbered or removed question never resumes a different card.
+  function savedSession() {
+    try {
+      const { version, filters, id, prompt } = JSON.parse(savedPlace);
+      if (version !== 1 || typeof filters.q !== 'string' || filters.q.length > 200 ||
+          !sections.has(filters.section) || !types.has(filters.type)) return null;
+      const questions = matchingEntries(filters).filter(entry => entry.type === 'question');
+      const index = questions.findIndex(entry => entry.element.id === id);
+      if (index < 0 || questionDetails(questions[index]).prompt !== prompt) return null;
+      return { filters, questions, index };
+    } catch { return null; }
+  }
+
+  function showSavedPlace() {
+    savedPanel.hidden = !savedPlace;
+    if (!savedPlace) return;
+    const saved = savedSession();
+    resume.hidden = !saved;
+    if (!saved) {
+      savedLabel.textContent = 'The saved practice question or filters are unavailable in this edition.';
+      return;
+    }
+    const title = questionDetails(saved.questions[saved.index]).title;
+    savedLabel.textContent = `${sessionOnly ? 'Place in this tab' : 'Saved place'}: ${title} (${saved.index + 1} of ${saved.questions.length}). Starting a new set replaces this place.`;
+  }
+
+  function rememberQuestion(entry, prompt) {
+    activePlace = JSON.stringify({ version: 1, filters: active, id: entry.element.id, prompt });
+    savedPlace = activePlace;
+    try { localStorage.setItem(placeKey, activePlace); sessionOnly = false; }
+    catch { sessionOnly = true; }
+    practicePane.querySelector('#study-practice-saving').textContent = sessionOnly
+      ? 'Your place is available in this tab only. Browser storage is unavailable.'
+      : 'Your place is saved on this device.';
+  }
+
+  function clearPlace(expected) {
+    try {
+      // Another tab may have started a different practice set in the meantime.
+      const current = localStorage.getItem(placeKey);
+      if (current === expected) localStorage.removeItem(placeKey);
+      savedPlace = current === expected ? '' : current || '';
+      sessionOnly = false;
+    } catch {
+      if (sessionOnly) savedPlace = '';
+      else return false;
+    }
+    return true;
   }
 
   function practiceVisibility(open) {
@@ -116,6 +186,7 @@
     const details = questionDetails(entry);
     practiceTitle.textContent = details.title;
     practicePrompt.textContent = details.prompt;
+    rememberQuestion(entry, details.prompt);
     practicePosition.textContent = `Question ${practiceIndex + 1} of ${practice.length} in this practice set.`;
     practiceStatus.textContent = '';
     practiceAnswer.hidden = true;
@@ -195,10 +266,43 @@
     practiceIndex = 0; notice.hidden = true;
     practiceVisibility(true); renderPracticeQuestion();
   });
+  resume.addEventListener('click', () => {
+    if (!sessionOnly) readSavedPlace();
+    const saved = savedSession();
+    if (!saved) { showSavedPlace(); return; }
+    active = saved.filters;
+    showControls(); applyFilters(); writeLocation('pushState');
+    visibleLimit = Math.max(PAGE, Math.ceil((matching.indexOf(saved.questions[saved.index]) + 1) / PAGE) * PAGE);
+    practice = saved.questions; practiceIndex = saved.index; notice.hidden = true;
+    practiceVisibility(true); renderPracticeQuestion();
+  });
+  forget.addEventListener('click', () => {
+    if (!clearPlace(savedPlace)) {
+      savedLabel.textContent = 'Browser storage could not clear this saved place. Try again.';
+      return;
+    }
+    showSavedPlace();
+    if (startPractice.disabled) query.focus();
+    else startPractice.focus();
+  });
+  addEventListener('storage', event => {
+    if (event.key !== placeKey && event.key !== null) return;
+    if (!sessionOnly) { readSavedPlace(); showSavedPlace(); }
+  });
+  addEventListener('pageshow', () => {
+    if (!sessionOnly) { readSavedPlace(); showSavedPlace(); }
+  });
   previous.addEventListener('click', () => { if (practiceIndex > 0) { practiceIndex--; renderPracticeQuestion(); } });
   next.addEventListener('click', () => {
     if (practiceIndex < practice.length - 1) { practiceIndex++; renderPracticeQuestion(); }
-    else closePractice({ focus: true });
+    else {
+      const cleared = clearPlace(activePlace);
+      const count = practice.length;
+      closePractice({ focus: true });
+      notice.textContent = `Finished this set of ${count} ${count === 1 ? 'question' : 'questions'}.`;
+      if (!cleared) notice.textContent += ' Browser storage could not clear your saved place.';
+      notice.hidden = false;
+    }
   });
   practicePane.querySelector('#study-practice-close').addEventListener('click', () => closePractice({ focus: true }));
   reveal.addEventListener('click', async () => {
@@ -238,7 +342,7 @@
   function writeLocation(method, keepHash = false) {
     const url = new URL(location.href);
     for (const key of ['q', 'section', 'type']) {
-      if (active[key] && active[key] !== 'all') url.searchParams.set(key, active[key]);
+      if (active[key] && (key === 'q' || active[key] !== 'all')) url.searchParams.set(key, active[key]);
       else url.searchParams.delete(key);
     }
     if (!keepHash) url.hash = '';
@@ -247,15 +351,18 @@
     }
   }
 
-  function applyFilters() {
-    const expression = search.prepareQuery(active.q, 'all');
-    matching = entries.filter(entry =>
-      (active.type === 'all' || entry.type === active.type) &&
-      (active.section === 'all' || (active.section === 'unassigned' ? !entry.sections.length : entry.sections.includes(active.section))) &&
+  function matchingEntries(filters) {
+    const expression = search.prepareQuery(filters.q, 'all');
+    return entries.filter(entry =>
+      (filters.type === 'all' || entry.type === filters.type) &&
+      (filters.section === 'all' || (filters.section === 'unassigned' ? !entry.sections.length : entry.sections.includes(filters.section))) &&
       expression.terms.every(term => entry.text.includes(term)));
   }
 
+  function applyFilters() { matching = matchingEntries(active); }
+
   function render() {
+    showSavedPlace();
     const visible = new Set(matching.slice(0, visibleLimit));
     for (const entry of entries) entry.element.hidden = !visible.has(entry);
     for (const collection of collections) {
@@ -357,6 +464,7 @@
     showControls(); applyFilters(); render(); revealHash({ focus: Boolean(location.hash) });
   });
   addEventListener('hashchange', () => { closePractice({ focus: true }); revealHash({ focus: true }); });
+  readSavedPlace();
   active = readLocation();
   showControls(); applyFilters(); render(); revealHash({ focus: Boolean(location.hash) });
   form.hidden = false;
