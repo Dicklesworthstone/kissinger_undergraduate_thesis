@@ -295,6 +295,7 @@ class NotebookTests(unittest.TestCase):
                 self.assertNotIn("GENERATED", json.dumps(quote))
                 page.locator(".reader-bookmarks a").click()
                 expect(page.locator("#readerBookmarksDialog")).not_to_be_visible()
+                expect(page.locator("#readerAnnounce")).to_have_text("Saved quotation located.")
                 self.assertEqual(page.locator("#quote-fixture-first").inner_html(), original)
                 self.assertTrue(page.evaluate("CSS.highlights.has('reader-saved-quote')"))
                 page.reload()

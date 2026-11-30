@@ -221,3 +221,46 @@ html[data-reader-texture="off"] body { background-image: none; }
   .reader-bookmark-details { width: 100%; }
   .reader-bookmark-controls { padding-top: 0; }
 }
+
+
+/* Find results stay available while reading, including on narrow screens. */
+.reader-find-active body { padding-bottom: var(--reader-find-height, 9rem); }
+.reader-find-bar {
+  position: fixed;
+  z-index: 45;
+  left: 50%;
+  bottom: max(.75rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem 1rem;
+  width: min(56rem, calc(100% - 1.5rem));
+  padding: .75rem 1rem;
+  border: 1px solid var(--reader-ui-border);
+  border-radius: .8rem;
+  background: var(--reader-ui-bg);
+  color: var(--reader-ui-fg);
+  box-shadow: 0 .25rem 1.5rem #0003;
+  font: .875rem/1.5 system-ui, sans-serif;
+}
+.reader-find-bar[hidden] { display: none !important; }
+.reader-find-bar p { flex: 1 1 14rem; margin: 0; overflow-wrap: anywhere; }
+.reader-find-controls { display: flex; flex-wrap: wrap; gap: .4rem; }
+.reader-find-bar :focus-visible { outline: 3px solid var(--reader-ui-accent); outline-offset: 3px; }
+mark.reader-find-match { padding: 0; border-radius: .1em; background: #fde68a; color: #422006; }
+::highlight(reader-find-match) { background-color: #fde68a; color: #422006; }
+.dark mark.reader-find-match { background: #854d0e; color: #fef9c3; }
+.dark ::highlight(reader-find-match) { background-color: #854d0e; color: #fef9c3; }
+@media (max-width: 640px) {
+  .reader-find-bar { width: calc(100% - 1rem); padding: .65rem .75rem; }
+  .reader-find-controls { width: 100%; }
+  .reader-find-controls button { flex: 1; }
+}
+@media print {
+  .reader-find-bar { display: none !important; }
+  .reader-find-active body { padding-bottom: 0; }
+  mark.reader-find-match { background: transparent; color: inherit; }
+  ::highlight(reader-find-match) { background-color: transparent; color: inherit; }
+}

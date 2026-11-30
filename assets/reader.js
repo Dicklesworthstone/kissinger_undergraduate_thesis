@@ -508,6 +508,7 @@
     let userScrollIntentUntil = 0;
     let bookmarkFragment = window.location.hash;
     let saveTimer = null;
+    let readingFindNavigation = null;
     let scrollFrame = null;
     let previousHeaderY = window.scrollY;
     let activeHeading = null;
@@ -639,6 +640,7 @@
       userScrollIntentUntil = 0;
       try { if (window.location.hash !== hash) window.history.pushState(null, '', hash); }
       catch (_) { window.location.hash = hash; }
+      readingFindNavigation?.select(target.id);
       // Wait for the modal scroll lock to be released before positioning the passage.
       requestAnimationFrame(() => {
         const offset = Math.min(header.getBoundingClientRect().height + 16, window.innerHeight / 3);
@@ -738,7 +740,7 @@
       ...(hasSourceNotes ? [['text', 'Main text without source notes'], ['notes', 'Source notes only']] : [])
     ]);
     searchScope.parentElement.hidden = !hasSourceNotes;
-    const searchHelp = element('p', 'reader-status', 'Exact phrase finds the words together. All words and Any word match space-separated terms anywhere in a passage, including within longer words. Punctuation stays literal. Press Enter to save the query and filters in this page’s address.');
+    const searchHelp = element('p', 'reader-status', 'Exact phrase finds the words together. All words and Any word match space-separated terms anywhere in a passage, including within longer words. Punctuation stays literal. The page address keeps your query and filters. Press Enter to focus the results.');
     searchHelp.id = 'readerSearchHelp';
     searchInput.setAttribute('aria-describedby', searchHelp.id);
     searchMode.setAttribute('aria-describedby', searchHelp.id);
@@ -775,8 +777,21 @@
       else url.searchParams.delete('mode');
       if (scope !== 'all') url.searchParams.set('scope', scope);
       else url.searchParams.delete('scope');
-      if (anchor) url.hash = anchor;
+      if (anchor) {
+        url.hash = encodeURIComponent(anchor);
+        url.searchParams.delete('quote');
+      }
       return url;
+    }
+
+    function navigateToSearch(target, dialog) {
+      if (!target || !reader.contains(target)) return;
+      const url = searchURL(target.id);
+      // A new search destination replaces any saved quotation identity, even
+      // within the same paragraph. Keep the previous destination in history.
+      try { if (url.href !== window.location.href) window.history.pushState(null, '', url); }
+      catch (_) { /* The passage link remains usable in local previews. */ }
+      navigateTo(target, dialog);
     }
 
     function updateSearchURL() {
@@ -827,13 +842,15 @@
       clearTimeout(searchTimer);
       updateEditionSearch();
       if (writeHistory) updateSearchURL();
-      const query = normalizeText(searchInput.value);
+      const query = normalizeText(searchInput.value).slice(0, 200);
       searchResults.replaceChildren();
       searchMatches = [];
       shownMatches = 0;
       searchMore.hidden = true;
       if (!query) {
         searchStatus.textContent = 'Enter a word or phrase to search.';
+        readingFindNavigation?.setMatches('', [], { writeHistory: false,
+          matchMode: searchMode.value, searchScope: cleanSearchScope(searchScope.value) });
         return;
       }
       const preparedQuery = prepareQuery(query, searchMode.value);
@@ -845,13 +862,21 @@
         if (ranges.length) searchMatches.push({ passage, ranges });
       }
       appendResults();
+      readingFindNavigation?.setMatches(query, searchMatches, { writeHistory: false,
+        matchMode: searchMode.value, searchScope: scope });
     }
     searchInput.addEventListener('input', () => {
       updateEditionSearch();
-      clearTimeout(searchTimer);
+      // An old result must never remain selectable while a new query is pending.
       searchResults.replaceChildren();
+      searchMatches = [];
+      shownMatches = 0;
       searchMore.hidden = true;
-      searchStatus.textContent = searchInput.value ? 'Searching…' : '';
+      const query = normalizeText(searchInput.value).slice(0, 200);
+      searchStatus.textContent = query ? 'Searching…' : 'Enter a word or phrase to search.';
+      readingFindNavigation?.setMatches(query, [], { searching: !!query,
+        matchMode: searchMode.value, searchScope: cleanSearchScope(searchScope.value) });
+      clearTimeout(searchTimer);
       searchTimer = setTimeout(runSearch, 140);
     });
     searchInput.addEventListener('keydown', (event) => {
@@ -863,8 +888,8 @@
       const link = event.target.closest('a[data-reader-target]');
       if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      updateSearchURL();
-      navigateTo(document.getElementById(link.dataset.readerTarget), search.dialog);
+      navigateToSearch(document.getElementById(link.dataset.readerTarget), search.dialog);
+      readingFindNavigation?.select(link.dataset.readerTarget, { scroll: true });
     });
     searchButton.addEventListener('click', () => openDialog(search.dialog, searchButton, searchInput));
     const incomingQuery = normalizeText(new URLSearchParams(window.location.search).get('q')).slice(0, 200);
@@ -877,7 +902,7 @@
       refreshSearchContext();
     }
     restoreSearch();
-    window.addEventListener('popstate', restoreSearch);
+    if (!globalThis.ReaderFind || !globalThis.ReaderFindNavigation) window.addEventListener('popstate', restoreSearch);
 
     // The static <details> TOC is always available. The dialog keeps mobile navigation
     // close at hand without scrolling away from the current passage.
@@ -1250,26 +1275,37 @@
         url.searchParams.set('quote', record.quote.id);
         window.history.replaceState(null, '', url);
       } catch (_) { /* The passage anchor remains usable without query state. */ }
-      requestAnimationFrame(() => {
+      const destination = window.location.href;
+      // Find highlighting can split and normalize text nodes in browsers without
+      // CSS Highlights. Resolve fresh ranges after all navigation paint callbacks,
+      // including popstate/hashchange find restoration, have finished.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (window.location.href !== destination) return;
+        const located = quotationRanges(reader, record.quote, blockSelector);
+        if (!located) {
+          bookmarkStatus.textContent = quoteUnavailable();
+          announce(quoteUnavailable());
+          return;
+        }
         clearTimeout(quotationTimer);
         let completeHighlight = true;
         if (window.CSS?.highlights && typeof window.Highlight === 'function') {
-          window.CSS.highlights.set('reader-saved-quote', new window.Highlight(...resolved.ranges));
+          window.CSS.highlights.set('reader-saved-quote', new window.Highlight(...located.ranges));
           quotationTimer = setTimeout(() => window.CSS.highlights.delete('reader-saved-quote'), 10000);
         } else {
           // Separate ranges never select excluded note numbers or generated UI.
           // Some older browsers retain only the first range; explain that limit.
           const selection = window.getSelection();
           selection.removeAllRanges();
-          for (const range of resolved.ranges) selection.addRange(range);
-          completeHighlight = selection.rangeCount === resolved.ranges.length;
+          for (const range of located.ranges) selection.addRange(range);
+          completeHighlight = selection.rangeCount === located.ranges.length;
         }
-        const bounds = resolved.ranges[0].getBoundingClientRect();
+        const bounds = located.ranges[0].getBoundingClientRect();
         const offset = Math.min(header.getBoundingClientRect().height + 16, window.innerHeight / 3);
         window.scrollTo({ top: Math.max(0, bounds.top + window.scrollY - offset), behavior: 'instant' });
         announce(completeHighlight ? 'Saved quotation located.' :
           'Saved quotation located. This browser highlights only its first segment; open Bookmarks for the complete quotation.');
-      });
+      }));
       return true;
     }
 
@@ -1669,9 +1705,9 @@
       const record = collectBookmarks(storage).find(entry => entry.documentId === documentId && entry.quote?.id === id);
       if (!record) { announce('This quotation is not saved in this browser. The link still opens its original passage.'); return; }
       if (hashTarget(window.location.hash)?.id !== record.anchor) return;
-      openQuotation(record);
+      return openQuotation(record);
     }
-    restoreLinkedQuotation();
+    const linkedQuotationRestored = restoreLinkedQuotation();
     window.addEventListener('popstate', restoreLinkedQuotation);
 
     function capturePosition() {
@@ -1822,8 +1858,22 @@
     const syncHeaderOffset = () => root.style.setProperty('--reader-header-offset', `${header.offsetHeight + 16}px`);
     syncHeaderOffset();
     if ('ResizeObserver' in window) new ResizeObserver(syncHeaderOffset).observe(header);
-    // Do not navigate on initialization: incoming fragment links and the reader's
-    // deliberate choice to resume always take precedence over stored state.
+    if (globalThis.ReaderFind && globalThis.ReaderFindNavigation) {
+      readingFindNavigation = globalThis.ReaderFindNavigation.createNavigation({
+        document, reader, header, searchInput, searchButton, searchDialog: search.dialog,
+        runSearch: options => runSearch(options?.writeHistory !== false),
+        restoreSearch, navigateTo: target => navigateToSearch(target), focusPassage,
+        openResults: trigger => { runSearch(); openDialog(search.dialog, trigger, searchInput); }
+      });
+      readingFindNavigation.setMatches(searchInput.value, searchMatches, { writeHistory: false,
+        matchMode: searchMode.value, searchScope: cleanSearchScope(searchScope.value) });
+      if (incomingQuery && window.location.hash && !linkedQuotationRestored) {
+        const target = hashTarget(window.location.hash);
+        if (target && reader.contains(target)) readingFindNavigation.select(target.id, { scroll: true });
+      }
+    }
+    // Incoming links and the reader's choice to resume take precedence over stored
+    // state. Search links additionally reveal their matching words within the block.
     updateProgress();
   }
 
