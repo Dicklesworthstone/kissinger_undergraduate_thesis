@@ -4,7 +4,7 @@
 .sources-filter label { display: block; margin-bottom: .4rem; font-size: .85rem; font-weight: 600; }
 .sources-filter input, .sources-filter select { width: 100%; min-width: 0; min-height: 2.75rem; padding: .5rem .65rem; color: var(--text); background: var(--page-bg); border: 1px solid var(--line); border-radius: .4rem; }
 .sources-filter-actions { grid-column: 1 / -1; display: flex; gap: .6rem; flex-wrap: wrap; }
-.sources-filter button, #sources-more, #sources-theme { padding: .5rem .85rem; min-height: 2.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: .4rem; color: var(--accent); }
+.sources-filter button, #sources-more, #sources-theme, .sources-export-actions button { padding: .5rem .85rem; min-height: 2.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: .4rem; color: var(--accent); }
 #sources-status { color: var(--muted); font-size: .9rem; margin: 1.2rem 0; }
 .source-card { border: 1px solid var(--line); border-radius: .7rem; background: var(--surface); padding: 1.3rem 1.5rem; margin: 1rem 0; scroll-margin-top: 6rem; overflow-wrap: anywhere; }
 .source-card:target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
@@ -33,4 +33,17 @@
 @media print {
   .sources-filter, #sources-more, #sources-theme, #sources-status { display: none; }
   .source-card { break-inside: avoid; }
+}
+
+.sources-export-controls { border: 1px solid var(--line); border-radius: .6rem; padding: .85rem 1rem; margin: 1rem 0; background: var(--surface); }
+.sources-export-controls p { margin: .25rem 0 .7rem; font-size: .85rem; color: var(--muted); }
+.sources-export-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sources-export-actions button { cursor: pointer; }
+.sources-export-actions button:disabled { opacity: .5; cursor: default; }
+#sources-export-status:empty { display: none; }
+#sources-export-status { margin-top: .7rem; }
+.sources-print-summary { display: none; }
+@media print {
+  .sources-export-controls { display: none; }
+  .sources-print-summary { display: block; }
 }

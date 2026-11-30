@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const commonJS = { exports: {} };
 vm.runInNewContext(readFileSync(new URL('../assets/sources.js', import.meta.url), 'utf8'), { module: commonJS });
-const { sectionPaths, inSection, listSections } = commonJS.exports;
+const { sectionPaths, inSection, listSections, createPacket, packetMarkdown } = commonJS.exports;
 const plain = value => JSON.parse(JSON.stringify(value));
 const ref = section => ({ section });
 
@@ -54,5 +54,105 @@ test('all real chapter filters retain precisely their explicit cited notes and p
       assert.ok(references.every(reference => reference.section === section.path ||
         reference.section.startsWith(section.path + ' › ')));
     }
+  }
+});
+
+const exportedAt = '2026-11-30T00:00:00Z';
+function sourceNote(id, references = []) {
+  return {
+    id: 'source-note-' + id, label: id, linked: !!references.length,
+    text: 'Complete original note '.repeat(90) + '終', links: [{ href: 'https://example.test/book', text: 'Original source' }],
+    references: references.map((section, index) => ({
+      id: 'fnref-' + id + '-' + index, passageId: 'p-' + id + '-' + index,
+      section, text: 'A complete citing passage '.repeat(90) + '終',
+    })),
+  };
+}
+const sourceCatalog = notes => ({ version: 1, document: 'thesis', notes });
+const snapshot = note => ({ id: note.id, label: note.label, text: note.text,
+  links: note.links.map(({ href, text }) => ({ href, text })),
+  references: note.references.map(({ id, passageId, section }) => ({ id, passageId, section })) });
+
+test('research packets include all matching notes and full passages beyond pagination and excerpt limits', () => {
+  const notes = Array.from({ length: 75 }, (_, index) => sourceNote(String(index), ['Chapter › Argument']));
+  const packet = createPacket(sourceCatalog(notes), notes.map(note => note.id), { references: 'all' }, exportedAt);
+  assert.equal(packet.notes.length, 75);
+  assert.equal(packet.exportedAt, exportedAt);
+  assert.equal(packet.canonical, 'https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html');
+  for (const [index, note] of packet.notes.entries()) {
+    assert.equal(note.text, notes[index].text);
+    assert.equal(note.references[0].text, notes[index].references[0].text);
+    assert.ok(note.url.endsWith('#' + note.id));
+    assert.ok(note.references[0].referenceUrl.endsWith('#' + notes[index].references[0].id));
+  }
+  const markdown = packetMarkdown(packet);
+  assert.match(markdown, /75 complete source notes/);
+  assert.equal((markdown.match(/^## Source note /gm) || []).length, 75);
+  assert.ok(markdown.includes(notes[74].text));
+  assert.ok(markdown.includes(notes[74].references[0].text));
+  assert.equal(markdown.includes('…'), false);
+});
+
+test('chapter packets retain shared note text but include only explicitly matching citing passages', () => {
+  const note = sourceNote('shared', ['Spengler › Metaphysics', 'Toynbee › Metaphysics', 'Source note [^another]']);
+  const packet = createPacket(sourceCatalog([note]), [note.id], { section: 'Spengler', q: 'freedom' }, exportedAt);
+  assert.equal(packet.notes[0].text, note.text);
+  assert.equal(packet.notes[0].totalReferences, 3);
+  assert.equal(packet.notes[0].references.length, 1);
+  assert.equal(packet.notes[0].references[0].section, 'Spengler › Metaphysics');
+  assert.equal(packet.filters.q, 'freedom');
+  const markdown = packetMarkdown(packet);
+  assert.match(markdown, /1 of 3 explicit references are in the selected section/);
+  assert.doesNotMatch(markdown, /Toynbee/);
+  const all = createPacket(sourceCatalog([note]), [note.id], {}, exportedAt);
+  assert.equal(all.notes[0].references.length, 3, 'Unfiltered exports retain note-origin citations');
+});
+
+test('exports reject incomplete, duplicate, or changed catalog records before producing a packet', () => {
+  const note = sourceNote('work', ['Chapter']);
+  const catalog = sourceCatalog([note]);
+  const selected = snapshot(note);
+  assert.equal(createPacket(catalog, [selected], {}, exportedAt).notes.length, 1);
+  for (const selection of [[], ['missing'], [note.id, note.id], [null],
+    [{ ...selected, text: 'Text from a different edition' }],
+    [{ ...selected, references: [] }],
+    [{ ...selected, references: [{ ...selected.references[0], passageId: 'a-different-passage' }] }]]) {
+    assert.throws(() => createPacket(catalog, selection, {}, exportedAt), /catalog does not match/);
+  }
+  assert.throws(() => createPacket(sourceCatalog([note, note]), [note.id]), /catalog does not match/);
+  const changedURL = { ...note, links: [{ ...note.links[0], href: 'https://example.test/another-edition' }] };
+  assert.throws(() => createPacket(sourceCatalog([changedURL]), [selected]), /catalog does not match/,
+    'An unchanged visible link label cannot conceal a changed supplied source URL');
+  const changedLinkLabel = { ...note, links: [{ ...note.links[0], text: 'A different link label' }] };
+  assert.throws(() => createPacket(sourceCatalog([changedLinkLabel]), [selected]), /catalog does not match/);
+  assert.throws(() => createPacket(sourceCatalog([{ ...note, links: [{ text: 'Bad', href: 'javascript:alert(1)' }] }]), [note.id]), /catalog does not match/);
+  assert.throws(() => createPacket(catalog, [note.id], { section: 'Different chapter' }), /catalog does not match/);
+  assert.throws(() => createPacket({ ...catalog, version: 99 }, [note.id]), /catalog does not match/);
+});
+
+test('Markdown packets escape source text and retain encoded canonical destinations', () => {
+  const note = sourceNote('Kant:§%/é');
+  note.id = 'source-note-' + encodeURIComponent(note.label);
+  note.text = 'A <script>literal</script> and [untrusted](javascript:alert(1)).\n# A source heading';
+  note.links = [{ text: '[book]', href: 'https://example.test/a(b)?q=<tag>' }];
+  const packet = createPacket(sourceCatalog([note]), [snapshot(note)], { q: '<img onerror=x>' }, exportedAt);
+  const markdown = packetMarkdown(packet);
+  assert.ok(markdown.includes('#' + encodeURIComponent(note.id)), 'Encode the entire original note target, including literal percent signs');
+  assert.ok(markdown.includes('https://example.test/a(b)?q=%3Ctag%3E'));
+  assert.ok(markdown.includes('> A \\<script\\>literal\\</script\\>'));
+  assert.ok(markdown.includes('> \\# A source heading'));
+  assert.doesNotMatch(markdown, /(?<!\\)<(?:script>|img onerror)/);
+  assert.match(markdown, /No matching in-text reference/);
+});
+
+test('full-corpus packets preserve all 522 notes and 476 explicit reference texts', () => {
+  const catalog = JSON.parse(readFileSync(new URL('../sources.json', import.meta.url), 'utf8'));
+  const packet = createPacket(catalog, catalog.notes.map(snapshot), {}, exportedAt);
+  assert.equal(packet.notes.length, 522);
+  assert.equal(packet.notes.reduce((count, note) => count + note.references.length, 0), 476);
+  for (const [index, note] of packet.notes.entries()) {
+    assert.equal(note.text, catalog.notes[index].text);
+    assert.deepEqual(plain(note.references.map(reference => reference.text)),
+      catalog.notes[index].references.map(reference => reference.text));
   }
 });

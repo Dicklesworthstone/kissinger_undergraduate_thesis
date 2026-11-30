@@ -25,7 +25,115 @@
       .map(([path, notes]) => ({ path, notes }));
   }
 
-  const api = { sectionPaths, inSection, listSections };
+  const canonical = 'https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/';
+  const normalized = value => String(value ?? '').replace(/\s+/gu, ' ').trim();
+  const targetURL = (page, id) => canonical + page + '#' + encodeURIComponent(id);
+  const catalogChanged = () => new Error('The source catalog does not match this page. Reload before exporting.');
+
+  function createPacket(catalog, selection, filters = {}, exportedAt = new Date().toISOString()) {
+    if (catalog?.version !== 1 || catalog.document !== 'thesis' || !Array.isArray(catalog.notes) ||
+        !Array.isArray(selection) || !selection.length) throw catalogChanged();
+    const byId = new Map();
+    for (const note of catalog.notes) {
+      if (!note || typeof note.id !== 'string' || byId.has(note.id)) throw catalogChanged();
+      byId.set(note.id, note);
+    }
+    const used = new Set();
+    const notes = selection.map(selected => {
+      if (typeof selected !== 'string' && (!selected || typeof selected.id !== 'string' ||
+          typeof selected.label !== 'string' || typeof selected.text !== 'string' ||
+          !Array.isArray(selected.references) || !Array.isArray(selected.links))) throw catalogChanged();
+      const id = typeof selected === 'string' ? selected : selected.id;
+      const note = byId.get(id);
+      if (!note || used.has(id) || typeof note.label !== 'string' || typeof note.text !== 'string' ||
+          typeof note.linked !== 'boolean' || !Array.isArray(note.links) || !Array.isArray(note.references) ||
+          note.links.some(link => !link || typeof link.text !== 'string' ||
+            typeof link.href !== 'string' || !/^https?:\/\/[^\s]+$/u.test(link.href)) ||
+          note.references.some(reference => !reference ||
+            ['id', 'passageId', 'section', 'text'].some(key => typeof reference[key] !== 'string'))) throw catalogChanged();
+      if (new Set(note.references.map(reference => reference.id)).size !== note.references.length ||
+          note.linked !== (note.references.length > 0)) throw catalogChanged();
+      used.add(id);
+      if (typeof selected !== 'string') {
+        if (note.label !== selected.label || normalized(note.text) !== normalized(selected.text) ||
+            note.references.length !== selected.references.length || note.links.length !== selected.links.length ||
+            note.links.some((link, index) => link.href !== selected.links[index]?.href ||
+              link.text !== selected.links[index]?.text)) throw catalogChanged();
+        const references = new Map(note.references.map(reference => [reference.id, reference]));
+        if (selected.references.some(reference => {
+          const actual = references.get(reference.id);
+          return !actual || actual.passageId !== reference.passageId || actual.section !== reference.section;
+        })) throw catalogChanged();
+      }
+      const references = note.references.filter(reference => inSection(reference, filters.section));
+      if (filters.section && !references.length) throw catalogChanged();
+      return {
+        id: note.id, label: note.label, linked: note.linked, text: note.text,
+        url: targetURL('kissinger_thesis.html', note.id),
+        catalogUrl: targetURL('sources.html', note.id),
+        links: note.links.map(link => ({ href: link.href, text: link.text })),
+        totalReferences: note.references.length,
+        references: references.map(reference => ({ ...reference,
+          passageUrl: targetURL('kissinger_thesis.html', reference.passageId),
+          referenceUrl: targetURL('kissinger_thesis.html', reference.id) })),
+      };
+    });
+    return {
+      format: 'kissinger-source-research-packet', version: 1, document: 'thesis',
+      title: 'The Meaning of History — Source research packet',
+      canonical: canonical + 'kissinger_thesis.html', exportedAt,
+      filters: { q: filters.q || '', references: filters.references || 'all',
+        host: filters.host || '', section: filters.section || '' },
+      notes,
+    };
+  }
+
+  function packetMarkdown(packet) {
+    const escape = value => String(value).replace(/([\\`*_{}\[\]<>#!|])/gu, '\\$1');
+    const url = value => String(value).replace(/[<>\s\\]/gu, character => encodeURIComponent(character));
+    const link = (text, href) => `[${escape(text)}](<${url(href)}>)`;
+    const lines = ['# ' + packet.title, '', `${packet.notes.length} complete source notes.`, '',
+      'Original note labels, text, and supplied links are retained. Citing passages reflect explicit references; no work, edition, or missing citation has been inferred.', ''];
+    const labels = { q: 'Search', references: 'Reference status', host: 'Source website', section: 'Chapter or subsection' };
+    for (const [key, label] of Object.entries(labels)) {
+      const value = packet.filters[key];
+      if (value && value !== 'all') lines.push(`**${label}:** ${escape(value)}`, '');
+    }
+    lines.push('Exported: ' + escape(packet.exportedAt), '');
+    for (const note of packet.notes) {
+      lines.push(`## Source note ${escape('[^' + note.label + ']')}`, '',
+        link('Read note in the thesis', note.url) + ' · ' + link('Source catalog entry', note.catalogUrl), '',
+        ...note.text.split('\n').map(line => '> ' + escape(line)), '');
+      if (note.links.length) {
+        lines.push('### Supplied source links', '');
+        for (const supplied of note.links) lines.push('- ' + link(supplied.text || supplied.href, supplied.href));
+        lines.push('');
+      }
+      if (!note.references.length) {
+        lines.push('No matching in-text reference exists in the transcription. No passage association has been inferred.', '');
+        continue;
+      }
+      const passages = new Map();
+      for (const reference of note.references) {
+        const key = reference.passageId;
+        if (!passages.has(key)) passages.set(key, { ...reference, occurrences: [] });
+        passages.get(key).occurrences.push(reference);
+      }
+      lines.push('### Explicit citing passages' + (packet.filters.section ? ' in the selected section' : ''), '');
+      for (const reference of passages.values()) {
+        lines.push(link(reference.section, reference.passageUrl), '',
+          ...reference.text.split('\n').map(line => '> ' + escape(line)), '',
+          'References: ' + reference.occurrences.map((item, index) =>
+            link(String(index + 1), item.referenceUrl)).join(' · '), '');
+      }
+      if (note.totalReferences > note.references.length) {
+        lines.push(`${note.references.length} of ${note.totalReferences} explicit references are in the selected section.`, '');
+      }
+    }
+    return lines.join('\n');
+  }
+
+  const api = { sectionPaths, inSection, listSections, createPacket, packetMarkdown };
   globalThis.SourceResearch = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
@@ -52,8 +160,22 @@
   const batch = 40;
   let shown = batch;
   let matches = [];
+  let activeFilters = {};
+  let exporting = false;
+  let printState = null;
   const cards = [...document.querySelectorAll('.source-card')].map((node) => {
     const body = node.querySelector('.source-body');
+    const original = body.cloneNode(true);
+    original.querySelectorAll('.source-note-reference').forEach(link => link.remove());
+    original.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));
+    original.querySelectorAll('img').forEach(image => image.replaceWith(image.alt));
+    const supplied = new Map();
+    for (const link of original.querySelectorAll('a[href]')) {
+      const href = link.getAttribute('href');
+      if (/^https?:\/\//iu.test(href) && !supplied.has(href)) {
+        supplied.set(href, { href, text: core.normalizeText(link.textContent) || href });
+      }
+    }
     const urls = [...body.querySelectorAll('a[href]')].map((link) => link.getAttribute('href')).join(' ');
     const text = core.normalizeText(node.dataset.sourceLabel + ' ' + body.textContent + ' ' + urls);
     const references = [...node.querySelectorAll('.source-references li')].map(item => ({
@@ -62,7 +184,8 @@
     }));
     return { node, text, prepared: core.prepareText(text), linked: node.dataset.sourceLinked === 'true',
       hosts: JSON.parse(node.dataset.sourceHosts || '[]'), references,
-      summary: node.querySelector('.source-references summary') };
+      summary: node.querySelector('.source-references summary'), sourceText: core.normalizeText(original.textContent),
+      sourceLinks: [...supplied.values()] };
   });
   const sections = listSections(cards);
   for (const entry of [{ path: '', notes: cards.length }, ...sections]) {
@@ -72,6 +195,138 @@
     section.append(option);
   }
   const sectionNames = new Set(['', ...sections.map(entry => entry.path)]);
+
+  const exportPanel = document.createElement('section');
+  exportPanel.className = 'sources-export-controls';
+  exportPanel.setAttribute('aria-label', 'Export source research');
+  const exportDescription = document.createElement('p');
+  exportDescription.textContent = 'Export every matching source note and the complete citing passages for your selected section. Printing includes all matching notes and their citation previews.';
+  const exportActions = document.createElement('div');
+  exportActions.className = 'sources-export-actions';
+  function action(id, label) {
+    const button = document.createElement('button');
+    button.id = id;
+    button.type = 'button';
+    button.textContent = label;
+    exportActions.append(button);
+    return button;
+  }
+  const markdownButton = action('sources-export-markdown', 'Export matching notes (Markdown)');
+  const jsonButton = action('sources-export-json', 'Export matching notes (JSON)');
+  const printButton = action('sources-print', 'Print matching notes');
+  const exportStatus = document.createElement('p');
+  exportStatus.id = 'sources-export-status';
+  exportStatus.setAttribute('role', 'status');
+  exportStatus.setAttribute('aria-live', 'polite');
+  exportPanel.append(exportDescription, exportActions, exportStatus);
+  status.after(exportPanel);
+  const printSummary = document.createElement('p');
+  printSummary.className = 'sources-print-summary';
+  exportPanel.after(printSummary);
+
+  function updateExportControls() {
+    markdownButton.disabled = jsonButton.disabled = exporting || !matches.length;
+    printButton.disabled = !matches.length;
+  }
+
+  function snapshot(card) {
+    const fragment = href => decodeURIComponent(href.slice(href.indexOf('#') + 1));
+    return {
+      id: card.node.id, label: card.node.dataset.sourceLabel, text: card.sourceText,
+      links: card.sourceLinks.map(link => ({ ...link })),
+      references: card.references.flatMap(reference => {
+        const passageId = fragment(reference.node.querySelector('[data-source-passage]').getAttribute('href'));
+        return [...reference.node.querySelectorAll('[data-source-reference]')].map(link => ({
+          id: fragment(link.getAttribute('href')), passageId, section: reference.section,
+        }));
+      }),
+    };
+  }
+
+  let catalogPromise;
+  function loadCatalog() {
+    if (!catalogPromise) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      catalogPromise = fetch('sources.json', { cache: 'no-cache', signal: controller.signal })
+        .then(response => {
+          if (!response.ok) throw new Error('Could not load complete source text. Retry when the edition is available.');
+          return response.json();
+        }).catch(error => {
+          catalogPromise = null;
+          throw error;
+        }).finally(() => clearTimeout(timeout));
+    }
+    return catalogPromise;
+  }
+
+  async function exportPacket(markdown) {
+    if (exporting || !matches.length) return;
+    const selected = matches.map(snapshot);
+    const filters = { ...activeFilters };
+    exporting = true;
+    updateExportControls();
+    exportStatus.textContent = 'Preparing every matching note and its complete citing passages…';
+    try {
+      const packet = createPacket(await loadCatalog(), selected, filters);
+      const contents = markdown ? packetMarkdown(packet) : JSON.stringify(packet, null, 2) + '\n';
+      const blob = new Blob([contents], { type: markdown ? 'text/markdown;charset=utf-8' : 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'kissinger-source-research.' + (markdown ? 'md' : 'json');
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      exportStatus.textContent = `Exported all ${packet.notes.length} matching source notes` +
+        (filters.section ? ` with citing passages in ${filters.section}.` : ' with all explicit citing passages.');
+    } catch (error) {
+      // A changed catalog must not silently mix complete text from one edition
+      // with the excerpts and destinations visible in another.
+      catalogPromise = null;
+      exportStatus.textContent = error?.name === 'AbortError'
+        ? 'Loading complete source text timed out. Retry when the edition is available.'
+        : 'Export failed. ' + (error?.message || 'Please retry.');
+    } finally {
+      exporting = false;
+      updateExportControls();
+    }
+  }
+  markdownButton.addEventListener('click', () => exportPacket(true));
+  jsonButton.addEventListener('click', () => exportPacket(false));
+
+  function preparePrint() {
+    if (printState) return;
+    const details = [...document.querySelectorAll('.source-references')];
+    printState = new Map(details.map(detail => [detail, detail.open]));
+    const matching = new Set(matches);
+    for (const card of cards) {
+      card.node.hidden = !matching.has(card);
+      if (matching.has(card)) {
+        const detail = card.node.querySelector('.source-references');
+        if (detail) detail.open = true;
+      }
+    }
+    printSummary.textContent = `${matches.length} matching source notes.` +
+      (activeFilters.section ? ' Cited in: ' + activeFilters.section + '.' : '') +
+      (activeFilters.q ? ' Search: ' + activeFilters.q + '.' : '') +
+      (activeFilters.host ? ' Source website: ' + activeFilters.host + '.' : '') +
+      (activeFilters.references !== 'all' ? ' Reference status: ' + activeFilters.references + '.' : '');
+  }
+  function restorePrint() {
+    if (!printState) return;
+    for (const [detail, open] of printState) detail.open = open;
+    printState = null;
+    render();
+  }
+  window.addEventListener('beforeprint', preparePrint);
+  window.addEventListener('afterprint', restorePrint);
+  printButton.addEventListener('click', () => {
+    preparePrint();
+    try { window.print(); }
+    catch (_) { restorePrint(); exportStatus.textContent = 'Printing is unavailable. Export Markdown or JSON instead.'; }
+  });
 
   function stateURL() {
     const url = new URL(location.href);
@@ -84,18 +339,20 @@
   }
 
   function render() {
-    const visible = new Set(matches.slice(0, shown));
+    const visible = new Set(printState ? matches : matches.slice(0, shown));
     for (const card of cards) card.node.hidden = !visible.has(card);
     more.hidden = shown >= matches.length;
     empty.hidden = matches.length !== 0;
     more.textContent = `Show ${Math.min(batch, Math.max(0, matches.length - shown))} more notes`;
     status.textContent = `${matches.length} ${matches.length === 1 ? 'source note' : 'source notes'} match. Showing ${Math.min(shown, matches.length)} of ${matches.length}.` +
       (section.value ? ` Citing passages are limited to ${section.value}.` : '');
+    updateExportControls();
   }
 
   function filter(writeHistory = false) {
     const text = core.normalizeText(query.value).slice(0, 200);
     const needle = core.prepareText(text);
+    activeFilters = { q: text, references: references.value, host: host.value, section: section.value };
     matches = cards.filter((card) =>
       (references.value === 'all' || card.linked === (references.value === 'linked')) &&
       (!host.value || card.hosts.includes(host.value)) &&

@@ -1,5 +1,6 @@
 """Source discovery, citation navigation, and no-JavaScript checks in both Pages roots."""
 import json
+from pathlib import Path
 import unittest
 from urllib.parse import quote, urlencode
 from playwright.sync_api import expect
@@ -41,6 +42,89 @@ class SourcesTests(unittest.TestCase):
                 expect(page.locator('#' + target['id'])).to_be_visible()
                 self.assertNotIn('section=', page.url)
                 self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 391)
+
+    def test_research_exports_include_all_matches_and_complete_citing_passages(self):
+        catalog = json.loads((smoke.ROOT / 'sources.json').read_text())
+        chapter = 'History-as-Intuition (Spengler)'
+        matching = [note for note in catalog['notes'] if any(
+            ref['section'] == chapter or ref['section'].startswith(chapter + ' › ')
+            for ref in note['references'])]
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode) as (page, _):
+                page.goto(self.urls[mode] + 'sources.html')
+                expect(page.locator('.source-card:visible')).to_have_count(40)
+                with page.expect_download() as downloaded:
+                    page.locator('#sources-export-json').click()
+                packet = json.loads(Path(downloaded.value.path()).read_text())
+                self.assertEqual(len(packet['notes']), 522)
+                self.assertEqual(sum(len(note['references']) for note in packet['notes']), 476)
+                for actual, original in zip(packet['notes'], catalog['notes']):
+                    self.assertEqual(actual['text'], original['text'])
+                    self.assertEqual([ref['text'] for ref in actual['references']],
+                                     [ref['text'] for ref in original['references']])
+                page.locator('#sources-section').select_option(chapter)
+                page.locator('#sources-query').fill('a draft query that has not been submitted')
+                with page.expect_download() as downloaded:
+                    page.locator('#sources-export-json').click()
+                packet = json.loads(Path(downloaded.value.path()).read_text())
+                self.assertEqual(packet['filters']['q'], '')
+                self.assertEqual(packet['filters']['section'], chapter)
+                self.assertEqual(len(packet['notes']), len(matching))
+                self.assertTrue(all(ref['section'] == chapter or ref['section'].startswith(chapter + ' › ')
+                                    for note in packet['notes'] for ref in note['references']))
+                with page.expect_download() as downloaded:
+                    page.locator('#sources-export-markdown').click()
+                markdown = Path(downloaded.value.path()).read_text()
+                self.assertIn(f'{len(matching)} complete source notes.', markdown)
+                self.assertEqual(markdown.count('\n## Source note '), len(matching))
+                self.assertIn('https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/', markdown)
+
+    def test_changed_catalog_export_fails_atomically_and_can_retry(self):
+        catalog = json.loads((smoke.ROOT / 'sources.json').read_text())
+        changed = json.loads(json.dumps(catalog))
+        supplied = next(note for note in changed['notes'] if note['links'])
+        supplied['links'][0]['href'] = 'https://example.test/another-edition'
+        with self.page('root') as (page, _):
+            attempts = []
+
+            def response(route):
+                attempts.append(True)
+                route.fulfill(status=200, content_type='application/json',
+                              body=json.dumps(changed if len(attempts) == 1 else catalog))
+
+            page.route('**/sources.json', response)
+            page.goto(self.urls['root'] + 'sources.html')
+            downloads = []
+            page.on('download', lambda download: downloads.append(download))
+            page.locator('#sources-export-json').click()
+            expect(page.locator('#sources-export-status')).to_contain_text('does not match this page')
+            self.assertEqual(downloads, [])
+            with page.expect_download() as downloaded:
+                page.locator('#sources-export-json').click()
+            self.assertEqual(len(json.loads(Path(downloaded.value.path()).read_text())['notes']), 522)
+            self.assertEqual(len(attempts), 2)
+
+    def test_print_includes_all_matches_then_restores_reading_state(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode) as (page, _):
+                page.goto(self.urls[mode] + 'sources.html')
+                page.locator('.source-card:visible .source-references').first.locator('summary').click()
+                before = page.locator('.source-references').evaluate_all('(details) => details.map(detail => detail.open)')
+                page.evaluate('dispatchEvent(new Event("beforeprint"))')
+                expect(page.locator('.source-card:visible')).to_have_count(522)
+                self.assertTrue(page.locator('.source-references').evaluate_all('(details) => details.every(detail => detail.open)'))
+                page.evaluate('dispatchEvent(new Event("afterprint"))')
+                expect(page.locator('.source-card:visible')).to_have_count(40)
+                after = page.locator('.source-references').evaluate_all('(details) => details.map(detail => detail.open)')
+                self.assertEqual(before, after)
+                page.locator('#sources-references').select_option('unlinked')
+                page.evaluate('dispatchEvent(new Event("beforeprint"))')
+                expect(page.locator('.source-card:visible')).to_have_count(175)
+                self.assertTrue(page.locator('.source-card:visible').evaluate_all(
+                    '(cards) => cards.every(card => card.dataset.sourceLinked === "false")'))
+                page.evaluate('dispatchEvent(new Event("afterprint"))')
+                expect(page.locator('.source-card:visible')).to_have_count(40)
+                expect(page.locator('#sources-references')).to_have_value('unlinked')
 
     def test_filters_history_and_exact_citation_navigation(self):
         for mode in self.urls:

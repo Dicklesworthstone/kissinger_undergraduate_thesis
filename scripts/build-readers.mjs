@@ -8,6 +8,7 @@ import footnote from 'markdown-it-footnote';
 import { connectOutlineTokens, parseMindmap } from './outline-map.mjs';
 import { addRelatedReading } from './related-reading.mjs';
 import { collectSourceNotes, sourceNoteId } from './source-catalog.mjs';
+import { addChapterSourceLinks } from './chapter-source-links.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const PREFIX = 'henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf';
@@ -233,9 +234,14 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
   const env = {};
   const tokens = md.parse(source, env);
   if (documentId === 'thesis') linkFrontMatter(tokens);
+  const sourceNotes = collectSourceNotes(md, tokens, env, {
+    documentFile: (DOCUMENTS.find((document) => document.id === documentId) || DOCUMENTS[0]).output,
+  });
   const readingTokens = ['outline', 'summary'].includes(documentId)
     ? addRelatedReading(tokens, env.headings, DOCUMENTS[0].output)
-    : tokens;
+    : documentId === 'thesis' && !xhtmlOut
+      ? addChapterSourceLinks(tokens, env.headings, sourceNotes)
+      : tokens;
   const outline = documentId === 'outline' && mapTree ? connectOutlineTokens(readingTokens, mapTree) : null;
   const html = md.renderer.render(outline?.tokens || readingTokens, md.options, env);
   return {
@@ -246,9 +252,7 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
     unlinkedNotes: (env.unlinkedNotes || []).map(({ label }) => label),
     footnoteDefinitions: Object.keys(env.footnotes?.refs || {}).length,
     referencedNotes: (env.footnotes?.list || []).length,
-    sourceNotes: collectSourceNotes(md, tokens, env, {
-      documentFile: (DOCUMENTS.find((document) => document.id === documentId) || DOCUMENTS[0]).output,
-    }),
+    sourceNotes,
   };
 }
 
