@@ -1280,7 +1280,7 @@ If breakdown reveals a failure of self-determination must it inevitably lead to 
 [^to-18_2]: Toynbee op. cit. Vol. III. p. 377 et seq.
 [^to-19_2]: It is difficult to see how Russia can serve as the creative minority of a civilization which meets Toynbee's every criterion for disintegration. See post "Conclusions."
 [^to-20_2]: Toynbee op. cit. Vol. III. p. 377.
-[^to-21_2]: Critique of Practical Reason. op. cit. p. 111. [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/5683)
+[^to-21_2]: Critique of Practical Reason. op. cit. p. 111. [1909 Abbott translation](https://archive.org/details/kantscritiqueofp00kant)
 [^to-29_3]: Toynbee op. cit. Vol. IV. p. 128.
 [^to-30_3]: See post. This according to Toynbee is the condition of the arrested civilizations.
 [^to-31_3]: See post "The Disintegration of Civilizations."
@@ -1333,7 +1333,7 @@ The Original Sin of Militarism constantly reappears, not to be avoided by even t
 [^to-18_3]: Toynbee op. cit. Vol. III. p. 377 et seq.
 [^to-19_3]: It is difficult to see how Russia can serve as the creative minority of a civilization which meets Toynbee's every criterion for disintegration. See post "Conclusions."
 [^to-20_3]: Toynbee op. cit. Vol. III. p. 377.
-[^to-21_3]: Kant - Critique of Practical Reason. op. cit. p. 111. [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/5683)
+[^to-21_3]: Kant - Critique of Practical Reason. op. cit. p. 111. [1909 Abbott translation](https://archive.org/details/kantscritiqueofp00kant)
 [^to-29_4]: Toynbee op. cit. Vol. IV. p. 128.
 [^to-30_4]: See post. This according to Toynbee is the condition of the arrested civilizations.
 [^to-31_4]: See post "The Disintegration of Civilizations."
@@ -1702,7 +1702,7 @@ Virtue as the capacity for self-maintenance at the highest level is attained by 
 
 Virtue is thus attained by knowledge, by understanding the inexorability of events and by the correct evaluation of one's true advantage. The similarity to Spengler (and to Hobbes) is striking, however different their conclusions. Both agree that an inevitable necessity rules existence, for which causality constitutes a shallow and inadequate explanation. Both find the key to comprehension in an intuitive grasp of the immanence that produces all occurrences. [^2_7] Spinoza - just as Spengler - conceives the state as engaged in a fight for sheer survival in which to keep promises on fancied moral grounds represents the only real Sin. Freedom is the apprehension of an objective necessity to which man imparts but little. [^1_10]
 
-Yet the difficulties of a concept that required intuitive insight, backed merely by Reason were too great. An era of new scientific discovery, particularly in physics, seemed to demonstrate that the true source of knowledge was not the mind but nature, indeed that the mind is instructed by nature. Locke ([Two Treatises of Government](https://www.gutenberg.org/ebooks/7370 "Project Gutenberg")), founding the school of British Empiricists, conceived of the mind as a blank tablet endowed with a wax-like capacity of receiving sensuous impressions. Thus the other implication of Descartes was developed, into an assertion of the primary of the physical substance, into a rejection of any innate ideas.
+Yet the difficulties of a concept that required intuitive insight, backed merely by Reason were too great. An era of new scientific discovery, particularly in physics, seemed to demonstrate that the true source of knowledge was not the mind but nature, indeed that the mind is instructed by nature. Locke ([Two Treatises of Government](https://oll.libertyfund.org/titles/hollis-the-two-treatises-of-civil-government-hollis-ed "Online Library of Liberty · both treatises")), founding the school of British Empiricists, conceived of the mind as a blank tablet endowed with a wax-like capacity of receiving sensuous impressions. Thus the other implication of Descartes was developed, into an assertion of the primary of the physical substance, into a rejection of any innate ideas.
 
 Carried to its ultimate conclusion by Hume ([Enquiry](https://www.gutenberg.org/ebooks/9662 "Project Gutenberg")), this led to a total metaphysical scepticism. Knowledge was based on experience, reasoning revealed the habitual expectation of recurrent situations. Cause and effect constituted but the representation of a constant conjunction of events, so that the appearance of event A, leads to the anticipation of event B. Yet one can not postulate a necessary connection between A and B. Space and time merely exhibit the result of certain regularities or juxtapositions of empirical entities. Thus innate ideas were non-existent, the concept of ultimate reality meaningless.
 
@@ -1807,7 +1807,7 @@ The Empiricist - according to Kant - is ever forced to equate empirical reality 
 
 Thus politics becomes a task of giving effect to man's transcendental vision of the numina which underlie all visible workings.
 
-[^1_15]: Kant - Eternal Peace - Friedrich op. cit. p. 469. [Available at Project Gutenberg](https://www.gutenberg.org/files/50922/50922-h/50922-h.htm)
+[^1_15]: Kant - Eternal Peace - Friedrich op. cit. p. 469. [1949 Modern Library edition](https://archive.org/details/philosophyofkant00kant "Internet Archive · edited by Carl J. Friedrich; borrowing may be required")
 
 ### The Philosophy of History - Derived from the Categorical Imperative
 
@@ -1815,7 +1815,7 @@ Just as Kant's metaphysical theory had given meaning to the transcendental exper
 
 But what is the nature of the duty which the categorical imperative commands from a priori considerations? Kant finds the answer in the second formulation of the categorical imperative, that man must always be treated as an end, never as a means. In the domestic field this implies the creation of a republican constitution, in which the categorical imperative is institutionalized in a General will. [^3_2] In relations between states this makes the attainment of eternal peace the statesman's noblest duty.
 
-[^1_16]: Kant (Eternal Peace) Friedrich - The Philosophy of Kant, p.454. [Available at Project Gutenberg](https://www.gutenberg.org/files/50922/50922-h/50922-h.htm)
+[^1_16]: Kant (Eternal Peace) Friedrich - The Philosophy of Kant, p.454. [1949 Modern Library edition](https://archive.org/details/philosophyofkant00kant "Internet Archive · edited by Carl J. Friedrich; borrowing may be required")
 [^2_8]: Friedrich - Inevitable Peace p. 53 offers a different interpretation. For my discussion see post.
 [^3_2]: For Kant's criteria of a republican constitution see post.
 
@@ -1964,7 +1964,7 @@ Virtue as the capacity for self-maintenance at the highest level is attained by 
 
 Virtue is thus attained by knowledge, by understanding the inexorability of events and by the correct evaluation of one's true advantage. The similarity to Spengler (and to Hobbes) is striking, however different their conclusions. Both agree that an inevitable necessity rules existence, for which causality constitutes a shallow and inadequate explanation. Both find the key to comprehension in an intuitive grasp of the immanence that produces all occurrences. [^2_15] Spinoza - just as Spengler - conceives the state as engaged in a fight for sheer survival in which to keep promises on fancied moral grounds represents the only real Sin. Freedom is the apprehension of an objective necessity to which man imparts but little. [^1_26]
 
-Yet the difficulties of a concept that required intuitive insight, backed merely by Reason were too great. An era of new scientific discovery, particularly in physics, seemed to demonstrate that the true source of knowledge was not the mind but nature, indeed that the mind is instructed by nature. Locke ([Two Treatises of Government](https://www.gutenberg.org/ebooks/7370 "Project Gutenberg")), founding the school of British Empiricists, conceived of the mind as a blank tablet endowed with a wax-like capacity of receiving sensuous impressions. Thus the other implication of Descartes was developed, into an assertion of the primary of the physical substance, into a rejection of any innate ideas.
+Yet the difficulties of a concept that required intuitive insight, backed merely by Reason were too great. An era of new scientific discovery, particularly in physics, seemed to demonstrate that the true source of knowledge was not the mind but nature, indeed that the mind is instructed by nature. Locke ([Two Treatises of Government](https://oll.libertyfund.org/titles/hollis-the-two-treatises-of-civil-government-hollis-ed "Online Library of Liberty · both treatises")), founding the school of British Empiricists, conceived of the mind as a blank tablet endowed with a wax-like capacity of receiving sensuous impressions. Thus the other implication of Descartes was developed, into an assertion of the primary of the physical substance, into a rejection of any innate ideas.
 
 Carried to its ultimate conclusion by Hume ([Enquiry](https://www.gutenberg.org/ebooks/9662 "Project Gutenberg")), this led to a total metaphysical scepticism. Knowledge was based on experience, reasoning revealed the habitual expectation of recurrent situations. Cause and effect constituted but the representation of a constant conjunction of events, so that the appearance of event A, leads to the anticipation of event B. Yet one can not postulate a necessary connection between A and B. Space and time merely exhibit the result of certain regularities or juxtapositions of empirical entities. Thus innate ideas were non-existent, the concept of ultimate reality meaningless.
 
@@ -2069,7 +2069,7 @@ The Empiricist - according to Kant - is ever forced to equate empirical reality 
 
 Thus politics becomes a task of giving effect to man's transcendental vision of the numina which underly all visible workings.
 
-[^1_31]: Kant - Eternal Peace - Friedrich op. cit. p. 469. [Available at Project Gutenberg](https://www.gutenberg.org/files/50922/50922-h/50922-h.htm)
+[^1_31]: Kant - Eternal Peace - Friedrich op. cit. p. 469. [1949 Modern Library edition](https://archive.org/details/philosophyofkant00kant "Internet Archive · edited by Carl J. Friedrich; borrowing may be required")
 
 ### The Philosophy of History - Derived from the Categorical Imperative
 
@@ -2077,7 +2077,7 @@ Just as Kant's metaphysical theory had given meaning to the transcendental exper
 
 But what is the nature of the duty which the categorical imperative commands from a priori considerations? Kant finds the answer in the second formulation of the categorical imperative, that man must always be treated as an end, never as a means. In the domestic field this implies the creation of a republican constitution, in which the categorical imperative is institutionalized in a General will. [^3_4] In relations between states this makes the attainment of eternal peace the statesman's noblest duty.
 
-[^1_32]: Kant (Eternal Peace) Friedrich - The Philosophy of Kant, p.454. [Available at Project Gutenberg](https://www.gutenberg.org/files/50922/50922-h/50922-h.htm)
+[^1_32]: Kant (Eternal Peace) Friedrich - The Philosophy of Kant, p.454. [1949 Modern Library edition](https://archive.org/details/philosophyofkant00kant "Internet Archive · edited by Carl J. Friedrich; borrowing may be required")
 [^2_16]: Friedrich - Inevitable Peace p. 53 offers a different interpretation. For my discussion see post.
 [^3_4]: For Kant's criteria of a republican constitution see post.
 
@@ -2114,7 +2114,7 @@ With the state conceived as a moral person, the application of the moral law to 
 
 The emergence of the republican constitution makes possible the foundation of an eternal peace based on universal principles. Law can now replace the violence of the state of nature, harmony the insecurity of constant strife. The federation of free states contains Kant's vision of the reconciliation of all conflicts. Kant sways between the conception of a union of nations and a federation of states with republican constitutions. Though the vision of all men as ends inclines Kant towards the first alternative, his awareness of political realities makes him accept the latter. He can do so, moreover, without sacrificing the independent validity of his moral maxims, since his first definitive article has already assured the conformity of the state to the categorical imperative.
 
-[^ka-3]: Kant - Eternal Peace - calls them miserable consolers (Friedrich op. cit. p. 443). [Available at Project Gutenberg](https://www.gutenberg.org/files/50922/50922-h/50922-h.htm)
+[^ka-3]: Kant - Eternal Peace - calls them miserable consolers (Friedrich op. cit. p. 443). [1949 Modern Library edition](https://archive.org/details/philosophyofkant00kant "Internet Archive · edited by Carl J. Friedrich; borrowing may be required")
 [^ka-4]: Kant - Eternal Peace (Friedrich op. cit. p. 431).
 
 With the state a moral person, the maxims of the moral law become universally applicable. Now peace emerges from discord, reconciliation from conflict. Now a general basis for peace can be created apart from the incidental existence of empirically favorable conditions. In the majesty of the moral law resides the feasibility of its maxims. Eternal peace appears as the emanation of man's moral personality expressed in a republican constitution, organized in a federalism of states. Thus Kant's second definitive article states: "The law of nations should be based upon a federalism of free states".[^ka-4_2]
@@ -2785,7 +2785,7 @@ Kant's ethical philosophy testifies to this solution, the ultimate reality of wh
 [^sr-8]: Young - Lectures on Fundamental Concepts of Algebra and Geometry, p.53. [Available](https://archive.org/details/lecturesonfunda00youngoog "Archive.org")
 [^sr-9]: Stebbing op.cit., p.164.
 [^sr-10]: See post.
-[^sr-13]: This section is based on the articles by Veblen and Huntington in Young - Monographs on Modern Mathematics. [Available](https://archive.org/details/monographsontop00blisgoog "Archive.org")
+[^sr-13]: This section is based on the articles by Veblen and Huntington in Young - Monographs on Modern Mathematics. [Available](https://archive.org/details/monographsontopi0000jway_s6c8 "Internet Archive · Longmans, 1915")
 [^sr-14]: See Ante.
 
 ## Bibliography
@@ -2796,17 +2796,17 @@ The Philosophy of Law [Available](https://archive.org/details/cu31924014578979 "
 
 **Kant, Immanuel**- Critique of Judgment (translated by J.H.Bernard Macmillan Co.-1914) [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/48433)
 The Fundamental Principles of a Metaphysics of Morals;
-Critique of Practical Reason (both translated by T.K. Abbott - Kant's Theory of Ethics - Longmans, Green and Co., 1909) [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/5683)
-Critique of Pure Reason (translated by Max Muller, Macmillan Co. - 1927) [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/4280)
-Idea for a Universal History (translated by C.J. Friedrich - The Philosophy of Kant - Modern Library 1949) [Available (Fordham Sourcebook)](https://sourcebooks.fordham.edu/mod/kant-history.asp "Fordham Sourcebook")
-Eternal Peace (translated by C.J. Friedrich - The Philosophy of Kant - Modern Library - 1949) [Available at Project Gutenberg](https://www.gutenberg.org/files/50922/50922-h/50922-h.htm)
+Critique of Practical Reason (both translated by T.K. Abbott - Kant's Theory of Ethics - Longmans, Green and Co., 1909) [1909 Abbott translation](https://archive.org/details/kantscritiqueofp00kant)
+Critique of Pure Reason (translated by Max Muller, Macmillan Co. - 1927) [Müller translation (1922 printing)](https://oll.libertyfund.org/titles/ller-critique-of-pure-reason)
+Idea for a Universal History (translated by C.J. Friedrich - The Philosophy of Kant - Modern Library 1949) [1949 Modern Library edition](https://archive.org/details/philosophyofkant00kant "Internet Archive · edited by Carl J. Friedrich; borrowing may be required")
+Eternal Peace (translated by C.J. Friedrich - The Philosophy of Kant - Modern Library - 1949) [1949 Modern Library edition](https://archive.org/details/philosophyofkant00kant "Internet Archive · edited by Carl J. Friedrich; borrowing may be required")
 
-**Schweitzer, Albert** - The Philosophy of Civilization (Macmillan Co. - 1949) [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/76061)
+**Schweitzer, Albert** - The Philosophy of Civilization (Macmillan Co. - 1949) [1949 combined edition](https://archive.org/details/philosophyofcivi0000schw)
 
 **Spengler, Oswald** - The Decline of the West - (translated by C.F. Atkinson, Knopf 1926-1928) 2 vols. [Available](https://archive.org/details/DeclineOfTheWestSpengler "Archive.org")
 The Hour of Decision (Knopf - 1932) [Available](https://archive.org/details/in.ernet.dli.2015.503389 "Archive.org")
 
-**Toynbee, Arnold** - A Study of History (Oxford University Press) 6 vols. [Available](https://archive.org/details/studyofhistory0010toyn "Archive.org")
+**Toynbee, Arnold** - A Study of History (Oxford University Press) 6 vols. [Volume I](https://archive.org/details/dli.ernet.231101) · [Volume II](https://archive.org/details/dli.ernet.231102) · [Volume III](https://archive.org/details/dli.ernet.231103) · [Volume IV](https://archive.org/details/dli.ernet.231104) · [Volume V](https://archive.org/details/in.ernet.dli.2015.208031) · [Volume VI](https://archive.org/details/in.ernet.dli.2015.208032)
 
 ### Bibliography on Kant:
 
@@ -2852,7 +2852,7 @@ Der Streit um Spengler (Muenchen, Beck 1922) [Available](https://archive.org/det
 
 **Russell, B.** - Mysticism and Logic (Longmans, Green and Co. - 1918) [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/25447)
 
-**Young, J.** - Monographs on Modern Mathematics (Longmans, Green and Co. - 1915) [Available](https://archive.org/details/monographsontop00blisgoog "Archive.org")
+**Young, J.** - Monographs on Modern Mathematics (Longmans, Green and Co. - 1915) [Available](https://archive.org/details/monographsontopi0000jway_s6c8 "Internet Archive · Longmans, 1915")
 ### General Bibliography on the Philosophy of History:
 
 **Adams, Brooks** - Laws of Civilisation and Decay (Macmillan and Co., 1895) [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/44908)
@@ -2866,7 +2866,7 @@ The Philosophy of Giambattista Vico (translated by R.G. Collingwood, London, How
 
 **Dilthey, Wilhelm** - Der Aufbau der Geschichtlichen Welt in den Geisteswissenschaften (Koeniglich-Preussische Akademie der Wissenschaften - Berlin 1910) [German text](https://books.google.com/books?id=uX87AQAAMAAJ "Google Books · Dilthey, 1910")
 
-**Jaspers, Karl** - Geschichte (Artemis Verlag - Zuerich, 1949) [Available](https://archive.org/details/origingoalofhist0000jasp_q8t5 "Archive.org")
+**Jaspers, Karl** - Geschichte (Artemis Verlag - Zuerich, 1949) [Available](https://archive.org/details/vomursprungundzi0000karl "Internet Archive · German edition, 1949")
 
 **Loewith, Karl** - Meaning in History, The Theological Implications of The Philosophy of History (University of Chicago Press - 1949) [Available](https://archive.org/details/in.ernet.dli.2015.185403 "Archive.org")
 
@@ -2876,16 +2876,16 @@ The Philosophy of Giambattista Vico (translated by R.G. Collingwood, London, How
 
 **Petrie, Wm Mathew F.** - The Revolution of Civilisation (Harper and Bros. 1922) [Available](https://archive.org/details/revolutionsofciv00petruoft "Archive.org")
 
-**Popper, K. R.** - The Open Society and Its Enemies (George Routledge and Sons Ltd.) [Available](https://archive.org/details/in.ernet.dli.2015.59272 "Archive.org")
+**Popper, K. R.** - The Open Society and Its Enemies (George Routledge and Sons Ltd.) [Volume I](https://archive.org/details/in.ernet.dli.2015.59272) · [Volume II](https://archive.org/details/in.ernet.dli.2015.33968)
 
 **Sorokin, Pitirim A.** - Crisis of our Age (1946) [Available](https://archive.org/details/crisisofourageso0000soro_b1e0 "Internet Archive · Dutton, 1946")
-Social and Cultural Dynamics (American Book Company - 1937-41 4vols.) [Available](https://archive.org/details/in.ernet.dli.2015.187174 "Internet Archive · Sorokin, volume I, 1937")
+Social and Cultural Dynamics (American Book Company - 1937-41 4vols.) [Volume I (1937)](https://archive.org/details/in.ernet.dli.2015.187174)
 
 **Weber, Alfred** - Farewell To European History (Yale University Press - 1949) [Available](https://archive.org/details/FareWellToEuropeanHistory "Archive.org")
 
 ### General References:
 
-**Dante, Alighieri** - The Divine Comedy, The Carlyle-Wicksteed Translation (Modern Library) [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/8800)
+**Dante, Alighieri** - The Divine Comedy, The Carlyle-Wicksteed Translation (Modern Library) [Modern Library edition record](https://openlibrary.org/books/OL53094344M)
 
 **Dostojevski, Fjodor** - The Brothers Karamazoff (Modern Library) [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/28054)
 The Idiot (Modern Library) [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/2638)
@@ -2897,7 +2897,7 @@ Western Political Heritage (Prentice Hall 1949) [Available](https://archive.org/
 
 **Hook, Sidney** - The Hero in History (John Day Company, N.Y.) [Available](https://archive.org/details/heroinhistorystu00hook_0 "Internet Archive · John Day, 1943")
 
-**Jaeger, Werner** - Paideia (translated by Gilbert Highet - Oxford University Press - 1945) [Available](https://archive.org/details/paideiaidealsofg01jaeg "Archive.org")
+**Jaeger, Werner** - Paideia (translated by Gilbert Highet - Oxford University Press - 1945) [Available](https://archive.org/details/paideiaidealsofg0001wern "Internet Archive · volume I, 1945")
 
 **Lindsay, A. D.** - The Modern Democratic State (Oxford University Press - 1947) [Available](https://archive.org/details/moderndemocratic00lind "Archive.org")
 
@@ -2905,15 +2905,15 @@ Western Political Heritage (Prentice Hall 1949) [Available](https://archive.org/
 
 **Sartre, Jean-Paul** - Existentialism (Philosophical Library 1947) [Available](https://archive.org/details/existentialism0000sart "Archive.org")
 
-**Spinoza, Baruch** - Spinoza's Works (translated by R.H.M. Elwes, London, George Bell and Sons - 1891) [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/3800)
+**Spinoza, Baruch** - Spinoza's Works (translated by R.H.M. Elwes, London, George Bell and Sons - 1891) [Volume I](https://archive.org/details/chiefworksofbene01spin) · [Volume II](https://archive.org/details/chiefworksofbene02spin)
 
 **Tolstoy, Leo** - War and Peace (Epilogue, Modern Library) [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/2600)
 
-**Watkins, Frederick** - The Political Tradition of the West (Harvard University Press - 1948) [Available](https://archive.org/details/politicaltraditi0000watk "Archive.org")
+**Watkins, Frederick** - The Political Tradition of the West (Harvard University Press - 1948) [Available](https://archive.org/details/in.ernet.dli.2015.59384 "Internet Archive · 1948 edition")
 
 **Whitehead** - Adventure of Ideas (Macmillan - 1937) [Available](https://archive.org/details/adventuresofidea00whitrich "Internet Archive · 1933 Macmillan edition")
 
-**Wolfson, Harry** - The Philosophy of Spinoza (2 vols.) [Available](https://archive.org/details/philosophyofspin033315mbp "Internet Archive · Wolfson, volume I, 1934")
+**Wolfson, Harry** - The Philosophy of Spinoza (2 vols.) [Volume I](https://archive.org/details/philosophyofspin033315mbp) · [Volume II](https://archive.org/details/in.ernet.dli.2015.188641)
 
 **McIlwain, Charles** - Growth of Political Thought in the West (Macmillan Company 1932) [Available](https://archive.org/details/in.ernet.dli.2015.164038 "Archive.org")
 
@@ -2933,7 +2933,7 @@ Relative Archaism: A New Fallacy and Mr. Toynbee. J.W. Dowling. Journal of Philo
 
 Reviews of Study of History - Toynbee. Journal of the History of Ideas 9:93-124. January 1948 [Available (vol. 9 index)](https://archive.org/details/sim_journal-of-the-history-of-ideas_1948_9_index "Archive.org")
 
-Religion in Toynbee's History. J.H.Nichols. Journal of Religion 28:99-119. April 1948. [Available (vol. 28 index)](https://archive.org/details/sim_journal-of-religion_1948_28_index "Archive.org")
+Religion in Toynbee's History. J.H.Nichols. Journal of Religion 28:99-119. April 1948. [Article record](https://doi.org/10.1086/483689)
 
 Some Recent Ideas of Progress. W.Thomas. Personalist. 29:128-36. April 1948. [Available (Vol. 29, Iss. 2)](https://archive.org/details/pacific-philosophical-quarterly_1948-04_29_2 "Archive.org")
 
@@ -2945,7 +2945,7 @@ Toynbee's Nine Books of History Against the Pagans. M. Patrick. Antioch Review 7
 
 ### Articles on Spengler:
 
-Decline of the West in Actual Progress, Hibbert Journal, January 1933: 179-95. [Available (Vol. 31, Iss. 2)](https://archive.org/details/sim_the-hibbert-journal-a-quarterly-review-of-religion_1932-1933_31_2 "Archive.org")
+Decline of the West in Actual Progress, Hibbert Journal, January 1933: 179-95. [January 1935 issue (vol. 33, no. 2)](https://archive.org/details/sim_the-hibbert-journal-a-quarterly-review-of-religion_1934-1935_33_2)
 
 Spenglerian Finance - A.A.H. Sparrow, English Review 47:855-71 April 1936. [Available (Apr 1936 issue)](https://archive.org/details/sim_english-review-uk_1936-04_62 "Archive.org")
 
