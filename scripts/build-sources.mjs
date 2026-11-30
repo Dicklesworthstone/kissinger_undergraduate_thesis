@@ -2,6 +2,8 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOCUMENTS, renderMarkdown } from './build-readers.mjs';
+import { buildBibliographyIndex } from './build-bibliography.mjs';
+import { matchBibliographyLinks, renderBibliographyLinks } from './bibliography-links.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -15,8 +17,9 @@ export function sourceHost(value) {
   } catch (_) { return null; }
 }
 
-export function renderSources(notes) {
+export function renderSources(notes, bibliography = []) {
   const linked = notes.filter((note) => note.linked).length;
+  const bibliographyMatches = matchBibliographyLinks(notes, bibliography);
   const hosts = [...new Set(notes.flatMap((note) => note.links.map((link) => sourceHost(link.href))).filter(Boolean))].sort();
   const cards = notes.map((note) => {
     const websites = [...new Set(note.links.map((link) => sourceHost(link.href)).filter(Boolean))];
@@ -31,7 +34,7 @@ export function renderSources(notes) {
   <header><h2><a href="#${escapeHtml(encodeURIComponent(note.id))}">Source note <code>[^${escapeHtml(note.label)}]</code></a></h2><span class="source-kind">${note.linked ? 'Referenced in the text' : 'Unlinked source note'}</span></header>
   <div class="source-body">${note.html}</div>
   <p class="source-location"><a href="${escapeHtml(href(note.id))}">Open this note in the thesis</a>${websites.length ? `<span>Source websites: ${websites.map(escapeHtml).join(', ')}</span>` : ''}</p>
-  ${references}
+  ${references}${renderBibliographyLinks(bibliographyMatches.get(note.id))}
 </article>`;
   }).join('\n');
   return `<!doctype html>
@@ -84,7 +87,8 @@ export async function buildSources({ root = ROOT, check = false } = {}) {
   const source = await readFile(path.join(root, DOCUMENTS[0].source), 'utf8');
   const { sourceNotes: notes } = renderMarkdown(source);
   if (!Array.isArray(notes) || !notes.length) throw new Error('The thesis source catalog is empty.');
-  const html = renderSources(notes);
+  const { bibliography } = buildBibliographyIndex(source);
+  const html = renderSources(notes, bibliography);
   const json = JSON.stringify({ version: 1, document: 'thesis', title: DOCUMENTS[0].title,
     canonical: 'https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html',
     notes: notes.map(({ html: _html, ...note }) => note) }, null, 2) + '\n';
