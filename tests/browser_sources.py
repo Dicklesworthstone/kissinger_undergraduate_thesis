@@ -1,7 +1,7 @@
 """Source discovery, citation navigation, and no-JavaScript checks in both Pages roots."""
 import json
 import unittest
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 from playwright.sync_api import expect
 import browser_smoke as smoke
 
@@ -10,6 +10,37 @@ class SourcesTests(unittest.TestCase):
     setUpClass = classmethod(smoke.BrowserRegressionTests.setUpClass.__func__)
     tearDownClass = classmethod(smoke.BrowserRegressionTests.tearDownClass.__func__)
     page = smoke.BrowserRegressionTests.page
+
+    def test_chapter_filters_preserve_context_and_history(self):
+        catalog = json.loads((smoke.ROOT / 'sources.json').read_text())
+        chapter = 'History-as-Intuition (Spengler)'
+        matches = [note for note in catalog['notes'] if any(
+            ref['section'] == chapter or ref['section'].startswith(chapter + ' › ')
+            for ref in note['references'])]
+        target = next(note for note in catalog['notes'] if not note['linked'])
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                page.goto(self.urls[mode] + 'sources.html?' + urlencode({'section': chapter}))
+                expect(page.locator('#sources-section')).to_have_value(chapter)
+                expect(page.locator('#sources-status')).to_contain_text(f'{len(matches)} source notes match')
+                choices = page.locator('#sources-section option').all_text_contents()
+                self.assertFalse(any(value.startswith(('Source note ', 'Inline note ')) for value in choices))
+                self.assertTrue(page.locator('.source-card:visible').evaluate_all(
+                    '''(cards, chapter) => cards.every(card => [...card.querySelectorAll('.source-references li:not([hidden]) [data-source-passage]')]
+                      .every(link => link.textContent === chapter || link.textContent.startsWith(chapter + ' › ')))''', chapter))
+                subsection = next(ref['section'] for note in matches for ref in note['references']
+                                  if ref['section'].startswith(chapter + ' › '))
+                page.locator('#sources-section').select_option(subsection)
+                self.assertIn('section=', page.url)
+                page.go_back()
+                expect(page.locator('#sources-section')).to_have_value(chapter)
+                page.reload()
+                expect(page.locator('#sources-section')).to_have_value(chapter)
+                page.goto(self.urls[mode] + 'sources.html?' + urlencode({'section': chapter}) + '#' + quote(target['id'], safe=''))
+                expect(page.locator('#sources-section')).to_have_value('')
+                expect(page.locator('#' + target['id'])).to_be_visible()
+                self.assertNotIn('section=', page.url)
+                self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 391)
 
     def test_filters_history_and_exact_citation_navigation(self):
         for mode in self.urls:

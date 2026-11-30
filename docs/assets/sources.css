@@ -1,5 +1,6 @@
 .sources-main { max-width: 1120px; }
 .sources-filter { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; padding: 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: .7rem; }
+.sources-section-field { grid-column: 1 / -1; min-width: 0; }
 .sources-filter label { display: block; margin-bottom: .4rem; font-size: .85rem; font-weight: 600; }
 .sources-filter input, .sources-filter select { width: 100%; min-width: 0; min-height: 2.75rem; padding: .5rem .65rem; color: var(--text); background: var(--page-bg); border: 1px solid var(--line); border-radius: .4rem; }
 .sources-filter-actions { grid-column: 1 / -1; display: flex; gap: .6rem; flex-wrap: wrap; }
