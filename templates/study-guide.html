@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0ea5e9">
+  <title>Study Guide — The Meaning of History</title>
+  <meta name="description" content="Search all {{questionCount}} study questions, explore the synthesis and outline, and return to related sections of Kissinger’s thesis.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="assets/study-guide.css">
+  <link rel="stylesheet" href="assets/offline.css">
+  <script src="assets/search-core.js" defer></script>
+  <script src="assets/study-guide.js" defer></script>
+  <script src="assets/offline.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#study-results">Skip to study materials</a>
+  <header class="study-header">
+    <a class="study-brand" href="index.html">The Meaning of History</a>
+    <nav aria-label="Edition navigation"><a href="index.html">Explorer</a><a href="kissinger_thesis.html">Read thesis</a><a href="sources.html">Source notes</a><a href="bibliography.html">Bibliography</a></nav>
+  </header>
+  <main>
+    <section class="study-intro" aria-labelledby="study-title">
+      <p class="eyebrow">Read · Question · Return to the text</p>
+      <h1 id="study-title">A guide to the study materials</h1>
+      <p class="study-lead">Start with a thesis section or a question. Explore the generated interpretation, then return to the original argument.</p>
+      <nav class="study-overview" aria-label="Types of study material">{{typeLinks}}</nav>
+      <p class="study-explanation"><strong>These are generated study aids.</strong> Topical routes reuse the explicit names and topics already linked in the summary, outline, and mindmap. They are starting points for reading, not citations or verification of generated claims. All {{questionCount}} questions remain available, including {{unassignedQuestionCount}} without a supplied thesis route.</p>
+      <section data-offline-panel aria-label="Offline reading" hidden></section>
+    </section>
+    <form id="study-filters" class="study-filters" role="search" hidden>
+      <div class="study-query-field"><label for="study-query">Search questions, headings, and outline notes</label><input id="study-query" type="search" maxlength="200" placeholder="Try Kant freedom or challenge response" aria-describedby="study-search-help" autocomplete="off" spellcheck="false"></div>
+      <div class="study-filter-fields">
+        <div><label for="study-section">Topical thesis section</label><select id="study-section"><option value="all">All materials</option><option value="unassigned">No supplied thesis route</option>{{sectionOptions}}</select></div>
+        <div><label for="study-type">Study material</label><select id="study-type"><option value="all">All types</option><option value="question">Questions</option><option value="synthesis">Synthesis</option><option value="outline">Outline &amp; map</option></select></div>
+        <button type="submit">Find materials</button><button type="button" id="study-clear">Clear filters</button>
+      </div>
+      <p id="study-search-help">Matches every space-separated term, in any order. A section includes its subsections. Generated answer text is available through each question’s answer link.</p>
+    </form>
+    <nav class="study-section-links" aria-label="Browse topical thesis sections" hidden>{{sectionLinks}}</nav>
+    <p id="study-status" class="study-status" role="status" aria-live="polite">{{entryCount}} study materials: {{questionCount}} questions, {{synthesisCount}} synthesis sections, and {{outlineCount}} connected outline/map entries.</p>
+    <p id="study-location-notice" class="study-notice" role="status" hidden></p>
+    <noscript><p class="study-notice">Every question, synthesis section, and outline/map entry is available below. Use the material-type links or your browser’s Find command to navigate.</p></noscript>
+    <div id="study-results" tabindex="-1">
+      <p id="study-empty" class="study-empty" hidden>No materials match these filters. Try fewer search terms, choose another section, or clear the filters.</p>
+      {{collections}}
+    </div>
+    <button id="study-more" class="study-more" type="button" hidden>Show more materials</button>
+  </main>
+  <footer><a href="#study-title">Back to study guide</a> · <a href="kissinger_thesis.html">Read the thesis</a> · <a href="study-guide.json" download>Download the study index</a></footer>
+</body>
+</html>

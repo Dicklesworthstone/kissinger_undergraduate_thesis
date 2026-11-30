@@ -9,6 +9,7 @@ import { connectOutlineTokens, parseMindmap } from './outline-map.mjs';
 import { addRelatedReading } from './related-reading.mjs';
 import { collectSourceNotes, sourceNoteId } from './source-catalog.mjs';
 import { addChapterSourceLinks } from './chapter-source-links.mjs';
+import { addStudyGuideLinks, collectStudyEntries } from './study-guide.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const PREFIX = 'henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf';
@@ -227,7 +228,7 @@ function renderToc(headings, documentId) {
   return html;
 }
 
-export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOut = false } = {}) {
+export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOut = false, studyEntries } = {}) {
   const md = new MarkdownIt({ html: false, linkify: true, typographer: true, breaks: false, xhtmlOut }).use(footnote);
   preserveSourceNotes(md);
   assignAnchors(md);
@@ -237,11 +238,12 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
   const sourceNotes = collectSourceNotes(md, tokens, env, {
     documentFile: (DOCUMENTS.find((document) => document.id === documentId) || DOCUMENTS[0]).output,
   });
-  const readingTokens = ['outline', 'summary'].includes(documentId)
+  let readingTokens = ['outline', 'summary'].includes(documentId)
     ? addRelatedReading(tokens, env.headings, DOCUMENTS[0].output)
     : documentId === 'thesis' && !xhtmlOut
       ? addChapterSourceLinks(tokens, env.headings, sourceNotes)
       : tokens;
+  if (documentId === 'thesis' && !xhtmlOut && studyEntries) readingTokens = addStudyGuideLinks(readingTokens, env.headings, studyEntries);
   const outline = documentId === 'outline' && mapTree ? connectOutlineTokens(readingTokens, mapTree) : null;
   const html = md.renderer.render(outline?.tokens || readingTokens, md.options, env);
   return {
@@ -260,12 +262,14 @@ export async function buildReaders({ root = ROOT, check = false } = {}) {
   const template = await readFile(path.join(root, 'templates/reader.html'), 'utf8');
   const outputs = new Map();
   const stats = [];
-  for (const doc of DOCUMENTS) {
-    const source = await readFile(path.join(root, doc.source), 'utf8');
-    const mapTree = doc.id === 'outline'
-      ? parseMindmap(await readFile(path.join(root, 'content/mindmap.mmd'), 'utf8')).root
-      : undefined;
-    const rendered = renderMarkdown(source, { documentId: doc.id, mapTree });
+  const sources = await Promise.all(DOCUMENTS.map(doc => readFile(path.join(root, doc.source), 'utf8')));
+  const { root: mapTree, nodes } = parseMindmap(await readFile(path.join(root, 'content/mindmap.mmd'), 'utf8'));
+  const aids = Object.fromEntries(DOCUMENTS.slice(1).map((doc, index) => [doc.id,
+    renderMarkdown(sources[index + 1], { documentId: doc.id, mapTree })]));
+  const studyEntries = collectStudyEntries({ ...aids, nodes });
+  for (const [index, doc] of DOCUMENTS.entries()) {
+    const source = sources[index];
+    const rendered = aids[doc.id] || renderMarkdown(source, { documentId: doc.id, studyEntries });
     for (const directory of ['', 'docs/']) {
       const values = {
         id: doc.id,
