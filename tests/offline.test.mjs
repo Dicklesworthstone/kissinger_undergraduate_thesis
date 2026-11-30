@@ -35,6 +35,7 @@ async function workerHarness(scope = 'https://edition.example/project/') {
   const listeners = new Map();
   const storage = new Map();
   const blocked = new Set();
+  const pausedDownloads = new Map();
   const notifications = [];
   const built = await readFile(new URL('sw.js', root), 'utf8');
   const edition = JSON.parse(built.match(/const EDITION = (.+);/)[1]);
@@ -82,6 +83,8 @@ async function workerHarness(scope = 'https://edition.example/project/') {
     async fetch(url) {
       const href = key(url);
       const relative = new URL(href).pathname.slice(new URL(scope).pathname.length);
+      const pause = pausedDownloads.get(relative);
+      if (pause) { pause.started(); await pause.wait; }
       if (offline) throw new Error('Offline');
       if (blocked.has(relative)) return new Response('unavailable', { status: 503 });
       return new Response(resources.get(relative));
@@ -91,6 +94,14 @@ async function workerHarness(scope = 'https://edition.example/project/') {
   vm.runInNewContext(template.replace('/* OFFLINE_EDITION */', JSON.stringify(edition)), sandbox);
   return {
     caches, blocked, notifications, setOffline: value => { offline = value; }, failState: value => { stateWriteFails = value; },
+    pauseDownload(path) {
+      let started;
+      let release;
+      const requested = new Promise(resolve => { started = resolve; });
+      const wait = new Promise(resolve => { release = resolve; });
+      pausedDownloads.set(path, { started, wait });
+      return { requested, release() { pausedDownloads.delete(path); release(); } };
+    },
     async message(type) {
       const messages = [];
       let done;
@@ -201,4 +212,61 @@ test('partial eviction and interrupted staging copies remain removable without a
   assert.equal((await worker.message('REMOVE')).result.removable, false);
   assert.deepEqual(await worker.caches.keys(), [otherName]);
   assert.equal(await (await other.match(otherScope + 'index.html')).text(), 'another saved publication');
+});
+
+
+test('concurrent saves and removals fail immediately without queuing delayed mutations', async () => {
+  const worker = await workerHarness();
+  const original = (await worker.message('SAVE')).result.saved;
+  const notificationsBefore = worker.notifications.length;
+  const pause = worker.pauseDownload('index.html');
+  const saving = worker.message('SAVE');
+  await pause.requested;
+  let secondSaveResult;
+  let removeResult;
+  const secondSave = worker.message('SAVE').then(result => { secondSaveResult = result; });
+  const removing = worker.message('REMOVE').then(result => { removeResult = result; });
+  try {
+    // INFO stays available during a held download and also lets the immediately
+    // rejected mutation promises settle, without using a timing-based sleep.
+    const during = (await worker.message('INFO')).result;
+    assert.equal(during.saved.cache, original.cache);
+    assert.equal(secondSaveResult?.type, 'error', 'A competing SAVE must not wait in a queue');
+    assert.equal(removeResult?.type, 'error', 'A competing REMOVE must not wait in a queue');
+    for (const result of [secondSaveResult, removeResult]) {
+      assert.match(result.message, /Another offline operation.*try again/);
+    }
+    assert.equal(worker.notifications.length, notificationsBefore, 'Rejected mutations must not publish a change');
+    const cached = await worker.request('./');
+    assert.match(await cached.text(), /Search the edition/, 'The previous edition remains readable during a download');
+  } finally {
+    pause.release();
+    await Promise.allSettled([saving, secondSave, removing]);
+  }
+
+  const finished = await saving;
+  assert.equal(finished.type, 'result');
+  assert.notEqual(finished.result.saved.cache, original.cache);
+  assert.equal((await worker.message('INFO')).result.saved.cache, finished.result.saved.cache,
+    'The rejected REMOVE must not run later and erase the completed save');
+  assert.equal(worker.notifications.length, notificationsBefore + 2, 'Only the completed SAVE notifies the two reader tabs');
+  assert.equal((await worker.message('REMOVE')).result.saved, null, 'The reader can explicitly retry removal once the save completes');
+});
+
+test('a failed held save releases the mutation guard and keeps the previous edition', async () => {
+  const worker = await workerHarness();
+  const original = (await worker.message('SAVE')).result.saved;
+  const pause = worker.pauseDownload('index.html');
+  const saving = worker.message('SAVE');
+  await pause.requested;
+  worker.blocked.add('index.html');
+  pause.release();
+  const failed = await saving;
+  assert.equal(failed.type, 'error');
+  assert.equal((await worker.message('INFO')).result.saved.cache, original.cache);
+  worker.blocked.clear();
+  const retried = await worker.message('SAVE');
+  assert.equal(retried.type, 'result', 'Failure must release the guard so a later retry can succeed');
+  assert.notEqual(retried.result.saved.cache, original.cache);
+  assert.equal((await worker.message('REMOVE')).result.saved, null);
 });

@@ -5,7 +5,7 @@ const SCOPE = self.registration.scope;
 const PREFIX = `kissinger-offline:${encodeURIComponent(SCOPE)}:`;
 const STATE_CACHE = `${PREFIX}state`;
 const STATE_URL = new URL('__offline_state__', SCOPE).href;
-let operations = Promise.resolve();
+let mutationInProgress = false;
 
 self.addEventListener('install', (event) => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
@@ -35,10 +35,15 @@ async function information() {
     bytes: EDITION.files.reduce((sum, file) => sum + file.bytes, 0) };
 }
 
-function serialize(operation) {
-  const job = operations.then(operation, operation);
-  operations = job.catch(() => {});
-  return job;
+async function mutate(operation) {
+  // A page can time out while waiting for another tab. Do not queue a save or
+  // removal that would run after its caller has already reported failure.
+  if (mutationInProgress) {
+    throw new Error('Another offline operation is already running. Wait for it to finish, then try again.');
+  }
+  mutationInProgress = true;
+  try { return await operation(); }
+  finally { mutationInProgress = false; }
 }
 
 async function saveEdition(progress) {
@@ -126,8 +131,8 @@ self.addEventListener('message', (event) => {
   event.waitUntil((async () => {
     try {
       const result = event.data.type === 'SAVE'
-        ? await serialize(async () => publishChange('SAVE', await saveEdition((progress) => send({ type: 'progress', ...progress }))))
-        : event.data.type === 'REMOVE' ? await serialize(async () => publishChange('REMOVE', await removeEdition())) : await information();
+        ? await mutate(async () => publishChange('SAVE', await saveEdition((progress) => send({ type: 'progress', ...progress }))))
+        : event.data.type === 'REMOVE' ? await mutate(async () => publishChange('REMOVE', await removeEdition())) : await information();
       send({ type: 'result', result });
     } catch (error) {
       send({ type: 'error', message: error.name === 'QuotaExceededError'
