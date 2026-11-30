@@ -1,6 +1,10 @@
 #edition-search { margin-top: 2.5rem; }
 #edition-search label { display: block; font-size: 1.125rem; font-weight: 600; margin-bottom: .65rem; }
 #edition-search form > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+#edition-search .edition-search-options { margin-top: .75rem; gap: .75rem 1rem; }
+#edition-search .edition-search-options label { flex: 1 1 12rem; margin: 0; font-size: .875rem; }
+.edition-search-options select { display: block; width: 100%; min-height: 2.75rem; margin-top: .25rem; border: 1px solid #94a3b8; border-radius: .5rem; padding: .5rem; background: #fff; color: #0f172a; }
+.dark .edition-search-options select { background: #0f172a; color: #f1f5f9; }
 #edition-phrase { min-width: 0; flex: 1; border-radius: .5rem; padding: .5rem .75rem; border: 1px solid #94a3b8; background: transparent; }
 #edition-search button[type=submit] { padding: .5rem 1rem; border-radius: .5rem; background: #2563eb; color: white; }
 #edition-search [data-search-clear] { padding: .5rem; text-decoration: underline; }

@@ -100,7 +100,7 @@
             and a concise summary.
           </p>
           <div class="mt-6 flex flex-wrap gap-3">
-            <a data-search-source="Thesis" href="kissinger_thesis.html" class="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white shadow-glow hover:bg-brand-700 transition">
+            <a data-search-source="Thesis" data-search-document="thesis" href="kissinger_thesis.html" class="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white shadow-glow hover:bg-brand-700 transition">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5"><path d="M11.25 4.533A9.707 9.707 0 0 0 6 3a9.735 9.735 0 0 0-3.25.555.75.75 0 0 0-.5.707v14.25a.75.75 0 0 0 1 .707A8.237 8.237 0 0 1 6 18.75c1.995 0 3.823.707 5.25 1.886V4.533ZM12.75 20.636A8.214 8.214 0 0 1 18 18.75c.966 0 1.89.166 2.75.47a.75.75 0 0 0 1-.708V4.262a.75.75 0 0 0-.5-.707A9.735 9.735 0 0 0 18 3a9.707 9.707 0 0 0-5.25 1.533v16.103Z"/></svg>
               Read Thesis (HTML)
             </a>
@@ -123,8 +123,25 @@
             <button type="submit">Search</button>
             <button type="button" data-search-clear hidden>Clear</button>
           </div>
+          <div class="edition-search-options">
+            <label for="edition-mode">Match
+              <select id="edition-mode" name="mode" aria-describedby="edition-search-help">
+                <option value="phrase">Exact phrase</option>
+                <option value="all">All words</option>
+                <option value="any">Any word</option>
+              </select>
+            </label>
+            <label for="edition-document">Search in
+              <select id="edition-document" name="document">
+                <option value="all">All three documents</option>
+                <option value="thesis">Thesis</option>
+                <option value="outline">Generated outline</option>
+                <option value="summary">Generated summary and questions</option>
+              </select>
+            </label>
+          </div>
         </form>
-        <p id="edition-search-help">Searches the thesis and generated study aids. Matches ignore capitalization and typographic quote or dash differences. Copy this page’s address to share a search.</p>
+        <p id="edition-search-help">Exact phrase finds the words together. All words and Any word match space-separated terms anywhere in a passage, including within longer words. Matches ignore capitalization and typographic quote or dash differences; punctuation stays literal. Copy this page’s address to share the query and filters.</p>
         <p role="status"></p>
         <div class="edition-results"></div>
       </section>
@@ -167,7 +184,7 @@
           <p class="mt-1 text-sm text-slate-600/80 dark:text-slate-300/80">An at‑a‑glance visualization of core ideas.</p>
         </a>
 
-        <a data-search-source="Generated outline" href="henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_mindmap_outline.html" class="group block rounded-xl border border-black/5 dark:border-white/10 bg-white/60 dark:bg-white/5 p-5 ring-1 ring-inset ring-black/5 dark:ring-white/10 hover:bg-white/80 dark:hover:bg-white/10 hover:ring-black/10 dark:hover:ring-white/20 transition reveal" title="Reader view (HTML)">
+        <a data-search-source="Generated outline" data-search-document="outline" href="henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_mindmap_outline.html" class="group block rounded-xl border border-black/5 dark:border-white/10 bg-white/60 dark:bg-white/5 p-5 ring-1 ring-inset ring-black/5 dark:ring-white/10 hover:bg-white/80 dark:hover:bg-white/10 hover:ring-black/10 dark:hover:ring-white/20 transition reveal" title="Reader view (HTML)">
           <div class="flex items-center justify-between">
             <div class="h-10 w-10 grid place-items-center rounded-md bg-emerald-600/15 text-emerald-700 dark:bg-emerald-600/25 dark:text-emerald-100">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12"/></svg>
@@ -191,7 +208,7 @@
 
 
 
-        <a data-search-source="Generated summary and questions" href="henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_summary.html" class="group block rounded-xl border border-black/5 dark:border-white/10 bg-white/60 dark:bg-white/5 p-5 ring-1 ring-inset ring-black/5 dark:ring-white/10 hover:bg-white/80 dark:hover:bg-white/10 hover:ring-black/10 dark:hover:ring-white/20 transition reveal" title="Reader view (HTML)">
+        <a data-search-source="Generated summary and questions" data-search-document="summary" href="henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_summary.html" class="group block rounded-xl border border-black/5 dark:border-white/10 bg-white/60 dark:bg-white/5 p-5 ring-1 ring-inset ring-black/5 dark:ring-white/10 hover:bg-white/80 dark:hover:bg-white/10 hover:ring-black/10 dark:hover:ring-white/20 transition reveal" title="Reader view (HTML)">
           <div class="flex items-center justify-between">
             <div class="h-10 w-10 grid place-items-center rounded-md bg-rose-600/15 text-rose-700 dark:bg-rose-600/25 dark:text-rose-100">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg>

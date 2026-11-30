@@ -2,7 +2,8 @@
 (() => {
   'use strict';
 
-  const { normalizeText, prepareText, findLiteralRange, makeExcerpt } = globalThis.ReaderSearch;
+  const { normalizeText, prepareText, findLiteralRange, makeExcerpt,
+    normalizeMode, prepareQuery, findQueryRanges, makeExcerptParts } = globalThis.ReaderSearch;
   const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
 
   function createStorage(getStorage) {
@@ -490,7 +491,35 @@
     searchInput.autocomplete = 'off';
     searchInput.spellcheck = false;
     searchInput.placeholder = 'Search the entire document';
-    const searchStatus = element('p', 'reader-status', 'Search words or an exact phrase. Matching ignores capitalization.');
+    const searchOptions = element('div', 'reader-search-options');
+    function searchSelect(id, title, choices) {
+      const label = element('label', 'reader-field-label', title);
+      label.htmlFor = id;
+      const select = element('select', 'reader-input');
+      select.id = id;
+      for (const [value, title] of choices) {
+        const option = element('option', '', title);
+        option.value = value;
+        select.append(option);
+      }
+      label.append(select);
+      searchOptions.append(label);
+      return select;
+    }
+    const searchMode = searchSelect('readerSearchMode', 'Match', [
+      ['phrase', 'Exact phrase'], ['all', 'All words'], ['any', 'Any word']
+    ]);
+    const hasSourceNotes = passages.some(passage => passage.node.closest('.footnotes,.unlinked-notes'));
+    const searchScope = searchSelect('readerSearchScope', 'Search in', [
+      ['all', 'Entire document'],
+      ...(hasSourceNotes ? [['text', 'Main text without source notes'], ['notes', 'Source notes only']] : [])
+    ]);
+    searchScope.parentElement.hidden = !hasSourceNotes;
+    const searchHelp = element('p', 'reader-status', 'Exact phrase finds the words together. All words and Any word match space-separated terms anywhere in a passage, including within longer words. Punctuation stays literal. Press Enter to save the query and filters in this page’s address.');
+    searchHelp.id = 'readerSearchHelp';
+    searchInput.setAttribute('aria-describedby', searchHelp.id);
+    searchMode.setAttribute('aria-describedby', searchHelp.id);
+    const searchStatus = element('p', 'reader-status', 'Enter a word or phrase to search.');
     searchStatus.id = 'readerSearchStatus';
     searchStatus.setAttribute('role', 'status');
     searchStatus.setAttribute('aria-live', 'polite');
@@ -501,16 +530,46 @@
     const searchEdition = element('a', 'reader-tool-button', 'Search all three documents');
     searchEdition.id = 'readerSearchEdition';
     searchEdition.href = 'index.html';
-    search.body.append(searchLabel, searchInput, searchStatus, searchEdition, searchResults, searchMore);
+    search.body.append(searchLabel, searchInput, searchOptions, searchHelp, searchStatus, searchEdition, searchResults, searchMore);
     let searchMatches = [];
     let shownMatches = 0;
     let searchTimer;
     const batchSize = 20;
+    let refreshSearchContext = () => {};
+
+    function cleanSearchScope(value) {
+      return hasSourceNotes && ['text', 'notes'].includes(value) ? value : 'all';
+    }
+
+    function searchURL(anchor) {
+      const url = new URL(window.location.href);
+      const query = normalizeText(searchInput.value).slice(0, 200);
+      const mode = normalizeMode(searchMode.value);
+      const scope = cleanSearchScope(searchScope.value);
+      if (query) url.searchParams.set('q', query);
+      else url.searchParams.delete('q');
+      if (mode !== 'phrase') url.searchParams.set('mode', mode);
+      else url.searchParams.delete('mode');
+      if (scope !== 'all') url.searchParams.set('scope', scope);
+      else url.searchParams.delete('scope');
+      if (anchor) url.hash = anchor;
+      return url;
+    }
+
+    function updateSearchURL() {
+      const url = searchURL();
+      if (url.href !== window.location.href) {
+        try { window.history.pushState(null, '', url); } catch (_) { /* Search also works in local files. */ }
+      }
+      refreshSearchContext();
+    }
 
     function updateEditionSearch() {
       const url = new URL('index.html', window.location.href);
       const query = normalizeText(searchInput.value).slice(0, 200);
       if (query) url.searchParams.set('q', query);
+      const mode = normalizeMode(searchMode.value);
+      if (mode !== 'phrase') url.searchParams.set('mode', mode);
       searchEdition.href = url.href;
     }
 
@@ -518,15 +577,16 @@
       const fragment = document.createDocumentFragment();
       const end = Math.min(shownMatches + batchSize, searchMatches.length);
       for (let index = shownMatches; index < end; index++) {
-        const { passage, range } = searchMatches[index];
+        const { passage, ranges } = searchMatches[index];
         const item = element('li');
         const link = element('a', 'reader-search-result');
-        link.href = `#${encodeURIComponent(passage.node.id)}`;
+        link.href = searchURL(passage.node.id).href;
         link.dataset.readerTarget = passage.node.id;
         const context = element('span', 'reader-result-context', passage.section || 'Document');
         const snippet = element('span', 'reader-result-snippet');
-        const excerpt = makeExcerpt(passage.text, range);
-        snippet.append(document.createTextNode(excerpt.before), element('mark', '', excerpt.match), document.createTextNode(excerpt.after));
+        for (const part of makeExcerptParts(passage.text, ranges)) {
+          snippet.append(part.match ? element('mark', '', part.text) : document.createTextNode(part.text));
+        }
         link.append(context, snippet);
         item.append(link);
         fragment.append(item);
@@ -540,46 +600,61 @@
         : 'No passages match. Try a different word or a shorter phrase.';
     }
 
-    function runSearch() {
+    function runSearch(writeHistory = false) {
       clearTimeout(searchTimer);
       updateEditionSearch();
+      if (writeHistory) updateSearchURL();
       const query = normalizeText(searchInput.value);
       searchResults.replaceChildren();
       searchMatches = [];
       shownMatches = 0;
       searchMore.hidden = true;
       if (!query) {
-        searchStatus.textContent = 'Search words or an exact phrase. Matching ignores capitalization.';
+        searchStatus.textContent = 'Enter a word or phrase to search.';
         return;
       }
-      const preparedQuery = prepareText(query);
+      const preparedQuery = prepareQuery(query, searchMode.value);
+      const scope = cleanSearchScope(searchScope.value);
       for (const passage of passages) {
-        const range = findLiteralRange(passage.text, preparedQuery, passage.prepared);
-        if (range) searchMatches.push({ passage, range });
+        const isSourceNote = Boolean(passage.node.closest('.footnotes,.unlinked-notes'));
+        if ((scope === 'text' && isSourceNote) || (scope === 'notes' && !isSourceNote)) continue;
+        const ranges = findQueryRanges(passage.text, preparedQuery, passage.prepared);
+        if (ranges.length) searchMatches.push({ passage, ranges });
       }
       appendResults();
     }
     searchInput.addEventListener('input', () => {
       updateEditionSearch();
       clearTimeout(searchTimer);
+      searchResults.replaceChildren();
+      searchMore.hidden = true;
+      searchStatus.textContent = searchInput.value ? 'Searching…' : '';
       searchTimer = setTimeout(runSearch, 140);
     });
     searchInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') { event.preventDefault(); runSearch(); searchResults.querySelector('a')?.focus(); }
+      if (event.key === 'Enter') { event.preventDefault(); runSearch(true); searchResults.querySelector('a')?.focus(); }
     });
+    for (const control of [searchMode, searchScope]) control.addEventListener('change', () => runSearch(true));
     searchMore.addEventListener('click', appendResults);
     searchResults.addEventListener('click', (event) => {
       const link = event.target.closest('a[data-reader-target]');
       if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
+      updateSearchURL();
       navigateTo(document.getElementById(link.dataset.readerTarget), search.dialog);
     });
     searchButton.addEventListener('click', () => openDialog(search.dialog, searchButton, searchInput));
     const incomingQuery = normalizeText(new URLSearchParams(window.location.search).get('q')).slice(0, 200);
-    if (incomingQuery) {
-      searchInput.value = incomingQuery;
+    function restoreSearch() {
+      const params = new URLSearchParams(window.location.search);
+      searchInput.value = normalizeText(params.get('q')).slice(0, 200);
+      searchMode.value = normalizeMode(params.get('mode'));
+      searchScope.value = cleanSearchScope(params.get('scope'));
       runSearch();
+      refreshSearchContext();
     }
+    restoreSearch();
+    window.addEventListener('popstate', restoreSearch);
 
     // The static <details> TOC is always available. The dialog keeps mobile navigation
     // close at hand without scrolling away from the current passage.
@@ -803,18 +878,23 @@
     const resume = button('Resume reading', 'readerResume');
     resume.hidden = true;
     sessionTools.append(progressText, resume);
+    const incomingSearch = button('', 'readerIncomingSearch');
+    incomingSearch.setAttribute('aria-haspopup', 'dialog');
+    incomingSearch.setAttribute('aria-controls', search.dialog.id);
+    refreshSearchContext = () => {
+      const query = normalizeText(new URLSearchParams(window.location.search).get('q')).slice(0, 200);
+      incomingSearch.hidden = !query;
+      const label = query.length > 45 ? query.slice(0, 45) + '…' : query;
+      incomingSearch.textContent = `Search results for “${label}”`;
+      incomingSearch.title = query;
+    };
+    incomingSearch.addEventListener('click', () => {
+      restoreSearch();
+      openDialog(search.dialog, incomingSearch, searchInput);
+    });
+    sessionTools.append(incomingSearch);
+    refreshSearchContext();
     if (incomingQuery) {
-      const queryLabel = incomingQuery.length > 45 ? incomingQuery.slice(0, 45) + '…' : incomingQuery;
-      const incomingSearch = button(`Search results for “${queryLabel}”`, 'readerIncomingSearch');
-      incomingSearch.title = incomingQuery;
-      incomingSearch.setAttribute('aria-haspopup', 'dialog');
-      incomingSearch.setAttribute('aria-controls', search.dialog.id);
-      incomingSearch.addEventListener('click', () => {
-        searchInput.value = incomingQuery;
-        runSearch();
-        openDialog(search.dialog, incomingSearch, searchInput);
-      });
-      sessionTools.append(incomingSearch);
       const incomingTarget = hashTarget(window.location.hash);
       if (incomingTarget && reader.contains(incomingTarget)) {
         incomingTarget.classList.add('reader-passage-current');

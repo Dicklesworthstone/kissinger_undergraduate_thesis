@@ -6,6 +6,8 @@
   if (!panel || !core) return;
   const form = panel.querySelector('form');
   const input = form.elements.phrase;
+  const modeInput = form.elements.mode;
+  const documentInput = form.elements.document;
   const status = panel.querySelector('[role="status"]');
   const results = panel.querySelector('.edition-results');
   const clear = panel.querySelector('[data-search-clear]');
@@ -13,7 +15,7 @@
   const documents = new Map();
   const requestTimeout = 15000;
   let generation = 0;
-  let activeQuery = '';
+  let activeSearch = null;
 
   async function indexReader(url) {
     const controller = new AbortController();
@@ -65,7 +67,7 @@
     return documents.get(source.href);
   }
 
-  function showGroup(source, hits, group, query) {
+  function showGroup(source, hits, group, query, mode) {
     group.replaceChildren();
     group.hidden = !hits.length;
     if (!hits.length) return;
@@ -78,19 +80,24 @@
     function append() {
       const end = Math.min(shown + 8, hits.length);
       for (; shown < end; shown++) {
-        const { row, range } = hits[shown];
+        const { row, ranges } = hits[shown];
         const item = document.createElement('li');
         const link = document.createElement('a');
         const url = new URL(source.href);
         url.searchParams.set('q', query);
+        if (mode !== 'phrase') url.searchParams.set('mode', mode);
         url.hash = row.id;
         link.href = url.href;
         const location = document.createElement('span');
         location.textContent = row.section || 'Document';
-        const excerpt = core.makeExcerpt(row.text, range, 70);
-        const mark = document.createElement('mark');
-        mark.textContent = excerpt.match;
-        link.append(location, excerpt.before, mark, excerpt.after);
+        link.append(location);
+        for (const part of core.makeExcerptParts(row.text, ranges, 70)) {
+          if (part.match) {
+            const mark = document.createElement('mark');
+            mark.textContent = part.text;
+            link.append(mark);
+          } else link.append(part.text);
+        }
         item.append(link);
         list.append(item);
       }
@@ -110,10 +117,18 @@
     return core.normalizeText(value).slice(0, 200);
   }
 
-  function updateURL(query) {
+  function cleanDocument(value) {
+    return sources.some(source => source.dataset.searchDocument === value) ? value : 'all';
+  }
+
+  function updateURL(query, mode, documentId) {
     const url = new URL(location.href);
     if (query) url.searchParams.set('q', query);
     else url.searchParams.delete('q');
+    if (mode !== 'phrase') url.searchParams.set('mode', mode);
+    else url.searchParams.delete('mode');
+    if (documentId !== 'all') url.searchParams.set('doc', documentId);
+    else url.searchParams.delete('doc');
     if (url.href !== location.href) {
       try { history.pushState(null, '', url); } catch (_) { /* Search also works in local previews. */ }
     }
@@ -122,14 +137,17 @@
   function runSearch(value, writeHistory = false) {
     const version = ++generation;
     const query = cleanQuery(value);
-    activeQuery = query;
+    const mode = core.normalizeMode(modeInput?.value);
+    const documentId = cleanDocument(documentInput?.value);
+    activeSearch = { query, mode, documentId };
     input.value = query;
-    if (writeHistory) updateURL(query);
+    if (writeHistory) updateURL(query, mode, documentId);
     results.replaceChildren();
     if (clear) clear.hidden = !query;
     if (!query) { status.textContent = ''; return; }
-    const needle = core.prepareText(query);
-    const states = sources.map(source => {
+    const needle = core.prepareQuery(query, mode);
+    const selected = sources.filter(source => documentId === 'all' || source.dataset.searchDocument === documentId);
+    const states = selected.map(source => {
       const group = document.createElement('section');
       group.hidden = true;
       results.append(group);
@@ -157,11 +175,11 @@
         if (version !== generation) return;
         const hits = [];
         for (const row of rows) {
-          const range = core.findLiteralRange(row.text, needle, row.prepared);
-          if (range) hits.push({ row, range });
+          const ranges = core.findQueryRanges(row.text, needle, row.prepared);
+          if (ranges.length) hits.push({ row, ranges });
         }
         state.count = hits.length;
-        showGroup(state.source, hits, state.group, query);
+        showGroup(state.source, hits, state.group, query, mode);
       } catch (_) {
         if (version !== generation) return;
         state.failed = true;
@@ -198,22 +216,30 @@
   });
   input.addEventListener('input', () => {
     generation++;
-    activeQuery = null;
+    activeSearch = null;
     status.textContent = '';
     results.replaceChildren();
     if (clear) clear.hidden = !input.value;
   });
+  for (const control of [modeInput, documentInput]) {
+    control?.addEventListener('change', () => runSearch(input.value, true));
+  }
   clear?.addEventListener('click', () => {
     runSearch('', true);
     input.focus();
   });
-  const restore = () => runSearch(new URL(location.href).searchParams.get('q') || '');
+  const restore = () => {
+    const params = new URL(location.href).searchParams;
+    if (modeInput) modeInput.value = core.normalizeMode(params.get('mode'));
+    if (documentInput) documentInput.value = cleanDocument(params.get('doc'));
+    runSearch(params.get('q') || '');
+  };
   window.addEventListener('popstate', restore);
   window.addEventListener('offline-edition-change', event => {
     if (event.detail?.scope !== new URL('./', document.baseURI).href) return;
     generation++;
     documents.clear();
-    if (activeQuery !== null) runSearch(activeQuery);
+    if (activeSearch !== null) runSearch(activeSearch.query);
   });
   panel.hidden = false;
   restore();

@@ -84,6 +84,9 @@ html.reader-enhanced #reader [id] { scroll-margin-top: 0; }
 }
 .reader-input::placeholder { color: var(--reader-ui-muted); opacity: 1; }
 .reader-status { margin: .7rem 0; color: var(--reader-ui-muted); font-size: .875rem; }
+.reader-search-options { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .75rem; }
+.reader-search-options > label { flex: 1 1 13rem; min-width: 0; margin: 0; }
+.reader-search-options select { margin-top: .35rem; }
 .reader-search-results { padding: 0; margin: 1rem 0; list-style: none; }
 .reader-search-results > li { border-bottom: 1px solid var(--reader-ui-border); }
 .reader-search-result {
