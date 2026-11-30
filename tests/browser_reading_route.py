@@ -93,7 +93,7 @@ class AuthorReadingRouteTests(unittest.TestCase):
             url = self.urls['root'] + smoke.READERS['thesis']
             page.goto(url + '?route=honors&step=the-argument#the-argument')
             page.get_by_role('button', name='Mark selection as read', exact=True).click()
-            page.evaluate("Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError'); };")
+            page.evaluate("() => { Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError'); }; }")
             page.locator('[data-reading-route-direction="next"]').click()
             page.get_by_role('button', name='Mark selection as read', exact=True).click()
             expect(page.locator('.reading-route-progress [role=status]')).to_have_text(

@@ -287,6 +287,68 @@
     });
   }
 
+  // A checksum detects edition changes without putting quotation text or
+  // personal notes in the URL. Short block keys bound the link length even
+  // for imported quotations spanning the maximum 256 separate ranges.
+  function quoteChecksum(text) {
+    let checksum = 0xcbf29ce484222325n;
+    for (let i = 0; i < text.length; i++) {
+      checksum = BigInt.asUintN(64, (checksum ^ BigInt(text.charCodeAt(i))) * 0x100000001b3n);
+    }
+    return checksum.toString(36);
+  }
+
+  function sharedSelector(parts) {
+    const signature = quoteChecksum(JSON.stringify(parts.map(p => [p.anchor, p.start, p.exact, p.prefix, p.suffix])));
+    const ranges = parts.map((part, i) => {
+      const key = i ? quoteChecksum(part.anchor) + '-' : '';
+      return key + part.start.toString(36) + '-' + part.exact.length.toString(36);
+    });
+    return ['v1', signature, ...ranges].join('.');
+  }
+
+  function sharePath(record) {
+    const encode = value => encodeURIComponent(value)
+      .replace(/[!'()*]/gu, character => '%' + character.charCodeAt(0).toString(16).toUpperCase());
+    const query = record.quote ? '?quote=' + encode(sharedSelector(record.quote.parts)) : '';
+    return notebookDocuments[record.documentId].path + query + '#' + encode(record.anchor);
+  }
+
+  function readSharedQuotation(reader, selector, firstId, blockSelector) {
+    if (!validAnchor(firstId) || selector.length > 6500) return null;
+    const [version, signature, ...ranges] = selector.split('.');
+    if (version !== 'v1' || !/^[a-z0-9]{1,13}$/u.test(signature) ||
+        !ranges.length || ranges.length > quoteMaxParts) return null;
+    const selectors = [];
+    let characters = 0;
+    for (const [index, range] of ranges.entries()) {
+      const match = /^(?:([a-z0-9]{1,13})-)?([a-z0-9]{1,5})-([a-z0-9]{1,3})$/u.exec(range);
+      if (!match || Boolean(match[1]) !== Boolean(index)) return null;
+      const start = parseInt(match[2], 36), length = parseInt(match[3], 36);
+      characters += length;
+      if (!length || start > 10000000 || characters > quoteMaxCharacters) return null;
+      selectors.push({ key: match[1], start, length });
+    }
+    const { blocks } = quotationBlocks(reader, blockSelector);
+    const anchors = new Map();
+    if (selectors.length > 1) {
+      for (const anchor of blocks.keys()) {
+        const key = quoteChecksum(anchor);
+        anchors.set(key, anchors.has(key) ? null : anchor);
+      }
+    }
+    const parts = [];
+    for (const { key, start, length } of selectors) {
+      const anchor = key ? anchors.get(key) : firstId;
+      const text = blocks.get(anchor)?.text, end = start + length;
+      if (!text || end > text.length) return null;
+      parts.push({ anchor, start, exact: text.slice(start, end),
+        prefix: text.slice(Math.max(0, start - quoteContextLength), start), suffix: text.slice(end, end + quoteContextLength) });
+    }
+    const quote = { id: 'shared-quote-' + signature, parts };
+    return validQuote(quote, firstId) && sharedSelector(parts) === selector ? quote : null;
+  }
+
   function quotationRanges(reader, quote, blockSelector, snapshot) {
     const { blocks } = snapshot || quotationBlocks(reader, blockSelector);
     const resolved = resolveQuoteParts(quote, anchor => blocks.get(anchor));
@@ -475,9 +537,9 @@
       lines.push(`## ${notebookDocuments[documentId].label}`, '');
       for (const record of entries) {
         const href = 'https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/' +
-          notebookDocuments[documentId].path + '#' + encodeURIComponent(record.anchor)
-            .replace(/[!'()*]/gu, character => '%' + character.charCodeAt(0).toString(16).toUpperCase());
-        lines.push(`### ${escape(record.name || record.section || 'Saved passage')}`, '', `[Open passage](${href})`, '');
+          sharePath(record);
+        lines.push(`### ${escape(record.name || record.section || 'Saved passage')}`, '',
+          `[Open ${record.quote ? 'quotation' : 'passage'}](${href})`, '');
         if (record.section) lines.push(`Section: ${escape(record.section)}`, '');
         const quoted = record.quote ? quoteText(record.quote) : record.excerpt;
         if (record.quote) lines.push('**Saved quotation**', '');
@@ -663,15 +725,22 @@
       target.focus({ preventScroll: true });
     }
 
-    function navigateTo(target, dialog) {
+    function navigateTo(target, dialog, { quoteId, restore = false } = {}) {
       if (!target || !reader.contains(target)) return;
       if (dialog) closeDialog(dialog, false);
       maySavePosition = true;
       const hash = `#${encodeURIComponent(target.id)}`;
       bookmarkFragment = hash;
       userScrollIntentUntil = 0;
-      try { if (window.location.hash !== hash) window.history.pushState(null, '', hash); }
-      catch (_) { window.location.hash = hash; }
+      clearQuotationHighlight();
+      if (!restore) {
+        const url = new URL(window.location.href);
+        url.hash = hash;
+        if (quoteId) url.searchParams.set('quote', quoteId);
+        else if (url.searchParams.has('quote')) url.searchParams.delete('quote');
+        try { if (window.location.href !== url.href) window.history.pushState(null, '', url); }
+        catch (_) { if (window.location.hash !== hash) window.location.hash = hash; }
+      }
       readingFindNavigation?.select(target.id);
       // Wait for the modal scroll lock to be released before positioning the passage.
       requestAnimationFrame(() => {
@@ -1331,6 +1400,26 @@
     let notebookScopeChosen = false;
 
     let quotationTimer;
+    let fallbackQuotation = null;
+
+    function matchesFallbackSelection(selection) {
+      return fallbackQuotation && selection?.rangeCount === fallbackQuotation.ranges.length &&
+        fallbackQuotation.ranges.every((saved, index) => {
+          const current = selection.getRangeAt(index);
+          return current.startContainer === saved.startContainer && current.startOffset === saved.startOffset &&
+            current.endContainer === saved.endContainer && current.endOffset === saved.endOffset;
+        });
+    }
+
+    function clearQuotationHighlight() {
+      clearTimeout(quotationTimer);
+      window.CSS?.highlights?.delete('reader-saved-quote');
+      if (fallbackQuotation) {
+        const selection = window.getSelection();
+        if (matchesFallbackSelection(selection)) selection.removeAllRanges();
+        fallbackQuotation = null;
+      }
+    }
 
     function quotationId() {
       const bytes = new Uint32Array(4);
@@ -1347,19 +1436,14 @@
       return 'This quotation no longer matches its saved location in this edition. Its exact text and notes are retained for editing or export.';
     }
 
-    function openQuotation(record, dialog) {
+    function openQuotation(record, dialog, shared = null, restore = false) {
       const resolved = quotationRanges(reader, record.quote, blockSelector);
       if (!resolved) {
         bookmarkStatus.textContent = quoteUnavailable();
         announce(quoteUnavailable());
         return false;
       }
-      navigateTo(resolved.node, dialog);
-      try {
-        const url = new URL(window.location.href);
-        url.searchParams.set('quote', record.quote.id);
-        window.history.replaceState(null, '', url);
-      } catch (_) { /* The passage anchor remains usable without query state. */ }
+      navigateTo(resolved.node, dialog, { quoteId: shared || record.quote.id, restore });
       const destination = window.location.href;
       // Find highlighting can split and normalize text nodes in browsers without
       // CSS Highlights. Resolve fresh ranges after all navigation paint callbacks,
@@ -1384,12 +1468,20 @@
           selection.removeAllRanges();
           for (const range of located.ranges) selection.addRange(range);
           completeHighlight = selection.rangeCount === located.ranges.length;
+          if (selection.rangeCount) {
+            const ranges = Array.from({ length: selection.rangeCount }, (_, index) => {
+              const { startContainer, startOffset, endContainer, endOffset } = selection.getRangeAt(index);
+              return { startContainer, startOffset, endContainer, endOffset };
+            });
+            fallbackQuotation = { record, ranges };
+          }
         }
         const bounds = located.ranges[0].getBoundingClientRect();
         const offset = Math.min(header.getBoundingClientRect().height + 16, window.innerHeight / 3);
         window.scrollTo({ top: Math.max(0, bounds.top + window.scrollY - offset), behavior: 'instant' });
-        announce(completeHighlight ? 'Saved quotation located.' :
-          'Saved quotation located. This browser highlights only its first segment; open Bookmarks for the complete quotation.');
+        const label = shared ? 'Shared quotation' : 'Saved quotation';
+        announce(completeHighlight ? label + ' located.' :
+          label + ' located. This browser highlights only its first segment; open Bookmarks for the complete quotation.');
       }));
       return true;
     }
@@ -1429,6 +1521,8 @@
       currentPassage = passage;
       copyLink.disabled = bookmarkName.disabled = bookmarkNote.disabled = false;
       const record = currentBookmark();
+      copyLink.textContent = record.quote ? 'Copy quotation link' : 'Copy passage link';
+      manualLink.ariaLabel = record.quote ? 'Quotation link to copy' : 'Passage link to copy';
       const saved = storedBookmark(storage, record);
       const draft = bookmarkDrafts.get(bookmarkKey(record));
       bookmarkBase = draft ? draft.base : saved;
@@ -1729,23 +1823,23 @@
     });
     copyLink.addEventListener('click', async () => {
       const record = currentBookmark();
-      const url = new URL(notebookDocuments[record.documentId].path, window.location.href);
-      url.hash = encodeURIComponent(record.anchor);
+      const url = new URL(sharePath(record), window.location.href);
       try {
         await navigator.clipboard.writeText(url.href);
-        bookmarkStatus.textContent = 'Passage link copied.';
+        bookmarkStatus.textContent = record.quote ? 'Quotation link copied.' : 'Passage link copied.';
       } catch (_) {
         if (!bookmarks.dialog.open) return;
         manualLink.value = url.href;
         manualLink.hidden = false;
         manualLink.focus();
         manualLink.select();
-        bookmarkStatus.textContent = 'Copy the selected passage link.';
+        bookmarkStatus.textContent = record.quote ? 'Copy the selected quotation link.' : 'Copy the selected passage link.';
       }
     });
     function selectedPassage() {
       const selection = window.getSelection();
       if (!selection?.rangeCount || selection.isCollapsed) return null;
+      if (matchesFallbackSelection(selection)) return savedQuotePassage(fallbackQuotation.record);
       try {
         // getRangeAt is in document order, including a backwards drag selection.
         const parts = captureQuotation(reader, selection.getRangeAt(0), blockSelector);
@@ -1767,6 +1861,10 @@
       const bounds = target.getBoundingClientRect();
       if (bounds.top >= window.innerHeight || bounds.bottom <= header.getBoundingClientRect().bottom) return null;
       const quoteId = new URLSearchParams(window.location.search).get('quote');
+      if (quoteId?.startsWith('v1.')) {
+        const shared = sharedBookmark(quoteId, target);
+        if (shared) return savedQuotePassage(shared);
+      }
       const quoted = quoteId && collectBookmarks(storage).find(record => record.documentId === documentId &&
         record.anchor === target.id && record.quote?.id === quoteId);
       return quoted ? savedQuotePassage(quoted) : passages.find((passage) => passage.node === target);
@@ -1864,13 +1962,29 @@
         importBackup.disabled = false;
       }
     });
+    function sharedBookmark(selector, target) {
+      if (!target || !reader.contains(target)) return null;
+      const quote = readSharedQuotation(reader, selector, target.id, blockSelector);
+      if (!quote) return null;
+      const existing = collectBookmarks(storage).find(record => record.documentId === documentId &&
+        record.anchor === target.id && record.quote && sameQuotation({ ...quote, id: record.quote.id }, record.quote));
+      return existing || { documentId, anchor: target.id, section: passageById.get(target.id)?.section || '', quote };
+    }
+
     function restoreLinkedQuotation() {
+      clearQuotationHighlight();
       const id = new URLSearchParams(window.location.search).get('quote');
       if (!id) return;
+      if (id.startsWith('v1.')) {
+        const shared = sharedBookmark(id, hashTarget(window.location.hash));
+        if (shared) return openQuotation(shared, null, id, true);
+        announce('The shared quotation could not be verified in this edition.');
+        return;
+      }
       const record = collectBookmarks(storage).find(entry => entry.documentId === documentId && entry.quote?.id === id);
       if (!record) { announce('This quotation is not saved in this browser. The link still opens its original passage.'); return; }
       if (hashTarget(window.location.hash)?.id !== record.anchor) return;
-      return openQuotation(record);
+      return openQuotation(record, null, null, true);
     }
     const linkedQuotationRestored = restoreLinkedQuotation();
     window.addEventListener('popstate', restoreLinkedQuotation);
@@ -1972,7 +2086,12 @@
       if (event.defaultPrevented || currentDialog || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = event.target.closest('a[href^="#"]');
       const target = link && hashTarget(link.getAttribute('href'));
-      if (target && reader.contains(target)) { maySavePosition = true; scheduleSave(); }
+      if (target && reader.contains(target)) {
+        if (new URLSearchParams(window.location.search).has('quote')) {
+          event.preventDefault();
+          navigateTo(target);
+        } else { maySavePosition = true; scheduleSave(); }
+      }
     });
     document.addEventListener('keydown', (event) => {
       const target = event.target;
@@ -2047,7 +2166,7 @@
       notebookFormat, notebookMaxBytes, utf8ByteLength, serializeNotebook,
       indexNotebook, queryNotebook,
       quoteMaxCharacters, quoteMaxParts, validQuote, quoteText, bookmarkKey, storedBookmark, resolveQuoteParts,
-      captureQuotation, quotationBlocks, quotationRanges, sameQuotation,
+      captureQuotation, quotationBlocks, quotationRanges, sameQuotation, sharedSelector, readSharedQuotation,
       nextBookmarkTimestamp, sameBookmarkVersion, saveBookmark, removeBookmark, withNotebookLock,
       readBookmark, writeBookmark, collectBookmarks, parseNotebook, mergeNotebook, notebookMarkdown };
   } else if (document.readyState === 'loading') {

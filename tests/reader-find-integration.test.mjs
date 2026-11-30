@@ -53,12 +53,13 @@ test('ordinary contents, bookmark, and footnote navigation synchronize the readi
   const frames = [];
   const target = { id: 'new-passage' };
   const state = {
+    URL, clearQuotationHighlight() {},
     reader: { contains: node => node === target },
     maySavePosition: false, bookmarkFragment: '#old-passage', userScrollIntentUntil: 1,
     closeDialog(dialog, restore) { calls.push(['close', dialog, restore]); },
     window: {
-      location: { hash: '#old-passage' },
-      history: { pushState(_state, _title, hash) { calls.push(['history', hash]); } },
+      location: new URL('https://edition.example/thesis.html?quote=old#old-passage'),
+      history: { pushState(_state, _title, url) { calls.push(['history', url.search, url.hash]); } },
     },
     readingFindNavigation: { select(id) { calls.push(['select', id]); } },
     requestAnimationFrame(callback) { frames.push(callback); },
@@ -69,7 +70,7 @@ test('ordinary contents, bookmark, and footnote navigation synchronize the readi
   assert.equal(state.maySavePosition, true);
   assert.equal(state.bookmarkFragment, '#new-passage');
   assert.equal(state.userScrollIntentUntil, 0);
-  assert.deepEqual(calls, [['close', dialog, false], ['history', '#new-passage'], ['select', 'new-passage']]);
+  assert.deepEqual(calls, [['close', dialog, false], ['history', '', '#new-passage'], ['select', 'new-passage']]);
   assert.equal(frames.length, 1);
   state.navigateTo({ id: 'outside-the-reader' });
   assert.equal(calls.length, 3, 'Unrelated anchors do not mutate reading search state');

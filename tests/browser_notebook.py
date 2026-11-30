@@ -312,6 +312,48 @@ class NotebookTests(unittest.TestCase):
                 self.assertIn("> A second paragraph.", markdown)
                 self.assertNotIn("GENERATED", markdown)
 
+    def test_quotation_links_work_in_a_fresh_browser_and_verify_each_segment(self):
+        expected = "freedom and responsibility remain.\n\nA second paragraph."
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode) as (sender, _):
+                self.install_quotation_fixture(sender)
+                self.visit(sender, mode, fragment="#quote-fixture-first")
+                self.select_fixture_quotation(sender)
+                sender.locator("#readerBookmarksToggle").click()
+                sender.locator("#readerBookmarkName").fill("Private title")
+                sender.locator("#readerBookmarkNote").fill("Private interpretation")
+                # Exercise the manual-copy path, including sharing without saving first.
+                sender.evaluate("""Object.defineProperty(navigator, 'clipboard', {
+                  configurable: true, value: { writeText: async () => { throw Error('Denied'); } }
+                })""")
+                sender.get_by_role("button", name="Copy quotation link").click()
+                url = sender.get_by_role("textbox", name="Quotation link to copy").input_value()
+                self.assertLess(len(url), 250)
+                self.assertNotIn("Private", url)
+                self.assertNotIn("freedom", url)
+                sender.locator("#readerBookmarkSave").click()
+                expect(sender.locator("#readerBookmarkSave")).to_be_disabled()
+                with sender.expect_download() as downloaded:
+                    sender.get_by_role("button", name="Export Markdown", exact=True).click()
+                self.assertIn(url.split("kissinger_thesis.html", 1)[1], Path(downloaded.value.path()).read_text())
+
+                with self.page(mode, mobile=True) as (recipient, _):
+                    state = self.install_quotation_fixture(recipient)
+                    recipient.goto(url)
+                    expect(recipient.locator("#readerAnnounce")).to_have_text("Shared quotation located.")
+                    highlighted = recipient.evaluate("""() => Array.from(
+                      CSS.highlights.get('reader-saved-quote'), range => range.toString()).join('')""")
+                    self.assertEqual(highlighted, expected.replace("\n\n", ""))
+                    self.assertFalse(recipient.evaluate("Object.keys(localStorage).some(k => k.startsWith('reader:bookmark:'))"))
+                    recipient.locator("#readerBookmarksToggle").click()
+                    expect(recipient.locator(".reader-bookmark-quotation")).to_have_text(expected)
+                    expect(recipient.locator("#readerBookmarkName")).to_have_value("")
+                    expect(recipient.locator("#readerBookmarkNote")).to_have_value("")
+                    state["changed"] = True
+                    recipient.reload()
+                    expect(recipient.locator("#readerAnnounce")).to_contain_text("could not be verified")
+                    self.assertFalse(recipient.evaluate("CSS.highlights.has('reader-saved-quote')"))
+
     def test_multiple_quotations_in_one_paragraph_remain_independent(self):
         with self.page("root") as (page, _):
             self.install_quotation_fixture(page)

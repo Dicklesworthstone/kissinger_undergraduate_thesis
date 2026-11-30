@@ -107,7 +107,7 @@ test('Markdown export retains the full quotation and renders imported markup as 
   record.quote.parts.push({ anchor: 'p-two', start: 0, exact: '**Second paragraph**', prefix: '', suffix: '' });
   const markdown = notebookMarkdown([record]);
   assert.match(markdown, /\*\*Saved quotation\*\*/);
-  assert.match(markdown, /kissinger_thesis\.html#p-one/);
+  assert.match(markdown, /kissinger_thesis\.html\?quote=v1\.[^#]+#p-one/);
   assert.ok(markdown.includes(selected));
   assert.ok(!markdown.includes(record.excerpt));
   assert.ok(markdown.includes('\\<script\\>bad()\\</script\\>'));
@@ -220,4 +220,36 @@ test('a reviewed durable deletion can restore a session-only quotation under its
   assert.equal(saveBookmark(disk.storage, { ...pending, updatedAt: 300 }, null), true);
   assert.equal(collectBookmarks(disk.storage)[0].quote.id, original.quote.id);
   assert.equal(quoteText(collectBookmarks(disk.storage)[0].quote), quoteText(original.quote));
+});
+
+test('shared selectors preserve separated imported segments and detect changed context', () => {
+  const { sharedSelector, readSharedQuotation } = commonJS.exports;
+  const contents = new Map([['p-one', 'One, two, three'], ['p-two', 'distant paragraph']]);
+  const parts = [
+    { anchor: 'p-one', start: 0, exact: 'One', prefix: '', suffix: ', two, three' },
+    { anchor: 'p-one', start: 10, exact: 'three', prefix: 'One, two, ', suffix: '' },
+    { anchor: 'p-two', start: 0, exact: 'distant', prefix: '', suffix: ' paragraph' },
+  ];
+  const reader = {
+    contains: () => true,
+    ownerDocument: { createTreeWalker() {
+      const nodes = [...contents].map(([id, nodeValue]) => ({
+        nodeValue, parentElement: { closest(selector) { return selector === 'p' ? { id } : null; } },
+      }));
+      return { nextNode: () => nodes.shift() };
+    } },
+  };
+  const selector = sharedSelector(parts);
+  assert.ok(selector.length < 100);
+  assert.doesNotMatch(selector, /distant|three|p-two/);
+  const read = value => readSharedQuotation(reader, value, 'p-one', 'p');
+  assert.deepEqual(JSON.parse(JSON.stringify(read(selector).parts)), parts);
+  assert.equal(read(selector + '.0-1'), null);
+  assert.equal(read(selector.replace(/\.[^.]+$/, '.1-0-zzz')), null);
+  contents.set('p-one', 'One, one, three');
+  assert.equal(read(selector), null);
+  const longest = Array.from({ length: 256 }, (_, i) => ({
+    anchor: 'a'.repeat(249) + i, start: 10000000, exact: 'x', prefix: '', suffix: '',
+  }));
+  assert.ok(sharedSelector(longest).length < 6500);
 });

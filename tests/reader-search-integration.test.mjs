@@ -19,7 +19,7 @@ assert.ok(setupStart >= 0 && setupEnd > setupStart, 'Reader find initialization 
 const findSetup = source.slice(setupStart, setupEnd);
 
 function fixture({ href = 'https://edition.example/kissinger_thesis.html?q=freedom&mode=all&scope=text&quote=quote-1#p1',
-  initialNavigation = true, cssHighlights = false, historyAvailable = true } = {}) {
+  initialNavigation = true, cssHighlights = false, historyAvailable = true, singleRange = false } = {}) {
   const frames = [];
   const writes = [];
   const announced = [];
@@ -49,7 +49,10 @@ function fixture({ href = 'https://edition.example/kissinger_thesis.html?q=freed
     getSelection() {
       return {
         removeAllRanges() { selected.length = 0; },
-        addRange(range) { selected.push(range); selections.push(range); },
+        addRange(range) {
+          if (!singleRange || !selected.length) { selected.push(range); selections.push(range); }
+        },
+        getRangeAt(index) { return selected[index]; },
         get rangeCount() { return selected.length; },
       };
     },
@@ -89,15 +92,16 @@ function fixture({ href = 'https://edition.example/kissinger_thesis.html?q=freed
     const resolvedGeneration = generation;
     return {
       node: nodes.get('p1'),
-      ranges: [{
+      ranges: (singleRange ? [0, 1] : [0]).map(offset => ({
         quote: quote.id,
+        startContainer: nodes.get('p1'), endContainer: nodes.get('p1'), startOffset: offset, endOffset: offset + 1,
         generation: resolvedGeneration,
         getBoundingClientRect() {
           // Emulate a range invalidated by moved text nodes, without pretending
           // this fixture implements the browser's complete DOM Range behavior.
           return { top: (resolvedGeneration === generation ? 1100 : 0) - window.scrollY };
         },
-      }],
+      })),
     };
   }
   const controls = {
@@ -129,7 +133,8 @@ function fixture({ href = 'https://edition.example/kissinger_thesis.html?q=freed
     },
   };
   const names = ['hashTarget', 'navigateTo', 'cleanSearchScope', 'searchURL', 'navigateToSearch',
-    'quoteUnavailable', 'openQuotation', 'restoreLinkedQuotation', 'restoreSearch'];
+    'quoteUnavailable', 'matchesFallbackSelection', 'clearQuotationHighlight', 'openQuotation',
+    'selectedPassage', 'restoreLinkedQuotation', 'restoreSearch'];
   const code = [
     'const { URL, URLSearchParams, window, document, reader, header, quotationRanges, requestAnimationFrame,',
     '  setTimeout, clearTimeout, normalizeText, normalizeMode, hasSourceNotes, searchInput, searchMode, searchScope,',
@@ -137,10 +142,12 @@ function fixture({ href = 'https://edition.example/kissinger_thesis.html?q=freed
     '  collectBookmarks, storage, documentId, incomingQuery, searchButton, search, searchMatches,',
     '  runSearch, refreshSearchContext, openDialog } = fixture;',
     'let readingFindNavigation = fixture.initialNavigation;',
-    'let quotationTimer, highlightTimer, highlightedPassage = null;',
+    'let quotationTimer, fallbackQuotation = null, highlightTimer, highlightedPassage = null;',
+    'const savedQuotePassage = record => record;',
+    'const captureQuotation = () => null;',
     'let maySavePosition = false, bookmarkFragment = "", userScrollIntentUntil = 0;',
     ...names.map(handler),
-    'return { searchURL, navigateToSearch, openQuotation, restoreLinkedQuotation,',
+    'return { searchURL, navigateToSearch, openQuotation, selectedPassage, restoreLinkedQuotation,',
     '  initializeFind() { const linkedQuotationRestored = restoreLinkedQuotation();',
     findSetup,
     '    return linkedQuotationRestored; } };',
@@ -192,6 +199,59 @@ test('popstate quote restoration survives a later same-frame search restoration 
     assert.equal(view.window.scrollY, 1020);
     assert.equal(view.writes.filter(write => write.method === 'push').length, 0,
       'Restoring Back/Forward state must not create a new history destination');
+  }
+});
+
+
+test('opening two quotations in the same passage preserves both history destinations', () => {
+  const view = fixture({ href: 'https://edition.example/kissinger_thesis.html?q=free%20will&quote=quote-1#%701' });
+  const original = view.window.location.href;
+  view.actions.restoreLinkedQuotation();
+  view.flush();
+  assert.deepEqual(view.writes, [], 'Restoration keeps even the original URL encoding intact');
+  view.actions.openQuotation(view.records[1]);
+  view.flush();
+  assert.equal(view.writes.length, 1);
+  assert.equal(view.writes[0].method, 'push');
+  assert.equal(view.window.location.searchParams.get('quote'), 'quote-2');
+  assert.equal(view.window.location.searchParams.get('q'), 'free will');
+  view.navigate(original);
+  view.actions.restoreLinkedQuotation();
+  view.flush();
+  assert.equal(view.selected[0].quote, 'quote-1');
+  assert.equal(view.writes.length, 1);
+});
+
+test('a limited native selection opens the full quotation until the reader selects other text', () => {
+  const view = fixture({ singleRange: true });
+  view.actions.openQuotation(view.records[0]);
+  view.flush();
+  assert.equal(view.selected.length, 1);
+  assert.match(view.announced.at(-1), /first segment/);
+  assert.equal(view.actions.selectedPassage(), view.records[0]);
+  // A browser can update the same live Range object when the user extends a
+  // selection. The saved fallback boundaries must still describe its old value.
+  view.selected[0].endOffset++;
+  assert.equal(view.actions.selectedPassage(), null);
+  view.navigate('#p2');
+  view.actions.restoreLinkedQuotation();
+  assert.equal(view.selected.length, 1, 'Navigating leaves a manual selection alone');
+});
+
+test('leaving a quotation clears its highlight on search navigation and history traversal', () => {
+  for (const cssHighlights of [false, true]) {
+    const view = fixture({ cssHighlights });
+    const painted = () => cssHighlights ? view.registry.has('reader-saved-quote') : !!view.selected.length;
+    view.actions.restoreLinkedQuotation();
+    view.flush();
+    assert.ok(painted());
+    view.actions.navigateToSearch(view.nodes.get('p2'));
+    assert.equal(painted(), false);
+    view.actions.openQuotation(view.records[0]);
+    view.flush();
+    view.navigate('?quote=missing#p1');
+    view.actions.restoreLinkedQuotation();
+    assert.equal(painted(), false);
   }
 });
 

@@ -11,6 +11,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 import os
+import re
 import threading
 import unittest
 
@@ -112,7 +113,8 @@ class BrowserRegressionTests(unittest.TestCase):
                     page.get_by_role("button", name="Bookmarks", exact=True).click()
                     name.fill(label)
                     name.press("Enter")
-                    expect(bookmarks.get_by_role("link", name=label, exact=False)).to_have_attribute("href", "#" + anchor)
+                    expect(bookmarks.get_by_role("link", name=label, exact=False)).to_have_attribute(
+                        "href", re.compile(r"^\?quote=[^#]+#" + re.escape(anchor) + "$"))
                     page.keyboard.press("Escape")
 
                 self.visit(page, mode, document="outline")
@@ -143,7 +145,7 @@ class BrowserRegressionTests(unittest.TestCase):
             page.locator("#readerBookmarksToggle").click()
             page.locator("#readerBookmarkSave").click()
             dialog = page.locator("#readerBookmarksDialog")
-            expect(dialog.get_by_role("status")).to_contain_text("Saved for this visit")
+            expect(dialog.locator(".reader-dialog-body > [role=status]")).to_contain_text("Saved for this visit")
             link = dialog.get_by_role("link")
             expect(link).to_have_attribute("href", "#the-argument")
             page.locator("#readerBookmarkCopy").click()
