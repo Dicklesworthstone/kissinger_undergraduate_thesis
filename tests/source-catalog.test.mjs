@@ -117,7 +117,10 @@ test('the real thesis catalogue accounts for every definition and every rendered
     assert.ok(ids.has(note.id), `Note target must resolve: ${note.label}`);
     assert.ok(note.text.trim() && note.html.trim(), `A source definition must remain present: ${note.label}`);
     assert.equal(note.linked, note.references.length > 0);
-    assert.doesNotMatch(note.html, /\bid=|class="footnote-backref"|data-reader-exclude/);
+    // A mirror is added by the renderer. Keep the separate check for source-note UI
+    // on the original note markup, including every other link and attribute.
+    const sourceHtml = note.html.replace(/<span class="source-mirror" data-reader-exclude="">[\s\S]*?<\/span>/g, '');
+    assert.doesNotMatch(sourceHtml, /\sid="|class="footnote-backref"|data-reader-exclude/);
     for (const reference of note.references) {
       assert.ok(ids.has(reference.id), `Reference target must resolve: ${reference.id}`);
       assert.ok(ids.has(reference.passageId), `Passage target must resolve: ${reference.passageId}`);

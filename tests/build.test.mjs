@@ -46,6 +46,23 @@ test('passage links survive unrelated insertions and unsafe Markdown HTML remain
   assert.ok(unsafe.includes('&lt;script&gt;'));
 });
 
+test('revised reference captions retain published passage targets in the thesis and EPUB', () => {
+  const before = 'A cited work. [Available](https://example.org/old)';
+  const after = 'A cited work. [First edition](https://example.org/new)';
+  const [published] = idsIn(renderMarkdown(before).html);
+  const [current] = idsIn(renderMarkdown(after).html);
+  assert.notEqual(current, published);
+  const referencePassageIds = { [current]: published };
+  for (const xhtmlOut of [false, true]) {
+    const { html } = renderMarkdown(after + '\n\n' + after, { referencePassageIds, xhtmlOut });
+    assert.deepEqual(idsIn(html), [published, current + '-2']);
+    assert.ok(html.includes('href="https://example.org/new">First edition</a>'));
+    assertAnchorsResolve(html);
+  }
+  assert.deepEqual(idsIn(renderMarkdown(after, { documentId: 'outline', referencePassageIds }).html), [current]);
+  assert.throws(() => renderMarkdown(before + '\n\n' + after, { referencePassageIds }), /Conflicting published passage ID/);
+});
+
 test('unlinked source notes keep their labels, complete text, and source links without inventing references', () => {
   const source = 'A cited passage.[^linked] And again.[^linked]\n\n[^linked]: A referenced note.\n\n[^orphan]: An unlinked [source](https://example.org/work).\n\n    A second paragraph in the source note.\n';
   const result = renderMarkdown(source);
@@ -88,6 +105,7 @@ test('the real corpus preserves every original text block, all source notes, and
     }
     const result = renderMarkdown(source, { documentId: doc.id });
     const visible = normalize(parser.utils.unescapeAll(result.html
+      .replace(/<span class="source-mirror" data-reader-exclude="">[\s\S]*?<\/span>/g, '')
       .replace(/<sup class="footnote-ref">[\s\S]*?<\/sup>/g, '')
       .replace(/<[^>]+>/g, '')));
     for (const block of originalBlocks) assert.ok(visible.includes(block), `${doc.id} lost source text: ${block.slice(0, 120)}`);

@@ -79,15 +79,14 @@
       "category": "basic-texts",
       "categoryLabel": "Basic Texts:",
       "label": "Kant, Immanuel",
-      "text": "Kant, Immanuel- Critique of Judgment (translated by J.H.Bernard Macmillan Co.-1914) Available at Project Gutenberg The Fundamental Principles of a Metaphysics of Morals; Critique of Practical Reason (both translated by T.K. Abbott - Kant’s Theory of Ethics - Longmans, Green and Co., 1909) Available at Project Gutenberg Critique of Pure Reason (translated by Max Muller, Macmillan Co. - 1927) Available at Project Gutenberg Idea for a Universal History (translated by C.J. Friedrich - The Philosophy of Kant - Modern Library 1949) Available (Fordham Sourcebook) Eternal Peace (translated by C.J. Friedrich - The Philosophy of Kant - Modern Library - 1949) Available at Project Gutenberg",
+      "text": "Kant, Immanuel- Critique of Judgment (translated by J.H.Bernard Macmillan Co.-1914) Available at Project Gutenberg The Fundamental Principles of a Metaphysics of Morals; Critique of Practical Reason (both translated by T.K. Abbott - Kant’s Theory of Ethics - Longmans, Green and Co., 1909) 1909 Abbott translation Critique of Pure Reason (translated by Max Muller, Macmillan Co. - 1927) Müller translation (1922 printing) Idea for a Universal History (translated by C.J. Friedrich - The Philosophy of Kant - Modern Library 1949) 1949 Modern Library edition Eternal Peace (translated by C.J. Friedrich - The Philosophy of Kant - Modern Library - 1949) 1949 Modern Library edition",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-e73e58e4c06b",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-e73e58e4c06b",
       "links": [
         "https://www.gutenberg.org/ebooks/48433",
-        "https://www.gutenberg.org/ebooks/5683",
-        "https://www.gutenberg.org/ebooks/4280",
-        "https://sourcebooks.fordham.edu/mod/kant-history.asp",
-        "https://www.gutenberg.org/files/50922/50922-h/50922-h.htm"
+        "https://archive.org/details/kantscritiqueofp00kant",
+        "https://oll.libertyfund.org/titles/ller-critique-of-pure-reason",
+        "https://archive.org/details/philosophyofkant00kant"
       ],
       "relatedNotes": [
         {
@@ -103,7 +102,7 @@
           "id": "source-note-1_15",
           "label": "1_15",
           "urls": [
-            "https://www.gutenberg.org/files/50922/50922-h/50922-h.htm"
+            "https://archive.org/details/philosophyofkant00kant"
           ],
           "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-1_15",
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-1_15"
@@ -112,7 +111,7 @@
           "id": "source-note-1_16",
           "label": "1_16",
           "urls": [
-            "https://www.gutenberg.org/files/50922/50922-h/50922-h.htm"
+            "https://archive.org/details/philosophyofkant00kant"
           ],
           "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-1_16",
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-1_16"
@@ -121,7 +120,7 @@
           "id": "source-note-1_31",
           "label": "1_31",
           "urls": [
-            "https://www.gutenberg.org/files/50922/50922-h/50922-h.htm"
+            "https://archive.org/details/philosophyofkant00kant"
           ],
           "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-1_31",
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-1_31"
@@ -130,7 +129,7 @@
           "id": "source-note-1_32",
           "label": "1_32",
           "urls": [
-            "https://www.gutenberg.org/files/50922/50922-h/50922-h.htm"
+            "https://archive.org/details/philosophyofkant00kant"
           ],
           "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-1_32",
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-1_32"
@@ -139,7 +138,7 @@
           "id": "source-note-ka-3",
           "label": "ka-3",
           "urls": [
-            "https://www.gutenberg.org/files/50922/50922-h/50922-h.htm"
+            "https://archive.org/details/philosophyofkant00kant"
           ],
           "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-ka-3",
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-ka-3"
@@ -157,7 +156,7 @@
           "id": "source-note-to-21_2",
           "label": "to-21_2",
           "urls": [
-            "https://www.gutenberg.org/ebooks/5683"
+            "https://archive.org/details/kantscritiqueofp00kant"
           ],
           "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-to-21_2",
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-to-21_2"
@@ -166,7 +165,7 @@
           "id": "source-note-to-21_3",
           "label": "to-21_3",
           "urls": [
-            "https://www.gutenberg.org/ebooks/5683"
+            "https://archive.org/details/kantscritiqueofp00kant"
           ],
           "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-to-21_3",
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-to-21_3"
@@ -215,11 +214,11 @@
       "category": "basic-texts",
       "categoryLabel": "Basic Texts:",
       "label": "Schweitzer, Albert",
-      "text": "Schweitzer, Albert - The Philosophy of Civilization (Macmillan Co. - 1949) Available at Project Gutenberg",
+      "text": "Schweitzer, Albert - The Philosophy of Civilization (Macmillan Co. - 1949) 1949 combined edition",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-e92b8d2af764",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-e92b8d2af764",
       "links": [
-        "https://www.gutenberg.org/ebooks/76061"
+        "https://archive.org/details/philosophyofcivi0000schw"
       ],
       "relatedNotes": []
     },
@@ -254,11 +253,16 @@
       "category": "basic-texts",
       "categoryLabel": "Basic Texts:",
       "label": "Toynbee, Arnold",
-      "text": "Toynbee, Arnold - A Study of History (Oxford University Press) 6 vols. Available",
+      "text": "Toynbee, Arnold - A Study of History (Oxford University Press) 6 vols. Volume I · Volume II · Volume III · Volume IV · Volume V · Volume VI",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-e16eea4a2b0a",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-e16eea4a2b0a",
       "links": [
-        "https://archive.org/details/studyofhistory0010toyn"
+        "https://archive.org/details/dli.ernet.231101",
+        "https://archive.org/details/dli.ernet.231102",
+        "https://archive.org/details/dli.ernet.231103",
+        "https://archive.org/details/dli.ernet.231104",
+        "https://archive.org/details/in.ernet.dli.2015.208031",
+        "https://archive.org/details/in.ernet.dli.2015.208032"
       ],
       "relatedNotes": []
     },
@@ -564,14 +568,14 @@
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-9ad240a45eeb",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-9ad240a45eeb",
       "links": [
-        "https://archive.org/details/monographsontop00blisgoog"
+        "https://archive.org/details/monographsontopi0000jway_s6c8"
       ],
       "relatedNotes": [
         {
           "id": "source-note-sr-13",
           "label": "sr-13",
           "urls": [
-            "https://archive.org/details/monographsontop00blisgoog"
+            "https://archive.org/details/monographsontopi0000jway_s6c8"
           ],
           "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-sr-13",
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-sr-13"
@@ -645,7 +649,7 @@
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-172967a95e02",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-172967a95e02",
       "links": [
-        "https://archive.org/details/einleitungindieg00dilt"
+        "https://books.google.com/books?id=uX87AQAAMAAJ"
       ],
       "relatedNotes": []
     },
@@ -659,7 +663,7 @@
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-a3880fdf06d8",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-a3880fdf06d8",
       "links": [
-        "https://archive.org/details/origingoalofhist0000jasp_q8t5"
+        "https://archive.org/details/vomursprungundzi0000karl"
       ],
       "relatedNotes": []
     },
@@ -725,18 +729,19 @@
       "category": "general-bibliography-on-the-philosophy-of-history",
       "categoryLabel": "General Bibliography on the Philosophy of History:",
       "label": "Popper, K. R.",
-      "text": "Popper, K. R. - The Open Society and Its Enemies (George Routledge and Sons Ltd.) Available",
+      "text": "Popper, K. R. - The Open Society and Its Enemies (George Routledge and Sons Ltd.) Volume I · Volume II",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-d8bd8416d339",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-d8bd8416d339",
       "links": [
-        "https://archive.org/details/in.ernet.dli.2015.59272"
+        "https://archive.org/details/in.ernet.dli.2015.59272",
+        "https://archive.org/details/in.ernet.dli.2015.33968"
       ],
       "relatedNotes": [
         {
           "id": "source-note-arg-5",
           "label": "arg-5",
           "urls": [
-            "https://archive.org/details/in.ernet.dli.2015.59272"
+            "https://archive.org/details/in.ernet.dli.2015.33968"
           ],
           "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-arg-5",
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-arg-5"
@@ -745,7 +750,7 @@
           "id": "source-note-arg-6",
           "label": "arg-6",
           "urls": [
-            "https://archive.org/details/in.ernet.dli.2015.59272"
+            "https://archive.org/details/in.ernet.dli.2015.33968"
           ],
           "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-arg-6",
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-arg-6"
@@ -758,12 +763,12 @@
       "category": "general-bibliography-on-the-philosophy-of-history",
       "categoryLabel": "General Bibliography on the Philosophy of History:",
       "label": "Sorokin, Pitirim A.",
-      "text": "Sorokin, Pitirim A. - Crisis of our Age (1946) Available Social and Cultural Dynamics (American Book Company - 1937-41 4vols.) Available",
+      "text": "Sorokin, Pitirim A. - Crisis of our Age (1946) Available Social and Cultural Dynamics (American Book Company - 1937-41 4vols.) Volume I (1937)",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-8179be7f5fa9",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-8179be7f5fa9",
       "links": [
-        "https://archive.org/details/crisisofourage00soro",
-        "https://archive.org/details/socialculturald00sorogoog"
+        "https://archive.org/details/crisisofourageso0000soro_b1e0",
+        "https://archive.org/details/in.ernet.dli.2015.187174"
       ],
       "relatedNotes": []
     },
@@ -797,11 +802,11 @@
       "category": "general-references",
       "categoryLabel": "General References:",
       "label": "Dante, Alighieri",
-      "text": "Dante, Alighieri - The Divine Comedy, The Carlyle-Wicksteed Translation (Modern Library) Available at Project Gutenberg",
+      "text": "Dante, Alighieri - The Divine Comedy, The Carlyle-Wicksteed Translation (Modern Library) Modern Library edition record",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-9439da0bbbf5",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-9439da0bbbf5",
       "links": [
-        "https://www.gutenberg.org/ebooks/8800"
+        "https://openlibrary.org/books/OL53094344M"
       ],
       "relatedNotes": []
     },
@@ -859,7 +864,7 @@
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-a9bb79e29ef7",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-a9bb79e29ef7",
       "links": [
-        "https://archive.org/details/herohistory00hook"
+        "https://archive.org/details/heroinhistorystu00hook_0"
       ],
       "relatedNotes": []
     },
@@ -873,7 +878,7 @@
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-108563f635cc",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-108563f635cc",
       "links": [
-        "https://archive.org/details/paideiaidealsofg01jaeg"
+        "https://archive.org/details/paideiaidealsofg0001wern"
       ],
       "relatedNotes": []
     },
@@ -925,11 +930,12 @@
       "category": "general-references",
       "categoryLabel": "General References:",
       "label": "Spinoza, Baruch",
-      "text": "Spinoza, Baruch - Spinoza’s Works (translated by R.H.M. Elwes, London, George Bell and Sons - 1891) Available at Project Gutenberg",
+      "text": "Spinoza, Baruch - Spinoza’s Works (translated by R.H.M. Elwes, London, George Bell and Sons - 1891) Volume I · Volume II",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-8902fd54ae3d",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-8902fd54ae3d",
       "links": [
-        "https://www.gutenberg.org/ebooks/3800"
+        "https://archive.org/details/chiefworksofbene01spin",
+        "https://archive.org/details/chiefworksofbene02spin"
       ],
       "relatedNotes": []
     },
@@ -957,7 +963,7 @@
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-e522d8d5c5a5",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-e522d8d5c5a5",
       "links": [
-        "https://archive.org/details/politicaltraditi0000watk"
+        "https://archive.org/details/in.ernet.dli.2015.59384"
       ],
       "relatedNotes": []
     },
@@ -971,7 +977,7 @@
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-5c9d2a81d043",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-5c9d2a81d043",
       "links": [
-        "https://archive.org/details/adventureofideas00alfr"
+        "https://archive.org/details/adventuresofidea00whitrich"
       ],
       "relatedNotes": []
     },
@@ -981,11 +987,12 @@
       "category": "general-references",
       "categoryLabel": "General References:",
       "label": "Wolfson, Harry",
-      "text": "Wolfson, Harry - The Philosophy of Spinoza (2 vols.) Available",
+      "text": "Wolfson, Harry - The Philosophy of Spinoza (2 vols.) Volume I · Volume II",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-2b730ea8cac9",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-2b730ea8cac9",
       "links": [
-        "https://archive.org/details/philosophyofspin01wolf"
+        "https://archive.org/details/philosophyofspin033315mbp",
+        "https://archive.org/details/in.ernet.dli.2015.188641"
       ],
       "relatedNotes": []
     },
@@ -1009,11 +1016,11 @@
       "category": "periodicals",
       "categoryLabel": "Periodicals",
       "label": "Articles on Toynbee:",
-      "text": "Articles on Toynbee: Review of Politics, 5. p.508 W. Gurian Available (volume index)",
+      "text": "Articles on Toynbee: Review of Politics, 5. p.508 W. Gurian Article record",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-08939d932614",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-08939d932614",
       "links": [
-        "https://archive.org/details/sim_review-of-politics_1943_5_index-contents"
+        "https://doi.org/10.1017/S0034670500010731"
       ],
       "relatedNotes": []
     },
@@ -1023,11 +1030,11 @@
       "category": "periodicals",
       "categoryLabel": "Periodicals",
       "label": "Some Problems raised by historical relativism. D.J. Loewenberg. Journal of Modern History. 21:17-23 March…",
-      "text": "Some Problems raised by historical relativism. D.J. Loewenberg. Journal of Modern History. 21:17-23 March '49 Available (vol. 21 index)",
+      "text": "Some Problems raised by historical relativism. D.J. Loewenberg. Journal of Modern History. 21:17-23 March '49 Article record",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-706c3684ea42",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-706c3684ea42",
       "links": [
-        "https://archive.org/details/sim_journal-of-modern-history_march-december-1949_21_index"
+        "https://doi.org/10.1086/237240"
       ],
       "relatedNotes": []
     },
@@ -1055,7 +1062,7 @@
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-a7fa213e44e3",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-a7fa213e44e3",
       "links": [
-        "https://scholarship.law.duke.edu/lcp/vol13/iss3/"
+        "https://scholarship.law.duke.edu/lcp/vol13/iss3/14/"
       ],
       "relatedNotes": []
     },
@@ -1079,11 +1086,11 @@
       "category": "periodicals",
       "categoryLabel": "Periodicals",
       "label": "Relative Archaism: A New Fallacy and Mr. Toynbee. J.W. Dowling. Journal of Philosophy 43: 421-35. August…",
-      "text": "Relative Archaism: A New Fallacy and Mr. Toynbee. J.W. Dowling. Journal of Philosophy 43: 421-35. August 1, 1946. Available (vol. 43 index)",
+      "text": "Relative Archaism: A New Fallacy and Mr. Toynbee. J.W. Dowling. Journal of Philosophy 43: 421-35. August 1, 1946. Article record",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-ebd4b65d15fc",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-ebd4b65d15fc",
       "links": [
-        "https://archive.org/details/sim_journal-of-philosophy_1946_43_index"
+        "https://doi.org/10.2307/2019069"
       ],
       "relatedNotes": []
     },
@@ -1092,12 +1099,12 @@
       "anchor": "p-404741c26b2d",
       "category": "periodicals",
       "categoryLabel": "Periodicals",
-      "label": "Reviews of Study of History - Toynbee. Journal of the History of Ideas 9:93-124. January 1948 Available…",
-      "text": "Reviews of Study of History - Toynbee. Journal of the History of Ideas 9:93-124. January 1948 Available (vol. 9 index)",
+      "label": "Reviews of Study of History - Toynbee. Journal of the History of Ideas 9:93-124. January 1948 Article record",
+      "text": "Reviews of Study of History - Toynbee. Journal of the History of Ideas 9:93-124. January 1948 Article record",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-404741c26b2d",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-404741c26b2d",
       "links": [
-        "https://archive.org/details/sim_journal-of-the-history-of-ideas_1948_9_index"
+        "https://doi.org/10.2307/2707397"
       ],
       "relatedNotes": []
     },
@@ -1106,12 +1113,12 @@
       "anchor": "p-c711c4aa89ff",
       "category": "periodicals",
       "categoryLabel": "Periodicals",
-      "label": "Religion in Toynbee’s History. J.H.Nichols. Journal of Religion 28:99-119. April 1948. Available (vol. 28…",
-      "text": "Religion in Toynbee’s History. J.H.Nichols. Journal of Religion 28:99-119. April 1948. Available (vol. 28 index)",
+      "label": "Religion in Toynbee’s History. J.H.Nichols. Journal of Religion 28:99-119. April 1948. Article record",
+      "text": "Religion in Toynbee’s History. J.H.Nichols. Journal of Religion 28:99-119. April 1948. Article record",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-c711c4aa89ff",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-c711c4aa89ff",
       "links": [
-        "https://archive.org/details/sim_journal-of-religion_1948_28_index"
+        "https://doi.org/10.1086/483689"
       ],
       "relatedNotes": []
     },
@@ -1134,12 +1141,12 @@
       "anchor": "p-0bc8d1e7868d",
       "category": "toynbee---reviews",
       "categoryLabel": "Toynbee - Reviews:",
-      "label": "American Sociological Review (H.E.Barnes) 12:480-86 August 1947. Available (vol. 12 index)",
-      "text": "American Sociological Review (H.E.Barnes) 12:480-86 August 1947. Available (vol. 12 index)",
+      "label": "American Sociological Review (H.E.Barnes) 12:480-86 August 1947. Article record",
+      "text": "American Sociological Review (H.E.Barnes) 12:480-86 August 1947. Article record",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-0bc8d1e7868d",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-0bc8d1e7868d",
       "links": [
-        "https://archive.org/details/sim_american-sociological-review_1947_12_index"
+        "https://doi.org/10.2307/2087293"
       ],
       "relatedNotes": []
     },
@@ -1149,11 +1156,11 @@
       "category": "toynbee---reviews",
       "categoryLabel": "Toynbee - Reviews:",
       "label": "Toynbee’s Nine Books of History Against the Pagans. M. Patrick. Antioch Review 7:587-602. December 1947…",
-      "text": "Toynbee’s Nine Books of History Against the Pagans. M. Patrick. Antioch Review 7:587-602. December 1947 Available (vol. 7 index)",
+      "text": "Toynbee’s Nine Books of History Against the Pagans. M. Patrick. Antioch Review 7:587-602. December 1947 Article record",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-25a483a7c0ff",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-25a483a7c0ff",
       "links": [
-        "https://archive.org/details/sim_antioch-review_1947_7_index"
+        "https://doi.org/10.2307/4609244"
       ],
       "relatedNotes": []
     },
@@ -1162,12 +1169,12 @@
       "anchor": "p-65638cd0af9b",
       "category": "articles-on-spengler",
       "categoryLabel": "Articles on Spengler:",
-      "label": "Decline of the West in Actual Progress, Hibbert Journal, January 1933: 179-95. Available (Vol. 31, Iss. 2)",
-      "text": "Decline of the West in Actual Progress, Hibbert Journal, January 1933: 179-95. Available (Vol. 31, Iss. 2)",
+      "label": "Decline of the West in Actual Progress, Hibbert Journal, January 1933: 179-95. January 1935 issue (vol.…",
+      "text": "Decline of the West in Actual Progress, Hibbert Journal, January 1933: 179-95. January 1935 issue (vol. 33, no. 2)",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-65638cd0af9b",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-65638cd0af9b",
       "links": [
-        "https://archive.org/details/sim_the-hibbert-journal-a-quarterly-review-of-religion_1932-1933_31_2"
+        "https://archive.org/details/sim_the-hibbert-journal-a-quarterly-review-of-religion_1934-1935_33_2"
       ],
       "relatedNotes": []
     },
@@ -1191,11 +1198,11 @@
       "category": "articles-on-spengler",
       "categoryLabel": "Articles on Spengler:",
       "label": "Plato’s Conception of the Future as Opposed to Spengler’s. H. Hansler - Monist 39: 204-24 April 1929…",
-      "text": "Plato’s Conception of the Future as Opposed to Spengler’s. H. Hansler - Monist 39: 204-24 April 1929 Available (issue)",
+      "text": "Plato’s Conception of the Future as Opposed to Spengler’s. H. Hansler - Monist 39: 204-24 April 1929 Article record",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-d5803fd0419b",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-d5803fd0419b",
       "links": [
-        "https://archive.org/details/sim_monist_1929-04_39_2"
+        "https://doi.org/10.5840/monist192939218"
       ],
       "relatedNotes": []
     },
@@ -1244,12 +1251,12 @@
       "anchor": "p-1e4c05825275",
       "category": "articles-on-spengler",
       "categoryLabel": "Articles on Spengler:",
-      "label": "Spengler als Staats und Wirtschaftsphilosoph. E. v. Beckerath. Schmoller’s Jahrbuch 47 (1924). Available…",
-      "text": "Spengler als Staats und Wirtschaftsphilosoph. E. v. Beckerath. Schmoller’s Jahrbuch 47 (1924). Available (volume scan)",
+      "label": "Spengler als Staats und Wirtschaftsphilosoph. E. v. Beckerath. Schmoller’s Jahrbuch 47 (1924). Volume 47…",
+      "text": "Spengler als Staats und Wirtschaftsphilosoph. E. v. Beckerath. Schmoller’s Jahrbuch 47 (1924). Volume 47 (1924)",
       "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html#bibliography-p-1e4c05825275",
       "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#p-1e4c05825275",
       "links": [
-        "https://babel.hathitrust.org/cgi/pt?id=mdp.39015067957327"
+        "https://play.google.com/store/books/details/Schmollers_Jahrbuch_f%C3%BCr_Gesetzgebung_Verwaltung_un?id=PAmhHILsmOsC"
       ],
       "relatedNotes": []
     },

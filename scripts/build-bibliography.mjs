@@ -53,13 +53,14 @@ function suppliedLinks(node) {
   const links = new Set();
   walk(node, child => {
     const href = child.attrs.href;
-    if (child.tag === 'a' && /^https?:\/\//u.test(href || '')) links.add(href);
+    if (child.tag === 'a' && !('data-source-mirror' in child.attrs) && /^https?:\/\//u.test(href || '')) links.add(href);
   });
   return [...links];
 }
 
 function serializeOriginal(node) {
-  if (editorial(node)) return '';
+  // Offer edition mirrors in the catalogue while keeping them outside the transcribed text.
+  if (editorial(node) && !hasClass(node, 'source-mirror')) return '';
   const attributes = Object.entries(node.attrs).filter(([name]) =>
     name !== 'id' && !name.startsWith('data-') && name !== 'tabindex')
     .map(([name, original]) => {

@@ -23,9 +23,9 @@ Explore Henry A. Kissinger’s undergraduate thesis — “The Meaning of Histor
 - Chapter Study Guide: [study-guide.html](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/study-guide.html)
 - Sources and Citing Passages: [sources.html](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html)
 - Bibliography: [bibliography.html](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html)
-- Thesis (EPUB with all source notes): [kissinger_thesis_complete.epub](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis_complete.epub)
+- Thesis (complete EPUB with updated references): [kissinger_thesis_complete.epub](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis_complete.epub)
 - Thesis (original EPUB): [kissinger_thesis.epub](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.epub)
-- Thesis (Kindle AZW3): [kissinger_thesis.azw3](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.azw3)
+- Thesis (original Kindle AZW3): [kissinger_thesis.azw3](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.azw3)
 - Thesis (MOBI): [kissinger_thesis.mobi](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.mobi)
 - Mindmap (HTML): [view mindmap](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_mindmap.html)
 - Mindmap Outline (HTML): [reader view](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_mindmap_outline.html)
@@ -39,7 +39,7 @@ Explore Henry A. Kissinger’s undergraduate thesis — “The Meaning of Histor
 - Three pre-rendered readers: the thesis, mindmap outline, and summary with supporting questions. The complete text is in each HTML file, so reading does not require JavaScript, a Markdown fetch, or a third-party CDN.
 - A locally rendered, interactive mindmap with the original generated node text and hierarchy.
 - The authoritative thesis transcription at `docs/kissinger_thesis.md`, plus the original outline and summary Markdown files at the repository root.
-- A chaptered EPUB built from the same transcription as the web reader, including all 347 referenced notes and 175 unlinked source notes. Its contents menu links to Kissinger’s original list of suggested readings. At each of the eleven destinations, editorial navigation opens the previous or next selection or returns to the list. These links, the chapter contents, and footnote backlinks work offline. The original EPUB, AZW3, and MOBI downloads are also available.
+- A chaptered EPUB built from the same transcription as the web reader, including all 347 referenced notes and 175 unlinked source notes. Its contents menu links to Kissinger’s original list of suggested readings. At each of the eleven destinations, editorial navigation opens the previous or next selection or returns to the list. These links, the chapter contents, and footnote backlinks work offline. The web reader and complete EPUB include the revised source links and full-text mirrors for the cited Project Gutenberg works. The original EPUB, AZW3, and MOBI downloads preserve the earlier references.
 - Self-hosted reader and mindmap scripts, styles, icons, and social preview images, mirrored in `docs/` for either GitHub Pages configuration.
 
 ## Reading and Studying

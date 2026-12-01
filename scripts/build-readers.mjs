@@ -1,3 +1,4 @@
+import { addGutenbergMirrors } from './gutenberg-mirrors.mjs';
 import { linkFrontMatter } from './author-reading-list.mjs';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -13,6 +14,7 @@ import { addStudyGuideLinks, collectStudyEntries } from './study-guide.mjs';
 import { addReadingRouteStart, renderReadingRouteOverview, validateAuthorRoute } from './reading-route.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const REFERENCE_PASSAGE_IDS = JSON.parse(await readFile(new URL('../content/reference-passage-ids.json', import.meta.url), 'utf8'));
 const PREFIX = 'henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf';
 const SITE = 'https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/';
 
@@ -150,7 +152,7 @@ function preserveSourceNotes(md) {
   });
 }
 
-function assignAnchors(md) {
+function assignAnchors(md, referencePassageIds) {
   md.core.ruler.push('reader_anchors', (state) => {
     const used = new Set(['reader', 'toc', 'tocPanel', 'siteHeader', 'main', 'readerIntro']);
     // Reserve IDs produced by the footnote renderer and the unlinked-note section first.
@@ -196,6 +198,20 @@ function assignAnchors(md) {
           passageId: uniqueId(`pre-${createHash('sha256').update(token.content).digest('hex').slice(0, 12)}`, used) };
       }
     }
+    // Updated editorial link captions change the text hash. Keep published citation
+    // targets on the passage itself so bookmarks, search, and EPUB share the same ID.
+    // Allocate natural IDs first to retain the numbering of repeated passages.
+    if (referencePassageIds) {
+      for (const token of state.tokens) {
+        if (token.attrGet('data-passage') === null) continue;
+        const naturalId = token.attrGet('id');
+        if (!Object.hasOwn(referencePassageIds, naturalId)) continue;
+        const publishedId = referencePassageIds[naturalId];
+        if (used.has(publishedId)) throw new Error(`Conflicting published passage ID: ${publishedId}`);
+        used.add(publishedId);
+        token.attrSet('id', publishedId);
+      }
+    }
     state.env.headings = headings;
   });
   // markdown-it's default code renderer does not copy token attributes to <pre>.
@@ -229,10 +245,11 @@ function renderToc(headings, documentId) {
   return html;
 }
 
-export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOut = false, studyEntries, readingRoute = false } = {}) {
+export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOut = false, studyEntries, readingRoute = false, referencePassageIds = REFERENCE_PASSAGE_IDS } = {}) {
   const md = new MarkdownIt({ html: false, linkify: true, typographer: true, breaks: false, xhtmlOut }).use(footnote);
+  if (documentId === 'thesis') addGutenbergMirrors(md);
   preserveSourceNotes(md);
-  assignAnchors(md);
+  assignAnchors(md, documentId === 'thesis' ? referencePassageIds : null);
   const env = {};
   const tokens = md.parse(source, env);
   const authorSelections = documentId === 'thesis' ? linkFrontMatter(tokens) : [];

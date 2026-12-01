@@ -71,7 +71,7 @@
       "text": "Popper - The Open Society and its Enemies Vol. 2 p. 256. Available",
       "links": [
         {
-          "href": "https://archive.org/details/in.ernet.dli.2015.59272",
+          "href": "https://archive.org/details/in.ernet.dli.2015.33968",
           "text": "Available"
         }
       ],
@@ -91,7 +91,7 @@
       "text": "Popper - Op. cit. Vol. 2 p. 264. Available",
       "links": [
         {
-          "href": "https://archive.org/details/in.ernet.dli.2015.59272",
+          "href": "https://archive.org/details/in.ernet.dli.2015.33968",
           "text": "Available"
         }
       ],
@@ -3622,11 +3622,11 @@
       "label": "to-21_2",
       "id": "source-note-to-21_2",
       "linked": false,
-      "text": "Critique of Practical Reason. op. cit. p. 111. Available at Project Gutenberg",
+      "text": "Critique of Practical Reason. op. cit. p. 111. 1909 Abbott translation",
       "links": [
         {
-          "href": "https://www.gutenberg.org/ebooks/5683",
-          "text": "Available at Project Gutenberg"
+          "href": "https://archive.org/details/kantscritiqueofp00kant",
+          "text": "1909 Abbott translation"
         }
       ],
       "references": []
@@ -3871,11 +3871,11 @@
       "label": "to-21_3",
       "id": "source-note-to-21_3",
       "linked": false,
-      "text": "Kant - Critique of Practical Reason. op. cit. p. 111. Available at Project Gutenberg",
+      "text": "Kant - Critique of Practical Reason. op. cit. p. 111. 1909 Abbott translation",
       "links": [
         {
-          "href": "https://www.gutenberg.org/ebooks/5683",
-          "text": "Available at Project Gutenberg"
+          "href": "https://archive.org/details/kantscritiqueofp00kant",
+          "text": "1909 Abbott translation"
         }
       ],
       "references": []
@@ -5532,11 +5532,11 @@
       "label": "1_15",
       "id": "source-note-1_15",
       "linked": true,
-      "text": "Kant - Eternal Peace - Friedrich op. cit. p. 469. Available at Project Gutenberg",
+      "text": "Kant - Eternal Peace - Friedrich op. cit. p. 469. 1949 Modern Library edition",
       "links": [
         {
-          "href": "https://www.gutenberg.org/files/50922/50922-h/50922-h.htm",
-          "text": "Available at Project Gutenberg"
+          "href": "https://archive.org/details/philosophyofkant00kant",
+          "text": "1949 Modern Library edition"
         }
       ],
       "references": [
@@ -5552,11 +5552,11 @@
       "label": "1_16",
       "id": "source-note-1_16",
       "linked": true,
-      "text": "Kant (Eternal Peace) Friedrich - The Philosophy of Kant, p.454. Available at Project Gutenberg",
+      "text": "Kant (Eternal Peace) Friedrich - The Philosophy of Kant, p.454. 1949 Modern Library edition",
       "links": [
         {
-          "href": "https://www.gutenberg.org/files/50922/50922-h/50922-h.htm",
-          "text": "Available at Project Gutenberg"
+          "href": "https://archive.org/details/philosophyofkant00kant",
+          "text": "1949 Modern Library edition"
         }
       ],
       "references": [
@@ -6009,11 +6009,11 @@
       "label": "1_31",
       "id": "source-note-1_31",
       "linked": true,
-      "text": "Kant - Eternal Peace - Friedrich op. cit. p. 469. Available at Project Gutenberg",
+      "text": "Kant - Eternal Peace - Friedrich op. cit. p. 469. 1949 Modern Library edition",
       "links": [
         {
-          "href": "https://www.gutenberg.org/files/50922/50922-h/50922-h.htm",
-          "text": "Available at Project Gutenberg"
+          "href": "https://archive.org/details/philosophyofkant00kant",
+          "text": "1949 Modern Library edition"
         }
       ],
       "references": [
@@ -6029,11 +6029,11 @@
       "label": "1_32",
       "id": "source-note-1_32",
       "linked": true,
-      "text": "Kant (Eternal Peace) Friedrich - The Philosophy of Kant, p.454. Available at Project Gutenberg",
+      "text": "Kant (Eternal Peace) Friedrich - The Philosophy of Kant, p.454. 1949 Modern Library edition",
       "links": [
         {
-          "href": "https://www.gutenberg.org/files/50922/50922-h/50922-h.htm",
-          "text": "Available at Project Gutenberg"
+          "href": "https://archive.org/details/philosophyofkant00kant",
+          "text": "1949 Modern Library edition"
         }
       ],
       "references": [
@@ -6133,11 +6133,11 @@
       "label": "ka-3",
       "id": "source-note-ka-3",
       "linked": true,
-      "text": "Kant - Eternal Peace - calls them miserable consolers (Friedrich op. cit. p. 443). Available at Project Gutenberg",
+      "text": "Kant - Eternal Peace - calls them miserable consolers (Friedrich op. cit. p. 443). 1949 Modern Library edition",
       "links": [
         {
-          "href": "https://www.gutenberg.org/files/50922/50922-h/50922-h.htm",
-          "text": "Available at Project Gutenberg"
+          "href": "https://archive.org/details/philosophyofkant00kant",
+          "text": "1949 Modern Library edition"
         }
       ],
       "references": [
@@ -7457,11 +7457,11 @@
       "label": "sr-6",
       "id": "source-note-sr-6",
       "linked": true,
-      "text": "Axioms - Hastings Encyclopedia of Arts and Sciences. Available (Hastings, Encyclopaedia of Religion and Ethics, Vol. 1)",
+      "text": "Axioms - Hastings Encyclopedia of Arts and Sciences. Royce, “Axiom” (reprint)",
       "links": [
         {
-          "href": "https://archive.org/details/encyclopaediaofr01hast",
-          "text": "Available (Hastings, Encyclopaedia of Religion and Ethics, Vol. 1)"
+          "href": "https://josiah-royce-edition.org/wp-content/uploads/2016/08/Royces-Logical-Essays.pdf#page=141",
+          "text": "Royce, “Axiom” (reprint)"
         }
       ],
       "references": [
@@ -7550,7 +7550,7 @@
       "text": "This section is based on the articles by Veblen and Huntington in Young - Monographs on Modern Mathematics. Available",
       "links": [
         {
-          "href": "https://archive.org/details/monographsontop00blisgoog",
+          "href": "https://archive.org/details/monographsontopi0000jway_s6c8",
           "text": "Available"
         }
       ],
