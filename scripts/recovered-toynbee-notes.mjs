@@ -2,6 +2,8 @@
 // Keep each fnN on its definition and each fnrefN on its original occurrence
 // when a mistaken reference is reassigned or a missing note is restored.
 const publishedPassages = new Map([
+  ['ka-9', 'p-1ab1ed42cd90'],
+  ['ka-15', 'p-548271db5a74'],
   ['to-29', 'p-7196673d0c85'],
   ['to-32', 'p-55248d4d9e2c'],
   ['to-3_3', 'p-d307e9b96bc3'],
@@ -28,25 +30,35 @@ const spenglerLabels = [
 const laterNotes = new Set(['arg-p4-2', 'to-p196-1', 'ka-p307-1']);
 const previousLabel = new Map(spenglerLabels.map((label, i) => [label, 'sp-' + (i + 1)]));
 
+// On pp. 298–302 seven Kant citations had been paired with the later
+// responsibility chapter. The nine principles and Whitehead exchanged notes.
+const kantLabels = new Map([
+  ['ka-10_2', 'ka-10'], ['ka-11_2', 'ka-11'], ['ka-12_2', 'ka-12'],
+  ['ka-13_2', 'ka-13'], ['ka-14_2', 'ka-14'], ['ka-15_2', 'ka-15'],
+  ['ka-16_2', 'ka-16'], ['ka-16', 'ka-16_2'],
+]);
+
 export function preserveRecoveredNoteLinks(md) {
   md.core.ruler.before('footnote_tail', 'published_note_coordinates', (state) => {
     const notes = state.env.footnotes;
     if (!notes?.list || ![...previousReferences.keys()].every(label => notes.refs?.[':' + label] >= 0)) return;
     const spengler = notes.refs[':sp-p39-1'] >= 0 ? previousLabel : new Map();
+    const kant = notes.refs[':ka-10_2'] >= 0 ? kantLabels : new Map();
+    const reassigned = new Map([...spengler, ...kant]);
     const slots = new Set();
     for (const {label} of notes.list) {
-      if (!previousReferences.has(label) && !addedNotes.has(label) && !laterNotes.has(label)) slots.add(spengler.get(label) || label);
+      if (!previousReferences.has(label) && !addedNotes.has(label) && !laterNotes.has(label)) slots.add(reassigned.get(label) || label);
     }
     // Retain gaps for definitions whose only former reference was incorrect.
     // New note numbers follow the order the corrections were published.
-    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes]) {
+    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes, ...kant.keys()]) {
       if (notes.refs[':' + label] >= 0) slots.add(label);
     }
     const positions = new Map([...slots].map((label, index) => [label, index]));
     const ordered = [...notes.list].sort((a, b) => positions.get(a.label) - positions.get(b.label));
     const aliases = new Map(previousReferences);
-    for (const [newLabel, oldLabel] of spengler) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1));
-    state.env.publishedNotes = { positions, aliases, displaced: new Set(spengler.values()) };
+    for (const [newLabel, oldLabel] of reassigned) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1));
+    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()) };
     notes.list = ordered;
     for (const [index, note] of ordered.entries()) notes.refs[':' + note.label] = index;
     for (const definition of state.env.sourceNoteDefinitions) {
@@ -97,7 +109,9 @@ export function preserveRecoveredNoteLinks(md) {
   const original = md.renderer.rules.footnote_ref;
   md.renderer.rules.footnote_ref = (tokens, idx, options, env, renderer) => {
     const reference = tokens[idx].meta;
-    const previous = !reference.subId && env.publishedNotes?.aliases.get(reference.label);
+    const history = env.publishedNotes;
+    const firstOccurrence = history?.displaced.has(reference.label) ? 1 : 0;
+    const previous = reference.subId === firstOccurrence && history?.aliases.get(reference.label);
     const alias = previous ? '<span id="' + previous + '" aria-hidden="true"></span>' : '';
     return alias + original(tokens, idx, options, env, renderer);
   };

@@ -71,8 +71,8 @@ test('every source definition in the thesis has exactly one labeled stable perma
   const ids = idsIn(html);
   const links = linksIn(html);
   assert.equal(labels.length, 532);
-  assert.equal(referencedNotes, 376);
-  assert.equal(unlinkedNotes.length, 156);
+  assert.equal(referencedNotes, 382);
+  assert.equal(unlinkedNotes.length, 150);
   assert.equal((html.match(/class="source-note-link"/g) || []).length, labels.length);
   assert.equal((html.match(/data-source-note=/g) || []).length, labels.length);
   for (const label of labels) {

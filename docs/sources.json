@@ -65,6 +65,21 @@
       ]
     },
     {
+      "label": "arg-p4-2",
+      "id": "source-note-arg-p4-2",
+      "linked": true,
+      "text": "For this reason I have avoided the usual classification of philosophies of history into cyclical and progress theories. It seems to me, that a classification in terms of metaphysical assumptions presents wider possibilities. Moreover, the philosophers discussed do not lend themselves well to such a classification. Toynbee combines the cyclical and the progress concepts. Spengler is a cyclical philosopher in Vico’s tradition. Kant has a theory of progress, achieved by conflict which in its implications is very similar to Toynbee. (See post Ch. History and Man’s Experience of Morality).",
+      "links": [],
+      "references": [
+        {
+          "id": "fnref377",
+          "passageId": "p-897f5cb97b54",
+          "section": "The Argument › 1. The Problem",
+          "text": "The philosophy of history has addressed itself to these problems. It testifies to humanity’s yearning to understand the fatedness of life, to a mystic drive for an absolute, to an attempt to give meaning to the basic questions of existence. For this reason the philosophy of history is indissolubly connected with metaphysics; is indeed metaphysics of a very high order. The next section will examine whether history can in fact give an answer to these problems."
+        }
+      ]
+    },
+    {
       "label": "arg-5",
       "id": "source-note-arg-5",
       "linked": true,
@@ -2866,6 +2881,21 @@
           "passageId": "p-ea4e9ee933ea",
           "section": "History-as-an-Empirical-Science (Toynbee) › The Breakdown of Civilizations",
           "text": "If idolatry exhibits the sin of resting on one’s oars, the active nemesis of creativity accomplishes itself through dynamism in three stages. It begins with the psychological condition of being spoilt by success. The consequent loss of mental and moral balance results in a blind impulse that tempts the soul to attempt the impossible. Here, too, Toynbee distinguishes several forms."
+        }
+      ]
+    },
+    {
+      "label": "to-p196-1",
+      "id": "source-note-to-p196-1",
+      "linked": true,
+      "text": "On this point see Quotation cited post “Conclusion” p.",
+      "links": [],
+      "references": [
+        {
+          "id": "fnref378",
+          "passageId": "p-7d77fda3fda8",
+          "section": "History-as-an-Empirical-Science (Toynbee) › The Breakdown of Civilizations",
+          "text": "Toynbee’s ambiguous postulation of purposiveness is compounded by his theory of society as a common field of activity. If the intractability of institutions results from the difficulty of modifying overlapping, dynamic fields, then the individual’s freedom of action is severely limited. The only portion left for purposiveness would be that part of a person’s sphere outside the common field. This in relation to the total range of interaction must be, of necessity, small and insignificant. Thus, Toynbee substitutes a mechanism for an organism, an immutable causality for an immanent Destiny."
         }
       ]
     },
@@ -6354,7 +6384,7 @@
       "label": "ka-9",
       "id": "source-note-ka-9",
       "linked": true,
-      "text": "See ante for discussion of this point. History is not a task but contains a guarantee for the realization of the moral law. This aspect of Kant’s philosophy parallels Toynbee’s dilemma, the attempt to wrest certainty from the fatedness of life, the endeavor to conjure phenomena to escape the transitoriness of existence.",
+      "text": "See ante for discussion of this point.",
       "links": [],
       "references": [
         {
@@ -6362,6 +6392,21 @@
           "passageId": "p-1b16996fbe92",
           "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History - Derived from the Categorical Imperative",
           "text": "Though this is by no means a necessary conclusion, the further developments of Kant’s philosophy of History lend considerable force to Schweitzer’s criticism. For Peace which the categorical imperative had commanded as humanity’s duty, is suddenly revealed as the objective principle of historical events. The moral law realizes itself not through the determination of the will, but as an aspect of a hidden plan of nature. Men’s volition can assist in producing the inevitable, but in its absence humanity would still be forced to achieve harmony “albeit with much inconvenience”. Freedom appears as but a mode of causality, peace as the consequence of an immanent inexorability, harmony as an emanation of nature’s mechanism."
+        }
+      ]
+    },
+    {
+      "label": "ka-p307-1",
+      "id": "source-note-ka-p307-1",
+      "linked": true,
+      "text": "For example see this quotation. Kant - Theory and Practice (Friedrich op. cit. p. 414): \"The maxim about Theory and Practice which has become common in our wordy and deedless times causes very great damage if applied to moral questions. For the cannon of practical reason is involved in this realm. Here the value of a given practice depends upon its appropriateness to the theory upon which it is based. All is lost if empirical, and consequently accidental, conditions of the execution of the law are made conditions of the law itself. Then a practice which is valuated in relation to the probable result of previous experience is accorded the right of determining the theory itself.",
+      "links": [],
+      "references": [
+        {
+          "id": "fnref379",
+          "passageId": "p-082ae4f6c503",
+          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History Conceived as a Teleological System",
+          "text": "If Kant were basing his Ideas for a Universal History and his Guarantee for the achievement of Eternal Peace on the categorical imperative, a different situation would arise. He could then assert that the command for peace is an emanation of a transcendental experience which in its very conception contains its possibility. The implementation of moral maxims would then become a consequence of the determination of the will out of a conception of the moral law, not a technical problem of manipulating the mechanism of nature. This, indeed, forms the foundation for the nine articles for the Eternal Peace. It can not be asserted that their obligation depends on empirical conditions. On the contrary, Kant repeatedly rejects the argument that the categorical imperative and its application to the problem of peace can take any account of the accidental constellation of political events. The moral law reveals the objective principle that guides humanity’s quest for a meaning of history. It reveals peace as mankind’s noblest task, to be achieved through the institutionalization of the categorical imperative in a republican constitution."
         }
       ]
     },
@@ -6658,12 +6703,6 @@
       "links": [],
       "references": [
         {
-          "id": "fnref285",
-          "passageId": "p-1b16996fbe92",
-          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History - Derived from the Categorical Imperative",
-          "text": "Though this is by no means a necessary conclusion, the further developments of Kant’s philosophy of History lend considerable force to Schweitzer’s criticism. For Peace which the categorical imperative had commanded as humanity’s duty, is suddenly revealed as the objective principle of historical events. The moral law realizes itself not through the determination of the will, but as an aspect of a hidden plan of nature. Men’s volition can assist in producing the inevitable, but in its absence humanity would still be forced to achieve harmony “albeit with much inconvenience”. Freedom appears as but a mode of causality, peace as the consequence of an immanent inexorability, harmony as an emanation of nature’s mechanism."
-        },
-        {
           "id": "fnref285:1",
           "passageId": "p-7e18bde24d36",
           "section": "The Sense of Responsibility › Introduction",
@@ -6683,12 +6722,6 @@
           "passageId": "p-f5013a34e06c",
           "section": "The Sense of Responsibility › Introduction",
           "text": "But beyond this conception of ethics as a technical mastery Spinoza had a profounder vision. His intellectual love of God reveals a glimpse of a transcendental experience which when conditioned by the categorical imperative provides the only truly meaningful ethics. Naturalism is seen not to be enough. As man grows in wisdom, a vision of a higher world-order opens before him. Intuition based on Reason views reality under the aspect of eternity and becomes at one with the Infinite mind of God. The more man knows by this kind of knowledge, the more truly can he be said to act and the more does he participate in the divine. This is the intellectual love of God, by which humanity approaches immortality, and which contains the hope of blessedness, mankind’s real liberty. Knowledge of an objective necessity has developed into the intuition of an inward acceptance. Freedom for Spinoza ultimately resides in a mystic relationship to the Infinite, which would however have been impossible without the guidance of Reason, in a resignation that gives peace, in the tranquillity of perfect knowledge."
-        },
-        {
-          "id": "fnref286",
-          "passageId": "p-1ab1ed42cd90",
-          "section": "Source note [^ka-9]",
-          "text": "See ante for discussion of this point. History is not a task but contains a guarantee for the realization of the moral law. This aspect of Kant’s philosophy parallels Toynbee’s dilemma, the attempt to wrest certainty from the fatedness of life, the endeavor to conjure phenomena to escape the transitoriness of existence."
         }
       ]
     },
@@ -6699,12 +6732,6 @@
       "text": "It must be emphasized, however, that to Spinoza the intellectual love of God and ethical conduct were identical and that for him no rule was necessary.",
       "links": [],
       "references": [
-        {
-          "id": "fnref287",
-          "passageId": "p-f6d744dcdd30",
-          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History Conceived as a Teleological System",
-          "text": "Kant poses three possible modes for the apprehension of historical events: History can be conceived as the unfolding of a plan (either natural or divine depending on the point-of-view) to develop humanity from the lowest state of animality to the highest level of human freedom. On the other hand the succession of political events may reveal no more than the accidental constellation of power relations which may one day achieve a formation which insures stability. Lastly, one can deny any pattern in history, leaving merely a senseless alternation of strife and truce, a constant rise and decline of empires, a hopeless resignation which can not attain peace. Kant opts for the first alternative. If phenomena required for their cognition the formulation of synthetic a priori judgment, if the moral law derived its validity from a priori considerations of universality, then history can be conceived only on the basis of an a priori principle that reveals its immanence. This principle operates outside the range of human volition and structures the apprehension of events by its own inward necessity."
-        },
         {
           "id": "fnref287:1",
           "passageId": "p-57728be92655",
@@ -6721,12 +6748,6 @@
       "links": [],
       "references": [
         {
-          "id": "fnref288",
-          "passageId": "p-4af01e8d3808",
-          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History Conceived as a Teleological System",
-          "text": "But how is one to conceive such a philosophy of history? How is one to reconcile man’s experience of purposiveness with the meaning of occurrences? Kant utilizes the argument of his Critique of Judgment that a teleological principle must inhere in nature as a condition for the regularity of phenomena. Only thus can the meaning of history emerge out of the otherwise senseless recurrence of seemingly accidental events. Man’s freedom appears as an aspect of a pervasive mechanism, purposive activity becomes but the tool of an inexorable directedness. Just as the population statistics of major countries reveal a regularity according to stable natural laws, despite the accidents of individual fortunes, so history considered as a totality may contain a pattern apart from the incidental purposes of human beings. Mankind thus promotes an end unknown to them which moreover “they would care little for if they knew”."
-        },
-        {
           "id": "fnref288:1",
           "passageId": "p-f7becea917c7",
           "section": "The Sense of Responsibility › Introduction",
@@ -6742,12 +6763,6 @@
       "links": [],
       "references": [
         {
-          "id": "fnref289",
-          "passageId": "p-4af01e8d3808",
-          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History Conceived as a Teleological System",
-          "text": "But how is one to conceive such a philosophy of history? How is one to reconcile man’s experience of purposiveness with the meaning of occurrences? Kant utilizes the argument of his Critique of Judgment that a teleological principle must inhere in nature as a condition for the regularity of phenomena. Only thus can the meaning of history emerge out of the otherwise senseless recurrence of seemingly accidental events. Man’s freedom appears as an aspect of a pervasive mechanism, purposive activity becomes but the tool of an inexorable directedness. Just as the population statistics of major countries reveal a regularity according to stable natural laws, despite the accidents of individual fortunes, so history considered as a totality may contain a pattern apart from the incidental purposes of human beings. Mankind thus promotes an end unknown to them which moreover “they would care little for if they knew”."
-        },
-        {
           "id": "fnref289:1",
           "passageId": "p-663e557afac6",
           "section": "The Sense of Responsibility › Introduction",
@@ -6759,15 +6774,9 @@
       "label": "ka-15",
       "id": "source-note-ka-15",
       "linked": true,
-      "text": "If one disregards the Idea for a Universal History, See Ante. “In the last analysis one can conclude nothing from history, as from tragedy, save that men’s efforts after personal self-realization or social responsibility have been defeated at the hands of relentless fact.”",
+      "text": "If one disregards the Idea for a Universal History, See Ante.",
       "links": [],
       "references": [
-        {
-          "id": "fnref290",
-          "passageId": "p-ba4dfe316073",
-          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History Conceived as a Teleological System",
-          "text": "But what is this end? What is the a priori principle by which historical events become intelligible? Kant maintains that history’s purpose is the achievement of peace through law, by states with republican constitutions. This is, however, neither derived from a transcendental experience, nor from the universal obligation of a moral law, but issues from an analysis of the end which the mechanism of nature promotes. Peace becomes a technical task of reconciling empirical conditions with the purpose of existence. The meaning of history is identical with man’s aspirations, indeed humanity’s norms constitute but a means for the achievement of an immanent aim."
-        },
         {
           "id": "fnref290:1",
           "passageId": "p-81896330bdfb",
@@ -6784,60 +6793,102 @@
       "links": [],
       "references": [
         {
-          "id": "fnref291",
-          "passageId": "p-c24263c1e7c5",
-          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History Conceived as a Teleological System",
-          "text": "Kant lays down nine principles for the apprehension of history. Since history is conceived as subject to a teleological theory which structures its phenomena a priori, the natural faculties of all creatures must be destined to unfold completely according to their end. Thus purpose replaces accident, design a senseless mechanism. The goal of man as the only rational creature is the development of his reason. However, the growth in wisdom requires many trials, and much experience, not to be attained in a single life. Consequently man’s faculties develop completely in the species not in the individual."
+          "id": "fnref291:1",
+          "passageId": "p-322c50bd1b3b",
+          "section": "The Sense of Responsibility › Introduction",
+          "text": "“As soon as high consciousness is reached, the enjoyment of existence is entwined with pain, frustration, loss, tragedy. Amid the passing of so much beauty, so much heroism, so much daring, Peace is then the intuition of permanence. It keeps vivid the sensitiveness to the tragedy; and it sees the tragedy as a living agent persuading the world to aim at fineness beyond the faded level of surrounding fact. Each tragedy is the disclosure of an ideal:- What might have been and what was not: What can be. The tragedy was not in vain. This survival power in motive force marks the difference between the tragic evil and the gross evil. The inner feeling belonging to this grasp of the service of tragedy is Peace - the purification of emotions.”"
         }
       ]
     },
     {
       "label": "ka-10_2",
       "id": "source-note-ka-10_2",
-      "linked": false,
+      "linked": true,
       "text": "Kant - Eternal Peace (Friedrich op. cit. p. 483).",
       "links": [],
-      "references": []
+      "references": [
+        {
+          "id": "fnref380",
+          "passageId": "p-1b16996fbe92",
+          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History - Derived from the Categorical Imperative",
+          "text": "Though this is by no means a necessary conclusion, the further developments of Kant’s philosophy of History lend considerable force to Schweitzer’s criticism. For Peace which the categorical imperative had commanded as humanity’s duty, is suddenly revealed as the objective principle of historical events. The moral law realizes itself not through the determination of the will, but as an aspect of a hidden plan of nature. Men’s volition can assist in producing the inevitable, but in its absence humanity would still be forced to achieve harmony “albeit with much inconvenience”. Freedom appears as but a mode of causality, peace as the consequence of an immanent inexorability, harmony as an emanation of nature’s mechanism."
+        }
+      ]
     },
     {
       "label": "ka-11_2",
       "id": "source-note-ka-11_2",
-      "linked": false,
+      "linked": true,
       "text": "See post for discussion. The subsequent section on amalgamation of Kant’s Idea for a Universal History and his Guarantee for Eternal Peace. Since the latter sharpens the former’s implications it forms the core of the analysis.",
       "links": [],
-      "references": []
+      "references": [
+        {
+          "id": "fnref381",
+          "passageId": "p-7d6accfd7514",
+          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History - Derived from the Categorical Imperative",
+          "text": "History is not a task but contains a guarantee for the realization of the moral law. This aspect of Kant’s philosophy parallels Toynbee’s dilemma, the attempt to wrest certainty from the fatedness of life, the endeavor to conjure phenomena to escape the transitoriness of existence."
+        }
+      ]
     },
     {
       "label": "ka-12_2",
       "id": "source-note-ka-12_2",
-      "linked": false,
+      "linked": true,
       "text": "For the three alternatives see Friedrich op. cit. p. 125. (Idea for a Universal History).",
       "links": [],
-      "references": []
+      "references": [
+        {
+          "id": "fnref382",
+          "passageId": "p-f6d744dcdd30",
+          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History Conceived as a Teleological System",
+          "text": "Kant poses three possible modes for the apprehension of historical events: History can be conceived as the unfolding of a plan (either natural or divine depending on the point-of-view) to develop humanity from the lowest state of animality to the highest level of human freedom. On the other hand the succession of political events may reveal no more than the accidental constellation of power relations which may one day achieve a formation which insures stability. Lastly, one can deny any pattern in history, leaving merely a senseless alternation of strife and truce, a constant rise and decline of empires, a hopeless resignation which can not attain peace. Kant opts for the first alternative. If phenomena required for their cognition the formulation of synthetic a priori judgment, if the moral law derived its validity from a priori considerations of universality, then history can be conceived only on the basis of an a priori principle that reveals its immanence. This principle operates outside the range of human volition and structures the apprehension of events by its own inward necessity."
+        }
+      ]
     },
     {
       "label": "ka-13_2",
       "id": "source-note-ka-13_2",
-      "linked": false,
+      "linked": true,
       "text": "See post discussion of this argument.",
       "links": [],
-      "references": []
+      "references": [
+        {
+          "id": "fnref383",
+          "passageId": "p-4af01e8d3808",
+          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History Conceived as a Teleological System",
+          "text": "But how is one to conceive such a philosophy of history? How is one to reconcile man’s experience of purposiveness with the meaning of occurrences? Kant utilizes the argument of his Critique of Judgment that a teleological principle must inhere in nature as a condition for the regularity of phenomena. Only thus can the meaning of history emerge out of the otherwise senseless recurrence of seemingly accidental events. Man’s freedom appears as an aspect of a pervasive mechanism, purposive activity becomes but the tool of an inexorable directedness. Just as the population statistics of major countries reveal a regularity according to stable natural laws, despite the accidents of individual fortunes, so history considered as a totality may contain a pattern apart from the incidental purposes of human beings. Mankind thus promotes an end unknown to them which moreover “they would care little for if they knew”."
+        }
+      ]
     },
     {
       "label": "ka-14_2",
       "id": "source-note-ka-14_2",
-      "linked": false,
+      "linked": true,
       "text": "Friedrich op. cit. p. 117 (Idea for Universal History).",
       "links": [],
-      "references": []
+      "references": [
+        {
+          "id": "fnref384",
+          "passageId": "p-4af01e8d3808",
+          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History Conceived as a Teleological System",
+          "text": "But how is one to conceive such a philosophy of history? How is one to reconcile man’s experience of purposiveness with the meaning of occurrences? Kant utilizes the argument of his Critique of Judgment that a teleological principle must inhere in nature as a condition for the regularity of phenomena. Only thus can the meaning of history emerge out of the otherwise senseless recurrence of seemingly accidental events. Man’s freedom appears as an aspect of a pervasive mechanism, purposive activity becomes but the tool of an inexorable directedness. Just as the population statistics of major countries reveal a regularity according to stable natural laws, despite the accidents of individual fortunes, so history considered as a totality may contain a pattern apart from the incidental purposes of human beings. Mankind thus promotes an end unknown to them which moreover “they would care little for if they knew”."
+        }
+      ]
     },
     {
       "label": "ka-15_2",
       "id": "source-note-ka-15_2",
-      "linked": false,
+      "linked": true,
       "text": "See Friedrich op. cit. p. 452 (Eternal Peace) and post.",
       "links": [],
-      "references": []
+      "references": [
+        {
+          "id": "fnref385",
+          "passageId": "p-ba4dfe316073",
+          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History Conceived as a Teleological System",
+          "text": "But what is this end? What is the a priori principle by which historical events become intelligible? Kant maintains that history’s purpose is the achievement of peace through law, by states with republican constitutions. This is, however, neither derived from a transcendental experience, nor from the universal obligation of a moral law, but issues from an analysis of the end which the mechanism of nature promotes. Peace becomes a technical task of reconciling empirical conditions with the purpose of existence. The meaning of history is identical with man’s aspirations, indeed humanity’s norms constitute but a means for the achievement of an immanent aim."
+        }
+      ]
     },
     {
       "label": "ka-16_2",
@@ -6847,10 +6898,10 @@
       "links": [],
       "references": [
         {
-          "id": "fnref323",
-          "passageId": "p-322c50bd1b3b",
-          "section": "The Sense of Responsibility › Introduction",
-          "text": "“As soon as high consciousness is reached, the enjoyment of existence is entwined with pain, frustration, loss, tragedy. Amid the passing of so much beauty, so much heroism, so much daring, Peace is then the intuition of permanence. It keeps vivid the sensitiveness to the tragedy; and it sees the tragedy as a living agent persuading the world to aim at fineness beyond the faded level of surrounding fact. Each tragedy is the disclosure of an ideal:- What might have been and what was not: What can be. The tragedy was not in vain. This survival power in motive force marks the difference between the tragic evil and the gross evil. The inner feeling belonging to this grasp of the service of tragedy is Peace - the purification of emotions.”"
+          "id": "fnref323:1",
+          "passageId": "p-c24263c1e7c5",
+          "section": "History and Man’s Experience of Morality (Kant) › The Philosophy of History Conceived as a Teleological System",
+          "text": "Kant lays down nine principles for the apprehension of history. Since history is conceived as subject to a teleological theory which structures its phenomena a priori, the natural faculties of all creatures must be destined to unfold completely according to their end. Thus purpose replaces accident, design a senseless mechanism. The goal of man as the only rational creature is the development of his reason. However, the growth in wisdom requires many trials, and much experience, not to be attained in a single life. Consequently man’s faculties develop completely in the species not in the individual."
         }
       ]
     },

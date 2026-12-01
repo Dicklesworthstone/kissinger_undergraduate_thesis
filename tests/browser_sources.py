@@ -120,7 +120,7 @@ class SourcesTests(unittest.TestCase):
                 self.assertEqual(before, after)
                 page.locator('#sources-references').select_option('unlinked')
                 page.evaluate('dispatchEvent(new Event("beforeprint"))')
-                expect(page.locator('.source-card:visible')).to_have_count(156)
+                expect(page.locator('.source-card:visible')).to_have_count(150)
                 self.assertTrue(page.locator('.source-card:visible').evaluate_all(
                     '(cards) => cards.every(card => card.dataset.sourceLinked === "false")'))
                 page.evaluate('dispatchEvent(new Event("afterprint"))')
@@ -133,7 +133,7 @@ class SourcesTests(unittest.TestCase):
                 page.goto(self.urls[mode] + 'sources.html')
                 expect(page.locator('.source-card:visible')).to_have_count(40)
                 page.locator('#sources-references').select_option('unlinked')
-                expect(page.locator('#sources-status')).to_contain_text('156 source notes match')
+                expect(page.locator('#sources-status')).to_contain_text('150 source notes match')
                 self.assertIn('references=unlinked', page.url)
                 page.locator('#sources-query').fill('a deliberately nonexistent source phrase')
                 page.get_by_role('button', name='Search sources', exact=True).click()
