@@ -1,3 +1,4 @@
+import { preserveRecoveredNoteLinks } from './recovered-toynbee-notes.mjs';
 import { addGutenbergMirrors } from './gutenberg-mirrors.mjs';
 import { linkFrontMatter } from './author-reading-list.mjs';
 import { createHash } from 'node:crypto';
@@ -193,7 +194,7 @@ function assignAnchors(md, referencePassageIds) {
           if (child.type === 'fence' || child.type === 'code_block') text += child.content + '\n';
         }
         const base = `${token.tag}-${createHash('sha256').update(text.trim()).digest('hex').slice(0, 12)}`;
-        token.attrSet('id', uniqueId(base, used));
+        token.attrSet('id', uniqueId(token.meta?.publishedPassageId || base, used));
         token.attrSet('data-passage', '');
       } else if (token.type === 'fence' || token.type === 'code_block') {
         // Fence attributes belong to <code>; keep the passage ID on <pre> only.
@@ -252,6 +253,7 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
   const md = new MarkdownIt({ html: false, linkify: true, typographer: true, breaks: false, xhtmlOut }).use(footnote);
   if (documentId === 'thesis') addGutenbergMirrors(md);
   preserveSourceNotes(md);
+  if (documentId === 'thesis') preserveRecoveredNoteLinks(md);
   assignAnchors(md, documentId === 'thesis' ? referencePassageIds : null);
   const env = {};
   let tokens = md.parse(source, env);
