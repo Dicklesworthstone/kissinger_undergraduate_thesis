@@ -732,6 +732,22 @@
     });
   }
 
+  // A quotation belongs to every passage it touches, including later segments.
+  // Repeated ranges in one paragraph still represent one saved entry there.
+  function indexPassageBookmarks(records, documentId) {
+    const index = new Map();
+    const entries = records.filter(record => record.documentId === documentId)
+      .sort((left, right) => right.updatedAt - left.updatedAt || bookmarkKey(left).localeCompare(bookmarkKey(right)));
+    for (const record of entries) {
+      const anchors = new Set(record.quote ? record.quote.parts.map(part => part.anchor) : [record.anchor]);
+      for (const anchor of anchors) {
+        if (!index.has(anchor)) index.set(anchor, []);
+        index.get(anchor).push(record);
+      }
+    }
+    return index;
+  }
+
   function queryNotebook(index, { query = '', scope = 'edition', documentId = 'thesis', kind = 'all', notes = 'all', sort = 'recent' } = {}) {
     const selectedDocument = scope === 'document' ? documentId : Object.hasOwn(notebookDocuments, scope) ? scope : null;
     const expression = prepareQuery(normalizeText(query).slice(0, 200), 'all');
@@ -1362,7 +1378,9 @@
       const target = hashTarget(link.getAttribute('href'));
       if (!target || !reader.contains(target) || !target.classList.contains('footnote-item')) return;
       const clone = target.cloneNode(true);
-      clone.querySelectorAll('.footnote-backref').forEach((backlink) => backlink.remove());
+      // Notebook controls belong to the live reading passage; cloned buttons
+      // have no event handlers and must not appear in a footnote preview.
+      clone.querySelectorAll('.footnote-backref, .reader-saved-passage').forEach((node) => node.remove());
       clone.removeAttribute('id');
       clone.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
       noteContent.replaceChildren(...clone.childNodes);
@@ -1564,7 +1582,23 @@
     notebookTools.append(element('h3', '', 'Back up your reading notebook'),
       element('p', 'reader-status', 'Full exports include every saved passage, exact quotation, and note from all three documents, regardless of filters. Export matching Markdown above keeps just your filtered selection. Import merges a backup, keeping any newer notes already in this browser. Files stay on your device.'),
       notebookActions, notebookStatus);
-    bookmarks.body.append(element('h3', '', 'Current passage or quotation'), bookmarkSection, bookmarkExcerpt, bookmarkScan,
+    const passageBookmarks = element('section', 'reader-passage-bookmarks');
+    passageBookmarks.id = 'readerPassageBookmarks';
+    passageBookmarks.hidden = true;
+    const passageBookmarksTitle = element('h3', '', 'Saved in this passage');
+    passageBookmarksTitle.id = 'readerPassageBookmarksTitle';
+    passageBookmarks.setAttribute('aria-labelledby', passageBookmarksTitle.id);
+    const passageBookmarksStatus = element('p', 'reader-status');
+    passageBookmarksStatus.id = 'readerPassageBookmarksStatus';
+    passageBookmarksStatus.setAttribute('role', 'status');
+    const passageBookmarkLabel = element('label', 'reader-field-label', 'Choose a saved entry');
+    const passageBookmarkChoice = element('select', 'reader-input');
+    passageBookmarkChoice.id = passageBookmarkLabel.htmlFor = 'readerPassageBookmarkChoice';
+    passageBookmarkChoice.setAttribute('aria-describedby', passageBookmarksStatus.id);
+    const passageBookmarkRead = element('a', 'reader-tool-button');
+    passageBookmarkRead.id = 'readerPassageBookmarkRead';
+    passageBookmarks.append(passageBookmarksTitle, passageBookmarksStatus, passageBookmarkLabel, passageBookmarkChoice, passageBookmarkRead);
+    bookmarks.body.append(passageBookmarks, element('h3', '', 'Current passage or quotation'), bookmarkSection, bookmarkExcerpt, bookmarkScan,
       bookmarkLabel, bookmarkName, bookmarkNoteLabel, bookmarkNote, bookmarkActions, bookmarkStatus, manualLink, manualCitation, bookmarkConflictPanel,
       element('h3', '', 'Saved notebook'), notebookControls, bookmarkList, notebookMore, notebookTools);
     let currentPassage;
@@ -1580,6 +1614,9 @@
     let notebookMatches = [];
     let notebookExpression = prepareQuery('', 'all');
     let notebookScopeChosen = false;
+    let passageBookmarkIndex = new Map();
+    const passageBookmarkMarkers = new Map();
+    let activeBookmarkPassage = null;
 
     let quotationTimer;
     let fallbackQuotation = null;
@@ -1760,6 +1797,7 @@
       } else if (!draft && saved && storage.hasPending(bookmarkKey(record))) {
         bookmarkStatus.textContent = 'Saved for this visit. Choose Retry saving to try browser storage again, or export a backup before leaving.';
       }
+      refreshPassageBookmarkChoice();
       if (focus) {
         bookmarks.body.scrollTop = 0;
         bookmarkName.focus({ preventScroll: true });
@@ -1768,6 +1806,119 @@
 
     function previewText(text) {
       return text.length <= 160 ? text : text.slice(0, 160).replace(/\s+\S*$/, '') + '…';
+    }
+
+    function passageForBookmark(record) {
+      return record.quote ? savedQuotePassage(record) : passageById.get(record.anchor) || {
+        documentId: record.documentId, anchor: record.anchor, section: record.section, text: record.excerpt
+      };
+    }
+
+    function refreshPassageBookmarkChoice() {
+      passageBookmarks.hidden = !activeBookmarkPassage;
+      if (!activeBookmarkPassage) return;
+      const records = passageBookmarkIndex.get(activeBookmarkPassage) || [];
+      const current = currentBookmark();
+      const selected = current && records.find(record => bookmarkKey(record) === bookmarkKey(current));
+      const options = document.createDocumentFragment();
+      if (!selected) {
+        const empty = element('option', '', records.length ? 'Choose a saved entry' : 'No saved entries remain');
+        empty.value = '';
+        empty.disabled = true;
+        options.append(empty);
+      }
+      for (const record of records) {
+        const text = record.name || previewText(record.quote ? quoteText(record.quote) : record.excerpt) || record.anchor;
+        const option = element('option', '', (record.quote ? 'Quotation · ' : 'Passage · ') + text);
+        option.value = bookmarkKey(record);
+        options.append(option);
+      }
+      passageBookmarkChoice.replaceChildren(options);
+      passageBookmarkChoice.value = selected ? bookmarkKey(selected) : '';
+      passageBookmarkChoice.disabled = !records.length;
+      passageBookmarksStatus.textContent = records.length
+        ? records.length + (records.length === 1 ? ' saved entry touches' : ' saved entries touch') + ' this passage. Choose one to read or edit its notes.'
+        : 'No saved entries remain for this passage. Your current editor is still available.';
+      passageBookmarkRead.hidden = !selected;
+      if (selected) {
+        const url = new URL(window.location.href);
+        url.hash = encodeURIComponent(selected.anchor);
+        if (selected.quote) url.searchParams.set('quote', sharedSelector(selected.quote.parts));
+        else url.searchParams.delete('quote');
+        passageBookmarkRead.href = url.search + url.hash;
+        passageBookmarkRead.textContent = selected.quote ? 'Read quotation' : 'Read passage';
+      } else passageBookmarkRead.removeAttribute('href');
+    }
+
+    function clearPassageBookmarkChoice() {
+      activeBookmarkPassage = null;
+      passageBookmarks.hidden = true;
+    }
+
+    passageBookmarkChoice.addEventListener('change', () => {
+      const record = (passageBookmarkIndex.get(activeBookmarkPassage) || [])
+        .find(record => bookmarkKey(record) === passageBookmarkChoice.value);
+      if (record) chooseBookmark(passageForBookmark(record));
+    });
+    passageBookmarkRead.addEventListener('click', event => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const record = (passageBookmarkIndex.get(activeBookmarkPassage) || [])
+        .find(record => bookmarkKey(record) === passageBookmarkChoice.value);
+      if (!record) return;
+      event.preventDefault();
+      if (record.quote) openQuotation(record, bookmarks.dialog, sharedSelector(record.quote.parts));
+      else navigateTo(passageById.get(record.anchor)?.node, bookmarks.dialog);
+    });
+
+    function refreshPassageBookmarks(records = collectBookmarks(storage)) {
+      passageBookmarkIndex = indexPassageBookmarks(records, documentId);
+      for (const [anchor, marker] of passageBookmarkMarkers) {
+        if (passageBookmarkIndex.has(anchor)) continue;
+        if (dialogs.get(bookmarks.dialog).trigger === marker.button) {
+          dialogs.get(bookmarks.dialog).trigger = bookmarkToggle;
+        }
+        marker.container.remove();
+        passageBookmarkMarkers.delete(anchor);
+      }
+      for (const [anchor, entries] of passageBookmarkIndex) {
+        const passage = passageById.get(anchor);
+        if (!passage) continue;
+        let marker = passageBookmarkMarkers.get(anchor);
+        if (!marker) {
+          const container = element('div', 'reader-saved-passage');
+          container.setAttribute('data-reader-exclude', '');
+          const control = button('');
+          control.dataset.readerSavedPassage = anchor;
+          control.setAttribute('aria-haspopup', 'dialog');
+          control.setAttribute('aria-controls', bookmarks.dialog.id);
+          control.setAttribute('aria-expanded', 'false');
+          control.addEventListener('click', () => {
+            refreshPassageBookmarks();
+            const saved = passageBookmarkIndex.get(anchor);
+            if (!saved?.length) { announce('No saved entries remain for this passage.'); return; }
+            activeBookmarkPassage = anchor;
+            chooseBookmark(passageForBookmark(saved[0]));
+            refreshBookmarkList();
+            // showModal may restore focus and scroll from the last notebook
+            // visit. Reveal this passage's chooser after that native behavior.
+            if (openDialog(bookmarks.dialog, control, passageBookmarkChoice)) bookmarks.body.scrollTop = 0;
+          });
+          container.append(control);
+          // Keep ordinary paragraphs and headings byte-for-byte unchanged. A
+          // list, table or definition only permits specific sibling elements;
+          // its excluded control instead lives inside that reading block.
+          if (['LI', 'TD', 'TH', 'DT', 'DD', 'FIGCAPTION'].includes(passage.node.tagName)) {
+            container.classList.add('reader-saved-passage-contained');
+            passage.node.append(container);
+          } else passage.node.after(container);
+          marker = { container, button: control };
+          passageBookmarkMarkers.set(anchor, marker);
+        }
+        const label = entries.length + (entries.length === 1 ? ' saved entry' : ' saved entries');
+        marker.button.textContent = label;
+        marker.button.setAttribute('aria-label', 'Open ' + label + ' for this passage');
+      }
+      refreshPassageBookmarkChoice();
     }
     function appendNotebookPreview(node, text) {
       const ranges = notebookExpression.terms.length ?
@@ -1779,8 +1930,11 @@
     }
     function refreshBookmarkList({ reindex = true, reset = false } = {}) {
       if (reset) notebookLimit = notebookPageSize;
-      if (reindex) notebookIndex = indexNotebook(collectBookmarks(storage), record =>
-        record.documentId === documentId ? passageById.get(record.anchor) : null);
+      if (reindex) {
+        const records = collectBookmarks(storage);
+        notebookIndex = indexNotebook(records, record => record.documentId === documentId ? passageById.get(record.anchor) : null);
+        refreshPassageBookmarks(records);
+      }
       const result = queryNotebook(notebookIndex, {
         query: notebookQuery.value, scope: bookmarkScope.value, documentId,
         kind: notebookKind.value, notes: notebookNotes.value, sort: notebookSort.value
@@ -1835,9 +1989,12 @@
         const controls = element('div', 'reader-bookmark-controls');
         const edit = button('Edit');
         edit.setAttribute('aria-label', `Edit bookmark: ${record.name || previewText(excerpt) || record.anchor}`);
-        edit.addEventListener('click', () => chooseBookmark(record.quote ? savedQuotePassage(record) : passage || {
-          documentId: record.documentId, anchor: record.anchor, section, text: excerpt
-        }, true));
+        edit.addEventListener('click', () => {
+          clearPassageBookmarkChoice();
+          chooseBookmark(record.quote ? savedQuotePassage(record) : passage || {
+            documentId: record.documentId, anchor: record.anchor, section, text: excerpt
+          }, true);
+        });
         const remove = button('Remove');
         remove.setAttribute('aria-label', `Remove bookmark: ${record.name || previewText(excerpt) || record.anchor}`);
         remove.addEventListener('click', async () => {
@@ -1965,6 +2122,7 @@
     notebookBrowse.setAttribute('aria-expanded', 'false');
     sessionTools.append(notebookBrowse);
     notebookBrowse.addEventListener('click', () => {
+      clearPassageBookmarkChoice();
       if (!currentPassage) {
         const passage = visibleLinkedPassage() || nearestPassage(passages, probeOffset());
         if (passage) chooseBookmark(passage);
@@ -2036,6 +2194,7 @@
       }
       bookmarkDrafts.delete(bookmarkKey(record));
       chooseBookmark(currentPassage, true);
+      refreshBookmarkList();
       bookmarkStatus.textContent = 'Loaded the latest saved version. Your previous draft was discarded.';
     });
     bookmarkName.addEventListener('keydown', (event) => {
@@ -2126,6 +2285,7 @@
     let pointerSelection;
     bookmarkToggle.addEventListener('pointerdown', () => { pointerSelection = selectedPassage(); });
     bookmarkToggle.addEventListener('click', (event) => {
+      clearPassageBookmarkChoice();
       const passage = (event.detail && pointerSelection) || selectedPassage() ||
         visibleLinkedPassage() || nearestPassage(passages, probeOffset());
       pointerSelection = null;
@@ -2423,7 +2583,7 @@
               chooseBookmark(currentPassage);
             }
           }
-        }
+        } else refreshPassageBookmarks();
         if (event.key !== null) return;
       }
       if (event.key === null || event.key === 'theme' || event.key?.startsWith('reader:')) {
@@ -2434,6 +2594,7 @@
         updateProgress();
       }
     });
+    refreshPassageBookmarks();
     const syncHeaderOffset = () => root.style.setProperty('--reader-header-offset', `${header.offsetHeight + 16}px`);
     syncHeaderOffset();
     if ('ResizeObserver' in window) new ResizeObserver(syncHeaderOffset).observe(header);
@@ -2459,7 +2620,7 @@
   if (typeof module === 'object' && module.exports) {
     module.exports = { normalizeText, createStorage, readPreferences, readPosition, findLiteralRange, makeExcerpt,
       notebookFormat, notebookMaxBytes, utf8ByteLength, serializeNotebook,
-      indexNotebook, queryNotebook,
+      indexNotebook, queryNotebook, indexPassageBookmarks,
       quoteMaxCharacters, quoteMaxParts, validQuote, quoteText, bookmarkKey, storedBookmark, resolveQuoteParts,
       captureQuotation, quotationBlocks, quotationRanges, scanMatchesForSelection, sameQuotation, sharedSelector, readSharedQuotation,
       nextBookmarkTimestamp, sameBookmarkVersion, saveBookmark, removeBookmark, withNotebookLock,

@@ -66,6 +66,16 @@ class NotebookTests(unittest.TestCase):
                     self.assertNotIn("continuous word match", copied)
                     page.keyboard.press("Escape")
 
+                    if notes[note_id]["linked"]:
+                        target = page.locator("#" + note_id).evaluate("el => el.closest('.footnote-item').id")
+                        page.locator(f'.footnote-ref a[href="#{target}"]').first.click()
+                        preview = page.locator("#readerNoteDialog")
+                        expect(preview).to_be_visible()
+                        expect(preview.locator(".reader-saved-passage")).to_have_count(0)
+                        expect(preview.locator("#readerNoteSources")).to_have_attribute("href", "sources.html#" + note_id)
+                        page.keyboard.press("Escape")
+                        expect(page.locator(f'[data-reader-saved-passage="{anchor}"]')).to_have_count(1)
+
                 # Changing an unselected part of a compound note invalidates
                 # the whole-note evidence even though the saved quote is intact.
                 first = evidence["notes"]["source-note-ka-16_2"]["passages"][0]
@@ -932,6 +942,163 @@ class NotebookTests(unittest.TestCase):
                 page.locator("#readerNotebookClear").click()
                 page.locator("#readerBookmarkScope").select_option("summary")
                 self.assertIn(smoke.READERS["summary"], page.locator(".reader-bookmarks a").get_attribute("href"))
+
+    def test_saved_entry_markers_reopen_later_quote_segments_without_altering_text(self):
+        expected = "freedom and responsibility remain.\n\nA second paragraph."
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True, service_workers="block") as (page, _):
+                self.install_quotation_fixture(page)
+                self.visit(page, mode, fragment="?q=freedom&route=honors&step=the-argument#quote-fixture-first")
+                original = [page.locator("#quote-fixture-" + name).inner_html() for name in ("first", "second")]
+                self.select_fixture_quotation(page)
+                page.locator("#readerBookmarksToggle").click()
+                page.locator("#readerBookmarkName").fill("Cross-paragraph quotation")
+                page.locator("#readerBookmarkNote").fill("Reopen from either paragraph.")
+                page.locator("#readerBookmarkSave").click()
+                expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+                markers = page.locator("[data-reader-saved-passage]")
+                expect(markers).to_have_count(2)
+                for name in ("first", "second"):
+                    marker = page.locator('[data-reader-saved-passage="quote-fixture-' + name + '"]')
+                    expect(marker).to_have_text("1 saved entry")
+                    self.assertTrue(marker.evaluate("button => button.parentElement.previousElementSibling.id === button.dataset.readerSavedPassage"))
+                page.keyboard.press("Escape")
+                later = page.locator('[data-reader-saved-passage="quote-fixture-second"]')
+                later.click()
+                expect(page.locator("#readerPassageBookmarks")).to_be_visible()
+                self.assertTrue(page.locator("#readerPassageBookmarkChoice").evaluate("""select => {
+                  const bounds = select.getBoundingClientRect(), body = select.closest('.reader-dialog-body').getBoundingClientRect();
+                  return bounds.top >= body.top && bounds.bottom <= body.bottom;
+                }"""), "The passage chooser must open in view after a previous notebook visit")
+                expect(page.locator("#readerPassageBookmarkChoice option")).to_have_count(1)
+                expect(page.locator(".reader-bookmark-quotation")).to_have_text(expected)
+                expect(page.locator("#readerBookmarkNote")).to_have_value("Reopen from either paragraph.")
+                link = page.locator("#readerPassageBookmarkRead")
+                params = parse_qs(urlsplit(link.get_attribute("href")).query)
+                self.assertEqual(params["q"], ["freedom"])
+                self.assertEqual(params["route"], ["honors"])
+                self.assertEqual(params["step"], ["the-argument"])
+                self.assertTrue(params["quote"][0].startswith("v1."))
+                link.click()
+                expect(page.locator("#readerAnnounce")).to_have_text("Saved quotation located.")
+                self.assertEqual(page.evaluate("location.hash"), "#quote-fixture-first")
+                self.assertEqual([page.locator("#quote-fixture-" + name).inner_html() for name in ("first", "second")], original)
+
+                # Capturing across the new sibling control still finds the same
+                # quotation identity and exact source offsets, never its label.
+                self.select_fixture_quotation(page, backwards=True)
+                page.locator("#readerBookmarksToggle").click()
+                expect(page.locator(".reader-bookmark-quotation")).to_have_text(expected)
+                expect(page.locator("#readerBookmarkName")).to_have_value("Cross-paragraph quotation")
+                expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+                expect(page.locator("#readerPassageBookmarks")).to_be_hidden()
+                page.keyboard.press("Escape")
+                page.reload()
+                expect(markers).to_have_count(2)
+                later.click()
+                page.keyboard.press("Escape")
+                expect(later).to_be_focused()
+                page.emulate_media(media="print")
+                expect(later).not_to_be_visible()
+
+    def test_passage_chooser_keeps_filters_and_drafts_through_imports_and_removals(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True, service_workers="block") as (page, _):
+                self.install_quotation_fixture(page)
+                self.visit(page, mode, fragment="#quote-fixture-first")
+                for selector, name in [("em", "Freedom quote"), ("strong", "Responsibility quote")]:
+                    page.locator("#quote-fixture-first " + selector).evaluate("""node => {
+                      const range = document.createRange(); range.selectNodeContents(node);
+                      getSelection().removeAllRanges(); getSelection().addRange(range);
+                    }""")
+                    page.locator("#readerBookmarksToggle").click()
+                    page.locator("#readerBookmarkName").fill(name)
+                    page.locator("#readerBookmarkNote").fill("Saved notes for " + name)
+                    page.locator("#readerBookmarkSave").click()
+                    expect(page.locator("#readerBookmarkSave")).to_be_disabled()
+                    page.keyboard.press("Escape")
+                page.locator("#readerNotebookToggle").click()
+                self.upload(page, payload([
+                    entry(anchor="quote-fixture-first", name="Whole passage"),
+                    entry(document="summary", anchor="quote-fixture-first", name="Another document"),
+                    entry(anchor="missing-passage", name="Retained missing passage"),
+                ]))
+                expect(page.locator("#readerNotebookStatus")).to_contain_text("3 imported")
+                page.locator("#readerNotebookSearch").fill("not-in-any-saved-entry")
+                page.locator("#readerNotebookKind").select_option("quotations")
+                page.locator("#readerBookmarkScope").select_option("summary")
+                page.keyboard.press("Escape")
+                marker = page.locator('[data-reader-saved-passage="quote-fixture-first"]')
+                expect(marker).to_have_text("3 saved entries")
+                expect(page.locator("[data-reader-saved-passage]")).to_have_count(1)
+                marker.click()
+                choice = page.locator("#readerPassageBookmarkChoice")
+                self.assertEqual(page.locator("#readerBookmarksDialog > .reader-dialog-body").evaluate("body => body.scrollTop"), 0)
+                expect(choice.locator("option")).to_have_count(3)
+                expect(page.locator("#readerNotebookSearch")).to_have_value("not-in-any-saved-entry")
+                expect(page.locator("#readerNotebookKind")).to_have_value("quotations")
+                expect(page.locator("#readerBookmarkScope")).to_have_value("summary")
+                choice.select_option(label="Quotation · Freedom quote")
+                page.locator("#readerBookmarkNote").fill("An unfinished interpretation")
+                choice.select_option(label="Passage · Whole passage")
+                expect(page.locator("#readerBookmarkName")).to_have_value("Whole passage")
+                choice.select_option(label="Quotation · Freedom quote")
+                expect(page.locator("#readerBookmarkNote")).to_have_value("An unfinished interpretation")
+
+                imported = page.evaluate("""() => Object.keys(localStorage).filter(key => key.startsWith('reader:bookmark:quote:'))
+                  .map(key => JSON.parse(localStorage.getItem(key))).find(record => record.name === 'Freedom quote')""")
+                imported["note"] = "A newer imported interpretation"
+                imported["updatedAt"] += 1000
+                self.upload(page, json.dumps(dict(format="kissinger-reading-notebook", version=2, bookmarks=[imported])).encode())
+                expect(page.locator("#readerNotebookStatus")).to_contain_text("1 imported")
+                expect(page.locator("#readerBookmarkNote")).to_have_value("An unfinished interpretation")
+                expect(marker).to_have_text("3 saved entries")
+                page.locator("#readerBookmarkSave").click()
+                expect(page.locator("#readerBookmarkConflictNote")).to_have_text("A newer imported interpretation")
+                page.locator("#readerBookmarkUseSaved").click()
+                expect(page.locator("#readerBookmarkNote")).to_have_value("A newer imported interpretation")
+                expect(choice).to_have_value("reader:bookmark:quote:thesis:" + imported["quote"]["id"])
+                page.locator("#readerNotebookClear").click()
+                for name, remaining in [("Whole passage", 2), ("Responsibility quote", 1), ("Freedom quote", 0)]:
+                    page.get_by_role("button", name="Remove bookmark: " + name, exact=True).click()
+                    if remaining:
+                        expect(marker).to_have_text(str(remaining) + (" saved entry" if remaining == 1 else " saved entries"))
+                        expect(choice.locator("option")).to_have_count(remaining)
+                    else:
+                        expect(marker).to_have_count(0)
+                        expect(choice).to_be_disabled()
+                        expect(page.locator("#readerPassageBookmarksStatus")).to_contain_text("No saved entries remain")
+                expect(page.locator(".reader-bookmarks > li")).to_have_count(2)
+                page.keyboard.press("Escape")
+                expect(page.locator("#readerBookmarksToggle")).to_be_focused()
+
+    def test_saved_markers_follow_storage_events_while_closed_and_preserve_open_drafts(self):
+        with self.page("root") as (page, context):
+            self.visit(page, "root", fragment="#the-argument")
+            marker = page.locator('[data-reader-saved-passage="the-argument"]')
+            expect(marker).to_have_count(0)
+            other = context.new_page()
+            self.visit(other, "root", fragment="#the-argument")
+            other.locator("#readerBookmarksToggle").click()
+            other.locator("#readerBookmarkName").fill("Saved elsewhere")
+            other.locator("#readerBookmarkNote").fill("The original saved note")
+            other.locator("#readerBookmarkSave").click()
+            expect(other.locator("#readerBookmarkSave")).to_be_disabled()
+            expect(marker).to_have_text("1 saved entry")
+            marker.click()
+            page.locator("#readerBookmarkNote").fill("Keep my local draft")
+            other.locator("#readerBookmarkName").fill("Renamed elsewhere")
+            other.locator("#readerBookmarkNote").fill("The later saved note")
+            other.locator("#readerBookmarkSave").click()
+            expect(page.locator("#readerPassageBookmarkChoice option")).to_have_text("Passage · Renamed elsewhere")
+            expect(page.locator("#readerBookmarkNote")).to_have_value("Keep my local draft")
+            page.locator("#readerBookmarkSave").click()
+            expect(page.locator("#readerBookmarkConflictNote")).to_have_text("The later saved note")
+            other.evaluate("localStorage.clear()")
+            expect(marker).to_have_count(0)
+            expect(page.locator("#readerPassageBookmarksStatus")).to_contain_text("No saved entries remain")
+            expect(page.locator("#readerBookmarkNote")).to_have_value("Keep my local draft")
+            other.close()
 
 
 if __name__ == "__main__":

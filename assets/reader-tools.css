@@ -106,6 +106,13 @@ html.reader-enhanced #reader [id] { scroll-margin-top: 0; }
 .dark ::highlight(reader-saved-quote) { background: #854d0e; color: #fef9c3; }
 .reader-bookmark-quotation { max-height: 20rem; overflow-y: auto; white-space: pre-wrap; }
 .reader-bookmark-kind { display: block; color: var(--reader-ui-muted); font-size: .75rem; font-weight: 650; }
+.reader-saved-passage { display: flex; margin: -.35rem 0 1.15rem; user-select: none; }
+.reader-saved-passage-contained { margin: .5rem 0 0; }
+.reader-saved-passage .reader-tool-button { min-height: 2.25rem; padding: .35rem .65rem; color: var(--reader-ui-accent); font-size: .8rem; }
+.reader-saved-passage :focus-visible { outline: 3px solid var(--reader-ui-accent); outline-offset: 3px; }
+.reader-passage-bookmarks { margin-bottom: 1.25rem; padding: .85rem; border: 1px solid var(--reader-ui-border); border-radius: .6rem; }
+.reader-passage-bookmarks select { max-width: 100%; }
+#readerPassageBookmarkRead { margin-top: .65rem; }
 .reader-notebook-controls { margin-top: .75rem; }
 .reader-notebook-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin: 1rem 0; }
 .reader-notebook-filters > div { min-width: 0; }
@@ -194,7 +201,7 @@ html[data-reader-texture="off"] body { background-image: none; }
   #siteHeader { transition: none; }
 }
 @media print {
-  .reader-tools, .reader-dialog, .reader-progress, .reader-session-tools { display: none !important; }
+  .reader-tools, .reader-dialog, .reader-progress, .reader-session-tools, .reader-saved-passage { display: none !important; }
   html[data-reader-texture] body { background-image: none !important; }
 }
 #readerBookmarksDialog h3 { margin: 0 0 .75rem; font-size: 1rem; }

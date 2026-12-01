@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const module = { exports: {} }, context = { module };
 vm.runInNewContext(readFileSync(new URL('../assets/search-core.js', import.meta.url), 'utf8'), context);
 vm.runInNewContext(readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8'), context);
-const { indexNotebook, queryNotebook, bookmarkKey, quoteText, notebookMarkdown, serializeNotebook, parseNotebook } = module.exports;
+const { indexNotebook, queryNotebook, indexPassageBookmarks, bookmarkKey, quoteText, notebookMarkdown, serializeNotebook, parseNotebook } = module.exports;
 
 function entry(anchor, fields = {}) {
   return { documentId: 'thesis', anchor, name: '', note: '', section: 'The argument', excerpt: 'A saved passage.', updatedAt: 100, ...fields };
@@ -15,6 +15,23 @@ function quoted(anchor, exact, fields = {}) {
   return entry(anchor, { quote: { id: 'quotation-' + anchor, parts: [{ anchor, start: 0, exact, prefix: '', suffix: '' }] }, ...fields });
 }
 const keys = result => Array.from(result.matches, value => value.key);
+
+test('saved-entry lookup includes later quotation passages once and keeps documents and independent entries separate', () => {
+  const whole = entry('p-later', { name: 'Whole later passage' });
+  const first = quoted('p-first', 'A first segment.', { name: 'Crossing quotation', updatedAt: 300 });
+  first.quote.parts.push({ anchor: 'p-later', start: 0, exact: 'Later words.', prefix: '', suffix: '' },
+    { anchor: 'p-later', start: 20, exact: 'Separate words.', prefix: '', suffix: '' });
+  const second = quoted('p-later', 'A different quotation.', { updatedAt: 200 });
+  const unrelated = entry('p-later', { documentId: 'summary', updatedAt: 400 });
+  const missing = entry('no-longer-present', { note: 'Retain my notes if this passage changes.' });
+  const records = [whole, first, second, unrelated, missing], before = serializeNotebook(records);
+  const index = indexPassageBookmarks(records, 'thesis');
+  assert.deepEqual(Array.from(index.get('p-first'), bookmarkKey), [bookmarkKey(first)]);
+  assert.deepEqual(Array.from(index.get('p-later'), bookmarkKey), [first, second, whole].map(bookmarkKey));
+  assert.deepEqual(Array.from(indexPassageBookmarks(records, 'summary').get('p-later'), bookmarkKey), [bookmarkKey(unrelated)]);
+  assert.equal(index.get('no-longer-present')[0].note, missing.note, 'Missing DOM anchors do not discard saved notes');
+  assert.equal(serializeNotebook(records), before, 'The passage index neither rewrites nor duplicates notebook records');
+});
 
 test('notebook search combines all typed words across names, notes, sections, and saved text', () => {
   const found = entry('p-one', { name: 'Kant', note: 'A thinker’s freedom and moral—responsibility.', section: 'Conclusions' });

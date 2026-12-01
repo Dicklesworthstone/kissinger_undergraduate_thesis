@@ -512,7 +512,8 @@ test('the Use saved handler only abandons pending memory after an explicit durab
     currentBookmark: () => pending, currentPassage: {}, bookmarkKey: () => key,
     bookmarkConflict: { key, saved: other, fromBackingStore: true },
     storage, bookmarkDrafts: drafts, bookmarkStatus: { textContent: '' },
-    chooseBookmark() { loaded = collectBookmarks(storage)[0]; }
+    chooseBookmark() { loaded = collectBookmarks(storage)[0]; },
+    refreshBookmarkList() { context.refreshed = true; }
   };
   const begin = readerSource.indexOf("    useSavedBookmark.addEventListener('click', () => {");
   const end = readerSource.indexOf("    bookmarkName.addEventListener('keydown'", begin);
@@ -522,12 +523,14 @@ test('the Use saved handler only abandons pending memory after an explicit durab
   click();
   assert.equal(drafts.has(key), true);
   assert.equal(loaded, undefined);
+  assert.equal(context.refreshed, undefined);
   assert.equal(collectBookmarks(storage)[0].note, pending.note);
   assert.match(context.bookmarkStatus.textContent, /session-only note are still here/);
   blocked.reads = false;
   click();
   assert.equal(drafts.has(key), false);
   assert.equal(loaded.note, other.note);
+  assert.equal(context.refreshed, true);
 });
 
 test('a same-session import conflict loads the imported memory version instead of discarding it', () => {
@@ -544,7 +547,8 @@ test('a same-session import conflict loads the imported memory version instead o
     currentBookmark: () => original, currentPassage: {}, bookmarkKey: () => key,
     bookmarkConflict: { key, saved: imported, fromBackingStore: false },
     storage, bookmarkDrafts: drafts, bookmarkStatus: { textContent: '' },
-    chooseBookmark() { loaded = collectBookmarks(storage)[0]; }
+    chooseBookmark() { loaded = collectBookmarks(storage)[0]; },
+    refreshBookmarkList() {}
   };
   const begin = readerSource.indexOf("    useSavedBookmark.addEventListener('click', () => {");
   const end = readerSource.indexOf("    bookmarkName.addEventListener('keydown'", begin);
@@ -579,7 +583,7 @@ function bookmarkControls(storage, passage = { documentId: 'thesis', anchor: 'th
     storage, readBookmark, storedBookmark, quoteText, copyLink: {}, copyCitation: {},
     documentId: 'thesis', reader: {}, blockSelector: 'p',
     quotationBlocks: () => ({ blocks: new Map(), ordered: [] }), quotationRanges: () => ({}),
-    showBookmarkScan() {}, quoteUnavailable: () => 'Quotation unavailable',
+    showBookmarkScan() {}, refreshPassageBookmarkChoice() {}, quoteUnavailable: () => 'Quotation unavailable',
     currentPassage: passage, bookmarkBase: null,
     bookmarkDrafts: new Map(), pendingBookmarks: new Set(),
     bookmarkName: { value: '', focus() {}, addEventListener(event, action) { listeners.name = action; } },
