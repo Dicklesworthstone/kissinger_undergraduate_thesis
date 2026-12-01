@@ -4,6 +4,8 @@
 const publishedPassages = new Map([
   ['ka-9', 'p-1ab1ed42cd90'],
   ['ka-15', 'p-548271db5a74'],
+  ['sp-24_2', 'p-3eb5cc3af1bb'],
+  ['sp-28_2', 'p-3eb5cc3af1bb-2'],
   ['to-29', 'p-7196673d0c85'],
   ['to-32', 'p-55248d4d9e2c'],
   ['to-3_3', 'p-d307e9b96bc3'],
@@ -63,6 +65,38 @@ const continuationReferences = new Map([
   ['1_27', 'fnref268:5'], ['1_30', 'fnref272:5'],
 ]);
 
+// Printed pp. 96–132: missing political citations and displaced conclusion
+// notes. Keep the seventeen previously numbered definitions in their published
+// slots, including sp-24_2, whose only marker belonged to a different note.
+const spenglerPoliticsSlots = new Set([
+  'sp-44', 'sp-45_2', 'sp-38', 'sp-39_2', 'sp-46_2', 'sp-40_2', 'sp-11_2',
+  'sp-24_2', 'sp-30_2', 'sp-31_2', 'sp-35_2', 'sp-42_2', 'sp-44_2',
+  'sp-47', 'sp-48', 'sp-50', 'sp-52',
+]);
+const spenglerPoliticsAdded = new Set([
+  'sp-41', 'sp-42', 'sp-43', 'sp-45', 'sp-46', 'sp-39', 'sp-40',
+  'sp-8_2', 'sp-10_2', 'sp-20_2', 'sp-21_2', 'sp-22_2', 'sp-23_2',
+  'sp-24_3', 'sp-25_2', 'sp-26_2', 'sp-27_2', 'sp-28_2', 'sp-29_2',
+  'sp-32_2', 'sp-33_2', 'sp-34_2', 'sp-36_2', 'sp-37_2', 'sp-38_2',
+  'sp-41_2', 'sp-43_2', 'sp-49', 'sp-51', 'sp-p132-1',
+]);
+const spenglerPoliticsSkippedFirst = new Set(['sp-44', 'sp-45_2', 'sp-46_2', 'sp-40_2', 'sp-11_2']);
+// Some corrected citations are later occurrences of an already linked note.
+// Key aliases by the published occurrence, not just the definition label.
+const spenglerPoliticsReferences = new Map([
+  ['sp-46:0', ['fnref110']], ['sp-38:0', ['fnref111']],
+  ['sp-1:1', ['fnref114']], ['sp-2:1', ['fnref115']],
+  ['sp-13:2', ['fnref116']], ['sp-17:2', ['fnref31:2']],
+  ['sp-20_2:0', ['fnref37:2']], ['sp-21_2:0', ['fnref93:1']],
+  ['sp-23_2:0', ['fnref94:1']], ['sp-24_3:0', ['fnref95:1', 'fnref117']],
+]);
+
+// Printed pp. 381–382 reused the second occurrences of three Appendix notes.
+// Activate each correction only when its newly transcribed definition is cited.
+const appendixConclusionLabels = new Map([
+  ['ap-p381-1', 'sr-1'], ['ap-p382-1', 'sr-2'], ['ap-p382-2', 'sr-3'],
+]);
+
 export function preserveRecoveredNoteLinks(md) {
   md.core.ruler.before('footnote_tail', 'published_note_coordinates', (state) => {
     const notes = state.env.footnotes;
@@ -70,16 +104,23 @@ export function preserveRecoveredNoteLinks(md) {
     const spengler = notes.refs[':sp-p39-1'] >= 0 ? previousLabel : new Map();
     const kant = notes.refs[':ka-10_2'] >= 0 ? kantLabels : new Map();
     const growth = notes.refs[':to-p181-2'] >= 0 ? growthLabels : new Map();
+    const politics = notes.refs[':sp-p132-1'] >= 0;
+    const appendix = new Map([...appendixConclusionLabels].filter(([label]) => notes.refs[':' + label] >= 0));
     const reassigned = new Map([...spengler, ...kant]);
     const slots = new Set();
     for (const {label} of notes.list) {
-      if (!previousReferences.has(label) && !addedNotes.has(label) && !laterNotes.has(label) && !growthAddedNotes.has(label) && !continuationReferences.has(label)) {
+      if (politics && spenglerPoliticsAdded.has(label)) continue;
+      if (politics && spenglerPoliticsSlots.has(label)) {
+        for (const previous of spenglerPoliticsSlots) slots.add(previous);
+        continue;
+      }
+      if (!previousReferences.has(label) && !addedNotes.has(label) && !laterNotes.has(label) && !growthAddedNotes.has(label) && !continuationReferences.has(label) && !appendix.has(label)) {
         slots.add(growth.get(label) || reassigned.get(label) || label);
       }
     }
     // Retain gaps for definitions whose only former reference was incorrect.
     // New note numbers follow the order the corrections were published.
-    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes, ...kant.keys(), ...growth.keys(), ...growthAddedNotes, ...continuationReferences.keys()]) {
+    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes, ...kant.keys(), ...growth.keys(), ...growthAddedNotes, ...continuationReferences.keys(), ...(politics ? spenglerPoliticsAdded : []), ...appendix.keys()]) {
       if (notes.refs[':' + label] >= 0) slots.add(label);
     }
     const positions = new Map([...slots].map((label, index) => [label, index]));
@@ -87,7 +128,8 @@ export function preserveRecoveredNoteLinks(md) {
     const aliases = new Map([...previousReferences, ...continuationReferences]);
     for (const [newLabel, oldLabel] of reassigned) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1));
     for (const [newLabel, oldLabel] of growth) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
-    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set(growth.values()) };
+    for (const [newLabel, oldLabel] of appendix) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
+    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set([...growth.values(), ...appendix.values()]), politics };
     notes.list = ordered;
     for (const [index, note] of ordered.entries()) notes.refs[':' + note.label] = index;
     for (const definition of state.env.sourceNoteDefinitions) {
@@ -126,6 +168,8 @@ export function preserveRecoveredNoteLinks(md) {
         reference.meta.id = history.positions.get(reference.meta.label);
         if (history.displaced.has(reference.meta.label)) reference.meta.subId++;
         if (history.skippedSecond.has(reference.meta.label) && reference.meta.subId >= 1) reference.meta.subId++;
+        if (history.politics && spenglerPoliticsSkippedFirst.has(reference.meta.label)) reference.meta.subId++;
+        if (history.politics && reference.meta.label === 'sp-14' && reference.meta.subId >= 2) reference.meta.subId++;
       }
     }
   });
@@ -142,7 +186,8 @@ export function preserveRecoveredNoteLinks(md) {
     const history = env.publishedNotes;
     const firstOccurrence = history?.displaced.has(reference.label) ? 1 : 0;
     const previous = reference.subId === firstOccurrence && history?.aliases.get(reference.label);
-    const alias = previous ? '<span id="' + previous + '" aria-hidden="true"></span>' : '';
+    const additional = history?.politics ? spenglerPoliticsReferences.get(reference.label + ':' + reference.subId) || [] : [];
+    const alias = [...(previous ? [previous] : []), ...additional].map(id => '<span id="' + id + '" aria-hidden="true"></span>').join('');
     return alias + original(tokens, idx, options, env, renderer);
   };
 }
