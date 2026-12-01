@@ -27,6 +27,71 @@ class NotebookTests(unittest.TestCase):
     page = smoke.BrowserRegressionTests.page
     visit = smoke.BrowserRegressionTests.visit
 
+    def test_source_note_scan_evidence_survives_copy_and_cross_reader_exports(self):
+        catalog = json.loads((smoke.ROOT / "sources.json").read_text())
+        notes = {note["id"]: note for note in catalog["notes"]}
+        unlinked = next(note["id"] for note in catalog["notes"] if not note["linked"] and note["id"] in catalog["scanMatches"])
+        examples = ["source-note-arg-p4-2", unlinked, "source-note-ka-16_2"]
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, service_workers="block") as (page, _):
+                self.visit(page, mode)
+                page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
+                  configurable: true, value: { writeText: async () => { throw Error('Denied'); } }
+                })""")
+                evidence = page.locator("#reader-scan-evidence").evaluate("el => JSON.parse(el.textContent)")
+                for note_id in examples:
+                    anchor = evidence["notes"][note_id]["passages"][-1]
+                    page.locator("#" + anchor).evaluate("""p => {
+                      const range = document.createRange(); range.selectNodeContents(p);
+                      getSelection().removeAllRanges(); getSelection().addRange(range);
+                    }""")
+                    page.locator("#readerBookmarksToggle").click()
+                    page.locator("#readerBookmarkName").fill(note_id)
+                    page.locator("#readerBookmarkNote").fill("Private note about " + note_id)
+                    scan = page.locator(".reader-bookmark-scan")
+                    expect(scan).to_be_visible()
+                    expect(scan.locator("summary")).to_contain_text("source notes")
+                    if not scan.evaluate("el => el.open"):
+                        scan.locator("summary").click()
+                    expect(scan).to_contain_text("complete selection could not be assigned")
+                    page.locator("#readerBookmarkSave").click()
+                    expect(page.get_by_role("button", name="Edit bookmark: " + note_id, exact=True)).to_be_visible()
+                    page.get_by_role("button", name="Copy citation", exact=True).click()
+                    copy = page.get_by_role("textbox", name="Citation to copy")
+                    expect(copy).to_be_visible()
+                    copied = copy.input_value()
+                    self.assertIn("Source note [^" + notes[note_id]["label"] + "]", copied)
+                    self.assertIn(catalog["scanMatches"][note_id][0]["url"], copied)
+                    self.assertNotIn("Private note about", copied)
+                    self.assertNotIn("continuous word match", copied)
+                    page.keyboard.press("Escape")
+
+                # Changing an unselected part of a compound note invalidates
+                # the whole-note evidence even though the saved quote is intact.
+                first = evidence["notes"]["source-note-ka-16_2"]["passages"][0]
+                page.locator("#" + first).evaluate("p => p.append(' Changed outside the quotation.')")
+                page.locator("#readerBookmarksToggle").click()
+                page.get_by_role("button", name="Edit bookmark: source-note-ka-16_2", exact=True).click()
+                expect(page.locator(".reader-bookmark-scan")).to_be_hidden()
+                page.get_by_role("button", name="Copy citation", exact=True).click()
+                copy = page.get_by_role("textbox", name="Citation to copy")
+                expect(copy).to_be_visible()
+                self.assertNotIn("/page/n", copy.input_value())
+                self.assertIn("no verified scan match", copy.input_value())
+                page.keyboard.press("Escape")
+
+                self.visit(page, mode, document="summary")
+                page.locator("#readerBookmarksToggle").click()
+                with page.expect_download() as downloaded:
+                    page.get_by_role("button", name="Export Markdown", exact=True).click()
+                markdown = Path(downloaded.value.path()).read_text()
+                for note_id in examples:
+                    self.assertIn("Private note about " + note_id.replace("_", r"\_"), markdown)
+                    self.assertIn(catalog["scanMatches"][note_id][0]["url"], markdown)
+                    self.assertIn("#" + note_id, markdown)
+                self.assertIn("complete selection could not be assigned", markdown)
+                self.assertNotIn("evidence could not be loaded", markdown)
+
     def test_verify_selected_words_against_scan_and_keep_ocr_gaps(self):
         anchor = "p-ad00fb47b3ce"
         for mode in self.urls:

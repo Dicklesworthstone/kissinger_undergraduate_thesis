@@ -12,6 +12,7 @@ import { addRelatedReading } from './related-reading.mjs';
 import { collectSourceNotes, sourceNoteId } from './source-catalog.mjs';
 import { collateThesis } from './collate-thesis.mjs';
 import { addPageConcordance } from './page-concordance.mjs';
+import { readerSourceScans } from './reader-source-scans.mjs';
 import { addChapterFacsimiles } from './chapter-facsimile.mjs';
 import { addChapterSourceLinks } from './chapter-source-links.mjs';
 import { addStudyGuideLinks, collectStudyEntries } from './study-guide.mjs';
@@ -274,7 +275,10 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
   }
   if (documentId === 'thesis') {
     readingTokens = addChapterFacsimiles(readingTokens);
-    if (pageConcordance) readingTokens = addPageConcordance(readingTokens, { xhtmlOut, ...pageConcordance });
+    if (pageConcordance) readingTokens = addPageConcordance(readingTokens, {
+      xhtmlOut, ...pageConcordance,
+      noteScans: xhtmlOut ? {} : readerSourceScans(env.sourceNoteDefinitions || [], sourceNotes),
+    });
   }
   const outline = documentId === 'outline' && mapTree ? connectOutlineTokens(readingTokens, mapTree) : null;
   const html = md.renderer.render(outline?.tokens || readingTokens, md.options, env);

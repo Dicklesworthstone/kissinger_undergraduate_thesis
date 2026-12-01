@@ -13,7 +13,7 @@ export function passageEvidence() {
 
 // The client uses its existing quotation checksum to reject a changed DOM,
 // including when a reader extension has altered the text since the build.
-function checksum(text) {
+export function scanChecksum(text) {
   let hash = 0xcbf29ce484222325n;
   for (let i = 0; i < text.length; i++) hash = BigInt.asUintN(64, (hash ^ BigInt(text.charCodeAt(i))) * 0x100000001b3n);
   return hash.toString(36);
@@ -48,7 +48,7 @@ export function scanLabel({ leaf, label }) {
 
 // Insert sibling links so the text hash, quotation positions and search corpus
 // stay independent of edition navigation. Group leaves sharing a paragraph.
-export function addPageConcordance(tokens, { xhtmlOut = false, passageTexts } = {}) {
+export function addPageConcordance(tokens, { xhtmlOut = false, passageTexts, noteScans = {} } = {}) {
   const byPassage = new Map();
   const evidence = new Map(Object.entries(passageEvidence()));
   const client = {};
@@ -78,7 +78,7 @@ export function addPageConcordance(tokens, { xhtmlOut = false, passageTexts } = 
       if (!xhtmlOut) {
         // OCR coordinates stay in the source data. The reader needs only
         // transcription offsets and the leaf for each continuous word span.
-        client[id] = [checksum(text), ...record.pages.map(({ leaf, runs }) => [leaf, ...runs.flatMap(([start, end]) => [start, end])])];
+        client[id] = [scanChecksum(text), ...record.pages.map(({ leaf, runs }) => [leaf, ...runs.flatMap(([start, end]) => [start, end])])];
       }
       evidence.delete(id);
     }
@@ -99,7 +99,7 @@ export function addPageConcordance(tokens, { xhtmlOut = false, passageTexts } = 
   if (byPassage.size) throw new Error('Missing facsimile passage ' + byPassage.keys().next().value);
   if (evidence.size) throw new Error('Missing facsimile alignment for ' + evidence.keys().next().value);
   if (!xhtmlOut) {
-    const payload = { scanUrl, labels: readConcordance().leaves.map(entry => entry.label || null), passages: client };
+    const payload = { scanUrl, labels: readConcordance().leaves.map(entry => entry.label || null), passages: client, notes: noteScans };
     const data = new tokens[0].constructor('html_block', '', 0);
     data.content = '<script type="application/json" id="reader-scan-evidence" data-reader-exclude="">'
       + JSON.stringify(payload).replaceAll('<', '\\u003c') + '</script>\n';

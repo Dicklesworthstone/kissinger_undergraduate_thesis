@@ -270,6 +270,31 @@
     return { blocks, ordered };
   }
 
+  function scanSourceLookup(reader, blockSelector, snapshot) {
+    const noteTexts = new Map();
+    return id => {
+      let block = snapshot?.blocks.get(id);
+      if (!block) {
+        const node = reader.ownerDocument.getElementById(id);
+        if (!node || !reader.contains(node)) return null;
+        block = quotationBlocks(node, blockSelector).blocks.get(id);
+      }
+      if (!block) return null;
+      const linked = block.node.closest('.footnote-item[data-source-note]');
+      const unlinked = !linked && block.node.closest('.unlinked-notes dd');
+      const owner = linked || unlinked;
+      const target = linked?.querySelector('.source-note-meta[id]') || unlinked?.previousElementSibling;
+      const label = linked?.getAttribute('data-source-note') ??
+        (target?.tagName === 'DT' ? target.getAttribute('data-source-note') : null);
+      if (!owner || typeof label !== 'string' || target?.id !== 'source-note-' + encodeURIComponent(label)) return block;
+      if (!noteTexts.has(owner)) {
+        const parts = quotationBlocks(owner, blockSelector).blocks.values();
+        noteTexts.set(owner, { id: target.id, label, text: [...parts].map(part => part.text).join(' ') });
+      }
+      return { ...block, sourceNote: noteTexts.get(owner) };
+    };
+  }
+
   function captureQuotation(reader, range, blockSelector) {
     if (!range || range.collapsed || !reader.contains(range.startContainer) || !reader.contains(range.endContainer)) return null;
     const { blocks, ordered } = quotationBlocks(reader, blockSelector);
@@ -576,17 +601,34 @@
     if (record.documentId !== 'thesis') return null;
     if (!evidence) return { state: 'unavailable', exact: false, pages: [] };
     if (record.quote && !verifiedQuotation) return { state: 'changed', exact: false, pages: [] };
-    const candidates = new Map(), verified = new Map(), matched = new Set();
+    const candidates = new Map(), verified = new Map(), matched = new Set(), notes = new Map();
+    let bodyMatches = false;
     const resolved = record.quote && resolveQuoteParts(record.quote, lookup);
     let exact = !!resolved;
     for (const part of record.quote?.parts || [{ anchor: record.anchor }]) {
-      const alignment = evidence.passages[part.anchor];
+      const alignment = evidence.passages?.[part.anchor];
       const source = lookup(part.anchor);
-      if (!alignment || !source || verified.has(part.anchor)) continue;
+      if (!source || verified.has(part.anchor)) continue;
+      if (!alignment) {
+        const context = source.sourceNote;
+        const note = context && evidence.notes?.[context.id];
+        const words = context?.text.match(/[A-Za-z0-9]+/g) || [];
+        if (!note?.passages.includes(part.anchor) || note.label !== context.label ||
+            quoteChecksum(words.join(' ').toLowerCase()) !== note.checksum) continue;
+        notes.set(context.id, { id: context.id, label: context.label });
+        for (const { leaf, witness } of note.pages) {
+          if (!candidates.has(leaf)) candidates.set(leaf, {
+            leaf, label: evidence.labels[leaf], witness,
+            url: evidence.scanUrl + '/page/n' + leaf + '/mode/1up',
+          });
+        }
+        continue;
+      }
       const [checksum, ...pages] = alignment;
       const words = source.text.match(/[A-Za-z0-9]+/g) || [];
       if (quoteChecksum(words.join(' ').toLowerCase()) !== checksum) continue;
       verified.set(part.anchor, pages);
+      bodyMatches = true;
       for (const [leaf, first] of pages) {
         if (!candidates.has(leaf)) candidates.set(leaf, {
           leaf, label: evidence.labels[leaf],
@@ -601,7 +643,8 @@
       matched.add(hits[0]);
     }
     const pages = exact ? [...matched].map(leaf => candidates.get(leaf)) : [...candidates.values()];
-    return { state: pages.length ? 'matched' : 'unmatched', exact, pages };
+    return { state: pages.length ? 'matched' : 'unmatched', exact, pages,
+      ...(notes.size ? { kind: bodyMatches ? 'mixed' : 'source-note', notes: [...notes.values()] } : {}) };
   }
 
   function scanPageTitle({ leaf, label }) {
@@ -613,6 +656,10 @@
     if (citation.state === 'unavailable') return 'Original scan evidence could not be loaded.';
     if (citation.state === 'unmatched') return 'This passage has no verified scan match in this edition.';
     if (citation.exact) return 'Each part of the selection falls inside a continuous word match with the scan OCR. Check the image for spelling and punctuation.';
+    if (citation.kind === 'source-note') return quoted
+      ? 'These pages contain matching words in the source notes. The complete selection could not be assigned to specific pages.'
+      : 'These pages contain matching words in this source note. A note can continue onto other pages.';
+    if (citation.kind === 'mixed') return 'These pages contain matching words in the selected passages and source notes. The complete selection could not be assigned to specific pages.';
     return quoted ? 'These pages contain matching words in the selected paragraphs. The complete selection could not be assigned to specific pages.'
       : 'These pages contain matching words in this paragraph. A paragraph can continue onto other pages.';
   }
@@ -622,7 +669,9 @@
       ? 'Henry A. Kissinger, The Meaning of History: Reflections on Spengler, Toynbee and Kant.'
       : notebookDocuments[record.documentId].label + ' — generated study aid for The Meaning of History.';
     const lines = [title];
-    if (record.section) lines.push(record.section);
+    if (citation?.notes?.length) {
+      for (const note of citation.notes) lines.push('Source note [^' + note.label + ']. https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#' + encodeURIComponent(note.id));
+    } else if (record.section) lines.push(record.section);
     if (citation?.exact) {
       for (const page of citation.pages) lines.push(scanPageTitle(page) + '. ' + page.url);
     }
@@ -649,8 +698,10 @@
           sharePath(record);
         lines.push(`### ${escape(record.name || record.section || 'Saved passage')}`, '',
           `[Open ${record.quote ? 'quotation' : 'passage'}](${href})`, '');
-        if (record.section) lines.push(`Section: ${escape(record.section)}`, '');
         const citation = citations.get(bookmarkKey(record));
+        if (citation?.notes?.length) {
+          for (const note of citation.notes) lines.push('[Source note ' + escape('[^' + note.label + ']') + '](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#' + encodeURIComponent(note.id) + ')', '');
+        } else if (record.section) lines.push(`Section: ${escape(record.section)}`, '');
         if (citation) {
           lines.push(scanCitationDescription(citation, !!record.quote), '');
           for (const page of citation.pages) {
@@ -1656,14 +1707,13 @@
       bookmarkScan.replaceChildren();
       if (record.documentId !== documentId || documentId !== 'thesis') return;
       scanEvidence ??= JSON.parse(document.getElementById('reader-scan-evidence')?.textContent || 'null');
-      const lookup = id => {
-        const node = passageById.get(id)?.node;
-        return blocks?.get(id) || (node && quotationBlocks(node, blockSelector).blocks.get(id));
-      };
+      const lookup = scanSourceLookup(reader, blockSelector, blocks && { blocks });
       const citation = scanCitation(record, scanEvidence, lookup, verifiedQuotation);
       if (!citation?.pages.length) return;
       bookmarkScan.hidden = false;
-      bookmarkScan.append(element('summary', '', citation.exact ? 'Scan matches for the selected words' : 'Original scan matches for ' + (record.quote?.parts.length > 1 ? 'these passages' : 'this passage')));
+      bookmarkScan.append(element('summary', '', citation.exact ? 'Scan matches for the selected words' :
+        citation.kind === 'source-note' ? 'Original scan matches for source notes' :
+          'Original scan matches for ' + (record.quote?.parts.length > 1 ? 'these passages' : 'this passage')));
       bookmarkScan.append(element('p', '', scanCitationDescription(citation, !!record.quote)));
       const list = element('ul');
       for (const page of citation.pages) {
@@ -2138,9 +2188,10 @@
         const evidence = JSON.parse(sourceDocument.getElementById('reader-scan-evidence')?.textContent || 'null');
         if (!sourceReader || !evidence) throw new Error('Scan evidence unavailable');
         const snapshot = quotationBlocks(sourceReader, blockSelector);
+        const lookup = scanSourceLookup(sourceReader, blockSelector, snapshot);
         for (const record of thesis) {
           const verified = record.quote && quotationRanges(sourceReader, record.quote, blockSelector, snapshot);
-          citations.set(bookmarkKey(record), scanCitation(record, evidence, id => snapshot.blocks.get(id), verified));
+          citations.set(bookmarkKey(record), scanCitation(record, evidence, lookup, verified));
         }
       } catch (_) {
         for (const record of thesis) citations.set(bookmarkKey(record), { state: 'unavailable', exact: false, pages: [] });
