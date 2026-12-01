@@ -66,7 +66,7 @@ def runs(sequence):
     return (tuple(sequence[i:i + WIDTH]) for i in range(len(sequence) - WIDTH + 1))
 
 
-def aligned_passages(sequences, paragraphs):
+def aligned_passages(sequences, paragraphs, *, distinct_passages=True):
     # A witness occurs once in the scan and at precisely one transcription
     # position. Coordinates in the original OCR make each span reproducible.
     scan_positions = {}
@@ -76,11 +76,12 @@ def aligned_passages(sequences, paragraphs):
     counts = Counter(run for sequence in paragraphs.values() for run in runs(sequence))
     evidence = {}
     for passage, sequence in paragraphs.items():
+        local_counts = counts if distinct_passages else Counter(runs(sequence))
         pages = {}
         previous = None
         for start, run in enumerate(runs(sequence)):
             position = scan_positions.get(run)
-            if position is None or counts[run] != 1 or sum(len(w) for w in run if w.isalpha()) < 38:
+            if position is None or local_counts[run] != 1 or sum(len(w) for w in run if w.isalpha()) < 38:
                 continue
             leaf, scan_start = position
             page = pages.setdefault(leaf, {'leaf': leaf, 'witness': ' '.join(run), 'runs': []})
@@ -149,6 +150,14 @@ def main():
     # One record per line keeps the word coordinates reviewable in version control.
     records = [json.dumps(key) + ': ' + json.dumps(value, separators=(',', ':')) for key, value in evidence.items()]
     (ROOT / 'content/facsimile-passages.json').write_text('{\n' + ',\n'.join(records) + '\n}\n')
+    notes = json.loads(subprocess.check_output(['node', ROOT / 'scripts/build-readers.mjs', '--source-notes'], cwd=ROOT))
+    # Repeated note definitions retain their separate identities. A matching
+    # phrase must be unique within each note and across the original scan.
+    note_words = {note['id']: words(note['text']) for note in notes}
+    note_evidence = aligned_passages(sequences, note_words, distinct_passages=False)
+    records = [json.dumps(key) + ': ' + json.dumps(value, separators=(',', ':')) for key, value in note_evidence.items()]
+    (ROOT / 'content/facsimile-notes.json').write_text('{\n' + ',\n'.join(records) + '\n}\n')
+    print(f"{len(note_evidence)} source notes have matching text in the scan")
     print(f"{len(evidence)} of {len(paragraphs)} eligible passages have aligned text")
     print(f"{sum('witness' in r for r in entries)} text matches across {len(leaves)} leaves")
 

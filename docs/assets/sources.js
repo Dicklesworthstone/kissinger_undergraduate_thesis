@@ -26,6 +26,7 @@
   }
 
   const canonical = 'https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/';
+  const scanUrl = 'https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant';
   const normalized = value => String(value ?? '').replace(/\s+/gu, ' ').trim();
   const targetURL = (page, id) => canonical + page + '#' + encodeURIComponent(id);
   const catalogChanged = () => new Error('The source catalog does not match this page. Reload before exporting.');
@@ -54,7 +55,16 @@
       if (new Set(note.references.map(reference => reference.id)).size !== note.references.length ||
           note.linked !== (note.references.length > 0)) throw catalogChanged();
       used.add(id);
+      const scans = catalog.scanMatches?.[id] || [];
+      if (!Array.isArray(scans) || new Set(scans.map(scan => scan?.leaf)).size !== scans.length ||
+          scans.some(scan => !scan || !Number.isSafeInteger(scan.leaf) || scan.leaf < 0 || scan.leaf >= 400 ||
+            typeof scan.label !== 'string' || scan.label.length > 80 ||
+            typeof scan.witness !== 'string' || !scan.witness || scan.witness.length > 200 ||
+            !note.text.includes(scan.witness) || scan.url !== scanUrl + '/page/n' + scan.leaf + '/mode/1up')) throw catalogChanged();
       if (typeof selected !== 'string') {
+        const visibleScans = selected.scanMatches || [];
+        if (!Array.isArray(visibleScans) || visibleScans.length !== scans.length || scans.some((scan, index) =>
+          ['leaf', 'label', 'witness', 'url'].some(key => visibleScans[index]?.[key] !== scan[key]))) throw catalogChanged();
         if (note.label !== selected.label || normalized(note.text) !== normalized(selected.text) ||
             note.references.length !== selected.references.length || note.links.length !== selected.links.length ||
             note.links.some((link, index) => link.href !== selected.links[index]?.href ||
@@ -72,6 +82,7 @@
         url: targetURL('kissinger_thesis.html', note.id),
         catalogUrl: targetURL('sources.html', note.id),
         links: note.links.map(link => ({ href: link.href, text: link.text })),
+        scanMatches: scans.map(({ leaf, label, witness, url }) => ({ leaf, label, witness, url })),
         totalReferences: note.references.length,
         references: references.map(reference => ({ ...reference,
           passageUrl: targetURL('kissinger_thesis.html', reference.passageId),
@@ -108,6 +119,15 @@
         lines.push('### Supplied source links', '');
         for (const supplied of note.links) lines.push('- ' + link(supplied.text || supplied.href, supplied.href));
         lines.push('');
+      }
+      if (note.scanMatches?.length) {
+        lines.push('### Matching text in the original typescript', '',
+          'These words occur in this note and on the scanned page. Open the image to check the original context.', '');
+        for (const scan of note.scanMatches) {
+          lines.push('- ' + link(scan.label + ' · scan leaf n' + scan.leaf, scan.url) + ' · ' +
+            link('Page index', targetURL('facsimile.html', 'scan-n' + scan.leaf)),
+            '', '> ' + escape(scan.witness), '');
+        }
       }
       if (!note.references.length) {
         lines.push('No matching in-text reference exists in the transcription. No passage association has been inferred.', '');
@@ -185,7 +205,7 @@
     return { node, text, prepared: core.prepareText(text), linked: node.dataset.sourceLinked === 'true',
       hosts: JSON.parse(node.dataset.sourceHosts || '[]'), references,
       summary: node.querySelector('.source-references summary'), sourceText: core.normalizeText(original.textContent),
-      sourceLinks: [...supplied.values()] };
+      sourceLinks: [...supplied.values()], scanMatches: JSON.parse(node.dataset.sourceScans || '[]') };
   });
   const sections = listSections(cards);
   for (const entry of [{ path: '', notes: cards.length }, ...sections]) {
@@ -234,6 +254,7 @@
     return {
       id: card.node.id, label: card.node.dataset.sourceLabel, text: card.sourceText,
       links: card.sourceLinks.map(link => ({ ...link })),
+      scanMatches: card.scanMatches.map(scan => ({ ...scan })),
       references: card.references.flatMap(reference => {
         const passageId = fragment(reference.node.querySelector('[data-source-passage]').getAttribute('href'));
         return [...reference.node.querySelectorAll('[data-source-reference]')].map(link => ({
@@ -298,14 +319,13 @@
 
   function preparePrint() {
     if (printState) return;
-    const details = [...document.querySelectorAll('.source-references')];
+    const details = [...document.querySelectorAll('.source-references, .source-scans')];
     printState = new Map(details.map(detail => [detail, detail.open]));
     const matching = new Set(matches);
     for (const card of cards) {
       card.node.hidden = !matching.has(card);
       if (matching.has(card)) {
-        const detail = card.node.querySelector('.source-references');
-        if (detail) detail.open = true;
+        for (const detail of card.node.querySelectorAll('.source-references, .source-scans')) detail.open = true;
       }
     }
     printSummary.textContent = `${matches.length} matching source notes.` +

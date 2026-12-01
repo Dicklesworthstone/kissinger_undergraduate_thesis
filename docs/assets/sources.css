@@ -53,3 +53,6 @@
   .sources-export-controls { display: none; }
   .sources-print-summary { display: block; }
 }
+.source-scans { margin-block: .8rem; }
+.source-scans summary { cursor: pointer; font-weight: 600; }
+.source-scans blockquote { margin: .4rem 0 .8rem; color: var(--muted); }

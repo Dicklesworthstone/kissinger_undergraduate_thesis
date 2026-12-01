@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { DOCUMENTS, renderMarkdown } from './build-readers.mjs';
 import { buildBibliographyIndex } from './build-bibliography.mjs';
 import { matchBibliographyLinks, renderBibliographyLinks } from './bibliography-links.mjs';
+import { sourceScanMatches } from './source-facsimile.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -17,12 +18,14 @@ export function sourceHost(value) {
   } catch (_) { return null; }
 }
 
-export function renderSources(notes, bibliography = []) {
+export function renderSources(notes, bibliography = [], scanMatches = {}) {
   const linked = notes.filter((note) => note.linked).length;
   const bibliographyMatches = matchBibliographyLinks(notes, bibliography);
   const hosts = [...new Set(notes.flatMap((note) => note.links.map((link) => sourceHost(link.href))).filter(Boolean))].sort();
   const cards = notes.map((note) => {
     const websites = [...new Set(note.links.map((link) => sourceHost(link.href)).filter(Boolean))];
+    const scans = scanMatches[note.id] || [];
+    const scanHtml = scans.length ? `<details class="source-scans"><summary>Matching text in the original typescript</summary><p>These words occur in this note and on the scanned page. Open the image to check the original context.</p><ul>${scans.map(match => `<li><a href="${escapeHtml(match.url)}">${escapeHtml(match.label)} · n${match.leaf}</a> · <a href="facsimile.html#scan-n${match.leaf}">Page index</a><blockquote>${escapeHtml(match.witness)}</blockquote></li>`).join('')}</ul></details>` : '';
     const passages = new Map();
     for (const ref of note.references) {
       const id = ref.passageId || ref.id;
@@ -30,11 +33,11 @@ export function renderSources(notes, bibliography = []) {
       passages.get(id).occurrences.push(ref.id);
     }
     const references = passages.size ? `<details class="source-references"><summary>${passages.size} citing ${passages.size === 1 ? 'passage' : 'passages'}${note.references.length > passages.size ? ` · ${note.references.length} references` : ''}</summary><ol>${[...passages].map(([id, ref]) => `<li><a href="${escapeHtml(href(id))}" data-source-passage>${escapeHtml(ref.section || 'Read the citing passage')}</a><p>${escapeHtml(excerpt(ref.text))}</p><span class="source-occurrences">${ref.occurrences.map((id, index) => `<a href="${escapeHtml(href(id))}" data-source-reference>Open reference${ref.occurrences.length > 1 ? ` ${index + 1}` : ''}</a>`).join(' · ')}</span></li>`).join('')}</ol></details>` : '<p class="source-unlinked">No matching in-text reference exists in the transcription. No passage association has been inferred.</p>';
-    return `<article class="source-card" id="${escapeHtml(note.id)}" tabindex="-1" data-source-label="${escapeHtml(note.label)}" data-source-linked="${note.linked}" data-source-hosts="${escapeHtml(JSON.stringify(websites))}">
+    return `<article class="source-card" id="${escapeHtml(note.id)}" tabindex="-1" data-source-label="${escapeHtml(note.label)}" data-source-linked="${note.linked}" data-source-hosts="${escapeHtml(JSON.stringify(websites))}" data-source-scans="${escapeHtml(JSON.stringify(scans))}">
   <header><h2><a href="#${escapeHtml(encodeURIComponent(note.id))}">Source note <code>[^${escapeHtml(note.label)}]</code></a></h2><span class="source-kind">${note.linked ? 'Referenced in the text' : 'Unlinked source note'}</span></header>
   <div class="source-body">${note.html}</div>
   <p class="source-location"><a href="${escapeHtml(href(note.id))}">Open this note in the thesis</a>${websites.length ? `<span>Source websites: ${websites.map(escapeHtml).join(', ')}</span>` : ''}</p>
-  ${references}${renderBibliographyLinks(bibliographyMatches.get(note.id))}
+  ${references}${scanHtml}${renderBibliographyLinks(bibliographyMatches.get(note.id))}
 </article>`;
   }).join('\n');
   return `<!doctype html>
@@ -88,10 +91,12 @@ export async function buildSources({ root = ROOT, check = false } = {}) {
   const { sourceNotes: notes } = renderMarkdown(source);
   if (!Array.isArray(notes) || !notes.length) throw new Error('The thesis source catalog is empty.');
   const { bibliography } = buildBibliographyIndex(source);
-  const html = renderSources(notes, bibliography);
+  const evidence = JSON.parse(await readFile(path.join(root, 'content/facsimile-notes.json'), 'utf8'));
+  const scanMatches = sourceScanMatches(notes, evidence);
+  const html = renderSources(notes, bibliography, scanMatches);
   const json = JSON.stringify({ version: 1, document: 'thesis', title: DOCUMENTS[0].title,
     canonical: 'https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html',
-    notes: notes.map(({ html: _html, ...note }) => note) }, null, 2) + '\n';
+    notes: notes.map(({ html: _html, ...note }) => note), scanMatches }, null, 2) + '\n';
   const outputs = new Map([['sources.html', html], ['docs/sources.html', html], ['sources.json', json], ['docs/sources.json', json]]);
   for (const name of ['sources.js', 'sources.css']) outputs.set(`docs/assets/${name}`, await readFile(path.join(root, 'assets', name), 'utf8'));
   const stale = [];

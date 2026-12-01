@@ -356,10 +356,13 @@ export async function buildReaders({ root = ROOT, check = false } = {}) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const epubData = process.argv.includes('--epub-data');
   const facsimileSource = process.argv.includes('--facsimile-source');
-  if (epubData || facsimileSource || process.argv.includes('--epub-body')) {
+  const sourceNotesOnly = process.argv.includes('--source-notes');
+  if (sourceNotesOnly || epubData || facsimileSource || process.argv.includes('--epub-body')) {
     const source = await readFile(path.join(ROOT, DOCUMENTS[0].source), 'utf8');
-    const { html, authorSelections } = renderMarkdown(source, { xhtmlOut: true, readingRoute: epubData, pageConcordance: !facsimileSource });
-    process.stdout.write(epubData ? JSON.stringify({ html, authorSelections }) : html);
+    const { html, authorSelections, sourceNotes } = renderMarkdown(source, {
+      xhtmlOut: true, readingRoute: epubData, pageConcordance: !facsimileSource && !sourceNotesOnly,
+    });
+    process.stdout.write(sourceNotesOnly ? JSON.stringify(sourceNotes) : epubData ? JSON.stringify({ html, authorSelections }) : html);
   } else {
     const { stats } = await buildReaders({ check: process.argv.includes('--check') });
     for (const row of stats) console.log(`${row.document}: ${row.headings} headings; ${row.referencedNotes} referenced notes; ${row.unlinkedNotes} unlinked source notes preserved`);

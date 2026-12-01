@@ -12,6 +12,40 @@ class SourcesTests(unittest.TestCase):
     tearDownClass = classmethod(smoke.BrowserRegressionTests.tearDownClass.__func__)
     page = smoke.BrowserRegressionTests.page
 
+    def test_scan_evidence_survives_exports_and_links_to_the_page_index(self):
+        catalog = json.loads((smoke.ROOT / 'sources.json').read_text())
+        note = next(note for note in catalog['notes']
+                    if not note['linked'] and catalog['scanMatches'].get(note['id']))
+        match = catalog['scanMatches'][note['id']][0]
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode) as (page, _):
+                page.goto(self.urls[mode] + 'sources.html#' + note['id'])
+                card = page.locator('#' + note['id'])
+                details = card.locator('.source-scans')
+                details.locator('summary').click()
+                expect(details.locator('blockquote').first).to_have_text(match['witness'])
+                expect(details.get_by_role('link', name=match['label'] + ' · n' + str(match['leaf']))).to_have_attribute('href', match['url'])
+                page.locator('#sources-query').fill(note['label'])
+                page.get_by_role('button', name='Search sources', exact=True).click()
+                with page.expect_download() as downloaded:
+                    page.locator('#sources-export-json').click()
+                packet = json.loads(Path(downloaded.value.path()).read_text())
+                saved = next(item for item in packet['notes'] if item['id'] == note['id'])
+                self.assertEqual(saved['scanMatches'], catalog['scanMatches'][note['id']])
+                self.assertEqual(saved['references'], [])
+                with page.expect_download() as downloaded:
+                    page.locator('#sources-export-markdown').click()
+                markdown = Path(downloaded.value.path()).read_text()
+                self.assertIn(match['url'], markdown)
+                self.assertIn('Matching text in the original typescript', markdown)
+                details.get_by_role('link', name='Page index').first.click()
+                expect(page.locator(':target')).to_have_attribute('id', 'scan-n' + str(match['leaf']))
+            with self.page(mode, javascript=False) as (page, _):
+                page.goto(self.urls[mode] + 'sources.html#' + note['id'])
+                details = page.locator('#' + note['id'] + ' .source-scans')
+                details.locator('summary').click()
+                expect(details.locator('blockquote').first).to_have_text(match['witness'])
+
     def test_chapter_filters_preserve_context_and_history(self):
         catalog = json.loads((smoke.ROOT / 'sources.json').read_text())
         chapter = 'History-as-Intuition (Spengler)'
