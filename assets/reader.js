@@ -349,8 +349,33 @@
     return validQuote(quote, firstId) && sharedSelector(parts) === selector ? quote : null;
   }
 
+  // The earlier transcription placed the Toynbee/Kant variants immediately
+  // before this continuation. Old saved and shared quotations use that order.
+  function followsTranscriptionOrder(reader, blocks, ordered, ranges) {
+    const appendix = reader.querySelector('.transcription-variants');
+    const continuation = blocks.get('p-7154addc987c');
+    if (!appendix || !continuation || !appendix.contains(blocks.get('p-01c59149a918')?.node)) return false;
+
+    const moved = [], retained = [];
+    for (const chunk of ordered) {
+      if (!appendix.contains(chunk.node)) retained.push(chunk);
+      else if (chunk.block.node.id !== appendix.getAttribute('aria-labelledby')) moved.push(chunk);
+    }
+    const pivot = retained.indexOf(continuation.chunks[0]);
+    if (pivot < 0) return false;
+    const source = [...retained.slice(0, pivot), ...moved, ...retained.slice(pivot)];
+    const rank = new Map(source.map((chunk, index) => [chunk.node, index]));
+    return ranges.every((range, index) => {
+      const node = range.startContainer, previous = ranges[index - 1];
+      if (!rank.has(node)) return false;
+      if (!previous) return true;
+      if (previous.endContainer === node) return previous.endOffset <= range.startOffset;
+      return rank.get(previous.endContainer) < rank.get(node);
+    });
+  }
+
   function quotationRanges(reader, quote, blockSelector, snapshot) {
-    const { blocks } = snapshot || quotationBlocks(reader, blockSelector);
+    const { blocks, ordered } = snapshot || quotationBlocks(reader, blockSelector);
     const resolved = resolveQuoteParts(quote, anchor => blocks.get(anchor));
     if (!resolved) return null;
     const ranges = [];
@@ -361,12 +386,13 @@
         const range = reader.ownerDocument.createRange();
         range.setStart(chunk.node, start - chunk.start);
         range.setEnd(chunk.node, end - chunk.start);
-        // An imported selector must follow the actual document order.
-        if (ranges.length && ranges[ranges.length - 1].compareBoundaryPoints(0, range) >= 0) return null;
         ranges.push(range);
       }
     }
-    return ranges.length ? { ranges, node: resolved[0].block.node } : null;
+    if (!ranges.length) return null;
+    const split = ranges.some((range, i) => i && ranges[i - 1].compareBoundaryPoints(0, range) >= 0);
+    if (split && !followsTranscriptionOrder(reader, blocks, ordered, ranges)) return null;
+    return { ranges, node: resolved[0].block.node, split };
   }
 
   function nextBookmarkTimestamp(previous, now = Date.now()) {
@@ -1485,8 +1511,10 @@
         const offset = Math.min(header.getBoundingClientRect().height + 16, window.innerHeight / 3);
         window.scrollTo({ top: Math.max(0, bounds.top + window.scrollY - offset), behavior: 'instant' });
         const label = record.fromSharedLink ? 'Shared quotation' : 'Saved quotation';
-        announce(completeHighlight ? label + ' located.' :
-          label + ' located. This browser highlights only its first segment; open Bookmarks for the complete quotation.');
+        let message = label + ' located.';
+        if (located.split) message += ' The quotation continues in the main text after the transcription variants.';
+        if (!completeHighlight) message += ' This browser highlights only its first segment; open Bookmarks for the complete quotation.';
+        announce(message);
       }));
       return true;
     }

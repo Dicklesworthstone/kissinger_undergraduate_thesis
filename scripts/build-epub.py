@@ -54,6 +54,16 @@ def add_selected_readings(article, selections):
         parent.insert(list(parent).index(block) + 1, nav)
 
 
+def heading_text(node):
+    """Use the section title without its printed footnote marker in navigation."""
+    text = node.text or ""
+    for child in node:
+        if "footnote-ref" not in child.get("class", "").split():
+            text += heading_text(child)
+        text += child.tail or ""
+    return text
+
+
 def chapters_from_reader():
     data = json.loads(subprocess.check_output(["node", ROOT / "scripts/build-readers.mjs", "--epub-data"]))
     article = ET.fromstring("<article>" + data["html"] + "</article>")
@@ -71,7 +81,7 @@ def chapters_from_reader():
         else:
             heading = block if block.tag in ("h1", "h2") else block.find("h2")
         if heading is not None:
-            title = "".join(heading.itertext()).strip()
+            title = heading_text(heading).strip()
             document, body = page(title)
             chapters.append((document, body, f"chapter-{len(chapters) + 1:02}.xhtml", title))
         if not chapters:
@@ -173,7 +183,7 @@ def navigation(chapters, selection_list_id):
             if heading.get("id") == selection_list_id:
                 level, label = 3, "Kissinger’s selected readings"
             elif heading.tag in ("h3", "h4", "h5", "h6"):
-                level, label = int(heading.tag[1]), "".join(heading.itertext())
+                level, label = int(heading.tag[1]), heading_text(heading)
             else:
                 continue
             while stack[-1][0] >= level:

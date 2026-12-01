@@ -35,14 +35,22 @@ export function linkFrontMatter(tokens) {
     const block = tokens[i];
     const inline = tokens[i + 1];
     if (inline?.type !== 'inline') continue;
+    // The typescript sometimes cites a note on the heading itself. Match the
+    // section name as printed in the author's list, preserving its spelling.
+    let name = inline.content;
+    if (block.type === 'heading_open') {
+      for (const child of inline.children) {
+        if (child.type === 'footnote_ref') name = name.replace('[^' + child.meta.label + ']', '');
+      }
+    }
     if (block.type === 'heading_open' && block.tag === 'h2') {
-      chapter = inline.content;
+      chapter = name;
       chapters.set(chapter, new Map());
     }
     if (!chapter) continue;
     const id = block.attrGet('id');
     if (id && (block.type === 'heading_open' || block.type === 'paragraph_open')) {
-      chapters.get(chapter).set(inline.content, id);
+      chapters.get(chapter).set(name, id);
     }
     if (block.type !== 'paragraph_open') continue;
     if (chapter === 'Table of Contents' && contents.has(inline.content)) {

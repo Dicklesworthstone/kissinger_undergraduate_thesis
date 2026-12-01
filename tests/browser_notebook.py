@@ -375,6 +375,57 @@ class NotebookTests(unittest.TestCase):
                     expect(recipient.locator("#readerAnnounce")).to_contain_text("could not be verified")
                     self.assertFalse(recipient.evaluate("CSS.highlights.has('reader-saved-quote')"))
 
+    def test_quotation_across_the_original_kant_splice(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode) as (page, _):
+                self.visit(page, mode)
+                # Recreate the original adjacency and save an actual selection.
+                # Reload restores the collated DOM in the sender and recipient.
+                expected = page.evaluate("""() => {
+                  const last = document.querySelector('.transcription-variants p[data-passage]:last-child');
+                  const continuation = document.querySelector('#p-7154addc987c');
+                  continuation.before(last);
+                  const tail = last.lastChild, head = continuation.firstChild;
+                  const range = document.createRange();
+                  range.setStart(tail, tail.length - 28);
+                  range.setEnd(head, 37);
+                  getSelection().removeAllRanges();
+                  getSelection().addRange(range);
+                  return [tail.data.slice(-28).trimStart(), head.data.slice(0, 37).trimEnd()];
+                }""")
+                page.locator("#readerBookmarksToggle").click()
+                page.locator("#readerBookmarkSave").click()
+                link = page.locator(".reader-bookmarks a").evaluate("a => a.href")
+                with self.page(mode) as (recipient, _):
+                    recipient.goto(link)
+                    expect(recipient.locator("#readerAnnounce")).to_contain_text("continues in the main text")
+                    actual = recipient.evaluate("""() => Array.from(
+                      CSS.highlights.get('reader-saved-quote'), r => r.toString())""")
+                    self.assertEqual(actual, expected)
+                page.goto(link)
+                expect(page.locator("#readerAnnounce")).to_contain_text("Saved quotation located.")
+                page.locator("#readerBookmarksToggle").click()
+                expect(page.locator(".reader-bookmark-quotation").first).to_have_text("\n\n".join(expected))
+
+    def test_arbitrary_reversed_passages_are_not_a_legacy_quotation(self):
+        with self.page("root") as (page, _):
+            self.visit(page, "root")
+            page.evaluate("""() => {
+              const a = document.getElementById('p-7154addc987c'), b = a.nextElementSibling;
+              a.before(b);
+              const range = document.createRange();
+              range.setStart(b.lastChild, b.lastChild.length - 20);
+              range.setEnd(a.firstChild, 30);
+              getSelection().removeAllRanges();
+              getSelection().addRange(range);
+            }""")
+            page.locator("#readerBookmarksToggle").click()
+            page.locator("#readerBookmarkSave").click()
+            url = page.locator(".reader-bookmarks a").evaluate("a => a.href")
+            page.goto(url)
+            expect(page.locator("#readerAnnounce")).to_contain_text("no longer matches")
+            self.assertFalse(page.evaluate("CSS.highlights.has('reader-saved-quote')"))
+
     def test_multiple_quotations_in_one_paragraph_remain_independent(self):
         with self.page("root") as (page, _):
             self.install_quotation_fixture(page)
