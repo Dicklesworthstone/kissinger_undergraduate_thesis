@@ -576,7 +576,7 @@ test('the save handler identifies an exposed durable conflict without losing ses
 function bookmarkControls(storage, passage = { documentId: 'thesis', anchor: 'the-argument', section: 'Introduction', text: 'A passage excerpt' }) {
   const listeners = {};
   const state = {
-    storage, readBookmark, storedBookmark, quoteText, copyLink: {},
+    storage, readBookmark, storedBookmark, quoteText, copyLink: {}, copyCitation: {},
     documentId: 'thesis', reader: {}, blockSelector: 'p',
     quotationBlocks: () => ({ blocks: new Map(), ordered: [] }), quotationRanges: () => ({}),
     showBookmarkScan() {}, quoteUnavailable: () => 'Quotation unavailable',
@@ -584,7 +584,7 @@ function bookmarkControls(storage, passage = { documentId: 'thesis', anchor: 'th
     bookmarkDrafts: new Map(), pendingBookmarks: new Set(),
     bookmarkName: { value: '', focus() {}, addEventListener(event, action) { listeners.name = action; } },
     bookmarkNote: { value: '', addEventListener(event, action) { listeners.note = action; } },
-    bookmarkSection: {}, bookmarkExcerpt: { classList: { toggle() {} } }, bookmarkStatus: {}, manualLink: {},
+    bookmarkSection: {}, bookmarkExcerpt: { classList: { toggle() {} } }, bookmarkStatus: {}, manualLink: {}, manualCitation: {},
     bookmarkSave: {}, replaceSavedBookmark: {}, useSavedBookmark: {},
     bookmarks: { body: { scrollTop: 0 } },
     notebookDocuments: { thesis: { label: 'The thesis' } },

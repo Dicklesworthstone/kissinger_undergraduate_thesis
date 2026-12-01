@@ -270,3 +270,51 @@ test('scan evidence covers selected words, preserves holes, and rejects unsuppor
   assert.deepEqual(leaves(','), []);
   assert.deepEqual(leaves('two λόγος three', 'One two λόγος three, four'), []);
 });
+
+test('research citations retain duplicate printed labels, reject changed quotations, and expose alignment gaps', () => {
+  const text = 'Before freedom after another sentence with enough words to cover a passage';
+  const digest = value => {
+    let hash = 0xcbf29ce484222325n;
+    for (let i = 0; i < value.length; i++) hash = BigInt.asUintN(64, (hash ^ BigInt(value.charCodeAt(i))) * 0x100000001b3n);
+    return hash.toString(36);
+  };
+  const blocks = new Map([['p-one', { text }], ['p-two', { text }]]);
+  const labels = []; labels[233] = labels[234] = '228';
+  const evidence = { scanUrl: 'https://archive.org/details/original', labels, passages: {
+    'p-one': [digest(text.toLowerCase()), [233, 0, 3]],
+    'p-two': [digest(text.toLowerCase()), [234, 0, 3]],
+  } };
+  const record = quotation();
+  record.quote.parts[0].suffix = text.slice(14, 46);
+  record.quote.parts.push({ ...record.quote.parts[0], anchor: 'p-two' });
+  const { scanCitation, citationText } = commonJS.exports;
+  const citation = scanCitation(record, evidence, id => blocks.get(id), true);
+  assert.equal(citation.exact, true);
+  assert.deepEqual(Array.from(citation.pages, page => page.leaf), [233, 234]);
+  const copy = citationText(record, citation);
+  assert.match(copy, /Printed page 228 · scan leaf n233/);
+  assert.match(copy, /Printed page 228 · scan leaf n234/);
+  assert.match(copy, /kissinger_thesis\.html\?quote=v1\./);
+  assert.ok(!copy.includes(record.note));
+  assert.ok(!copy.includes(record.name));
+  const markdown = notebookMarkdown([record], new Map([[bookmarkKey(record), citation]]));
+  assert.match(markdown, /\/page\/n233\/mode\/1up/);
+  assert.match(markdown, /\/page\/n234\/mode\/1up/);
+  assert.ok(markdown.includes(record.note));
+  assert.ok(markdown.includes('freedom'));
+
+  const changed = scanCitation(record, evidence, id => blocks.get(id), false);
+  assert.equal(changed.state, 'changed');
+  assert.equal(changed.pages.length, 0);
+  assert.match(notebookMarkdown([record], new Map([[bookmarkKey(record), changed]])), /could not be verified/);
+  assert.ok(!citationText(record, changed).includes('/page/n'));
+  const whole = scanCitation(plain(), evidence, id => blocks.get(id), false);
+  assert.equal(whole.exact, false);
+  assert.equal(whole.pages[0].leaf, 233);
+  assert.match(citationText(plain(), whole), /paragraph can continue/);
+  const gap = { ...record, quote: { ...record.quote, parts: [{ anchor: 'p-one', start: 0,
+    exact: text, prefix: '', suffix: '' }] } };
+  assert.equal(scanCitation(gap, evidence, id => blocks.get(id), true).exact, false);
+  assert.equal(scanCitation({ ...record, documentId: 'summary' }, evidence, id => blocks.get(id), true), null);
+  assert.equal(scanCitation(record, null, id => blocks.get(id), true).state, 'unavailable');
+});

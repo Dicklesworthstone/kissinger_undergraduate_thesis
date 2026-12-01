@@ -57,6 +57,85 @@ class NotebookTests(unittest.TestCase):
                         expect(scan).to_contain_text("complete selection could not be assigned")
                     page.keyboard.press("Escape")
 
+    def test_copy_citation_and_markdown_exports_use_current_scan_evidence(self):
+        anchor = "p-ad00fb47b3ce"
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, service_workers="block") as (page, _):
+                self.visit(page, mode, fragment="#" + anchor)
+                page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
+                  configurable: true, value: { writeText: async () => { throw Error('Denied'); } }
+                })""")
+                for name, first, last in [("Exact source", 13, 34), ("Across the gap", 30, 50)]:
+                    page.locator("#" + anchor).evaluate("""(p, bounds) => {
+                      const node = p.firstChild, words = [...node.data.matchAll(/[A-Za-z0-9]+/g)];
+                      const a = words[bounds[0]], b = words[bounds[1]];
+                      const range = document.createRange();
+                      range.setStart(node, a.index); range.setEnd(node, b.index + b[0].length);
+                      getSelection().removeAllRanges(); getSelection().addRange(range);
+                    }""", [first, last])
+                    page.locator("#readerBookmarksToggle").click()
+                    page.locator("#readerBookmarkName").fill(name)
+                    page.locator("#readerBookmarkNote").fill("Private notes for " + name)
+                    page.locator("#readerBookmarkSave").click()
+                    page.get_by_role("button", name="Copy citation", exact=True).click()
+                    copied = page.get_by_role("textbox", name="Citation to copy")
+                    expect(copied).to_be_visible()
+                    text = copied.input_value()
+                    self.assertIn("Henry A. Kissinger, The Meaning of History", text)
+                    self.assertIn("Printed page I · scan leaf n2", text)
+                    self.assertIn("kissinger_thesis.html?quote=v1.", text)
+                    self.assertNotIn("Private notes", text)
+                    self.assertNotIn(name, text)
+                    self.assertIn("continuous word match" if name == "Exact source" else "could not be assigned", text)
+                    page.keyboard.press("Escape")
+
+                self.visit(page, mode, document="summary")
+                page.locator("#readerBookmarksToggle").click()
+                with page.expect_download() as downloaded:
+                    page.get_by_role("button", name="Export Markdown", exact=True).click()
+                markdown = Path(downloaded.value.path()).read_text()
+                self.assertIn("Private notes for Exact source", markdown)
+                self.assertIn("Private notes for Across the gap", markdown)
+                self.assertIn("Printed page I · scan leaf n2", markdown)
+                self.assertIn("/page/n2/mode/1up", markdown)
+                self.assertIn("continuous word match", markdown)
+                self.assertIn("could not be assigned", markdown)
+
+                page.get_by_label("Show saved passages from").select_option("edition")
+                page.get_by_label("Search your notebook").fill("Exact source")
+                with page.expect_download() as downloaded:
+                    page.get_by_role("button", name="Export matching Markdown", exact=True).click()
+                markdown = Path(downloaded.value.path()).read_text()
+                self.assertIn("Private notes for Exact source", markdown)
+                self.assertNotIn("Private notes for Across the gap", markdown)
+                self.assertIn("Printed page I · scan leaf n2", markdown)
+                with page.expect_download() as downloaded:
+                    page.get_by_role("button", name="Export backup", exact=True).click()
+                backup = json.loads(Path(downloaded.value.path()).read_text())
+                self.assertEqual(backup["version"], 2)
+                self.assertEqual(len(backup["bookmarks"]), 2)
+                self.assertTrue(all("pages" not in item and "citation" not in item for item in backup["bookmarks"]))
+
+                # A missing local thesis still yields the complete personal notebook.
+                page.route("**/kissinger_thesis.html", lambda route: route.abort())
+                with page.expect_download() as downloaded:
+                    page.get_by_role("button", name="Export Markdown", exact=True).click()
+                markdown = Path(downloaded.value.path()).read_text()
+                self.assertIn("Private notes for Exact source", markdown)
+                self.assertIn("evidence could not be loaded", markdown)
+                self.assertNotIn("/page/n2/mode/1up", markdown)
+                page.unroute("**/kissinger_thesis.html")
+
+                self.visit(page, mode, fragment="#" + anchor)
+                page.locator("#" + anchor).evaluate("p => p.firstChild.data = 'Changed text ' + p.firstChild.data")
+                page.locator("#readerBookmarksToggle").click()
+                with page.expect_download() as downloaded:
+                    page.get_by_role("button", name="Export Markdown", exact=True).click()
+                markdown = Path(downloaded.value.path()).read_text()
+                self.assertIn("quotation could not be verified", markdown)
+                self.assertNotIn("/page/n2/mode/1up", markdown)
+                self.assertIn("Private notes for Across the gap", markdown)
+
     def upload(self, page, content):
         page.locator("#readerNotebookFile").set_input_files({
             "name": "notebook.json", "mimeType": "application/json", "buffer": content

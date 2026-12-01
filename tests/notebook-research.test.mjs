@@ -103,3 +103,43 @@ test('a refreshed index reflects edits, imports, and removals without changing q
   assert.equal(queryNotebook(fresh, { query: 'revised' }).matches.length, 2);
   assert.equal(queryNotebook(indexNotebook([imported]), { query: 'revised' }).matches.length, 1);
 });
+
+test('an in-flight research export keeps its selected records and warning after filters and drafts change', async () => {
+  const readerSource = readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8');
+  const start = readerSource.indexOf('    async function exportNotebook(');
+  const end = readerSource.indexOf("    exportBackup.addEventListener", start);
+  let finishEvidence;
+  const exported = [];
+  const original = entry('p-first', { name: 'First selection', note: 'Saved text at export start.' });
+  const state = {
+    exportingNotebook: false,
+    refreshBookmarkList() {},
+    notebookMatches: [{ record: original, section: original.section, excerpt: original.excerpt }],
+    exportRecords: () => [original],
+    bookmarkDrafts: new Map([['draft', { note: 'Pending edits' }]]),
+    exportBackup: {}, exportMarkdown: {}, exportMatching: {}, notebookStatus: {},
+    notebookCitations: () => new Promise(resolve => { finishEvidence = resolve; }),
+    notebookMarkdown, serializeNotebook,
+    downloadNotebook: (text, name) => exported.push({ text, name }),
+    announce() {},
+  };
+  vm.runInNewContext(readerSource.slice(start, end), state);
+  const pending = state.exportNotebook(true, true);
+  assert.equal(state.exportBackup.disabled, true);
+  assert.equal(state.exportMarkdown.disabled, true);
+  assert.equal(state.exportMatching.disabled, true);
+  assert.equal(state.notebookStatus.textContent, 'Preparing notebook export…');
+  state.bookmarkDrafts.clear();
+  state.notebookMatches = [];
+  await state.exportNotebook(false);
+  assert.equal(exported.length, 0);
+  finishEvidence(new Map());
+  await pending;
+  assert.equal(exported.length, 1);
+  assert.equal(exported[0].name, 'kissinger-notebook-selection.md');
+  assert.ok(exported[0].text.includes('Saved text at export start.'));
+  assert.match(state.notebookStatus.textContent, /Unsaved edits are not included/);
+  assert.equal(state.exportBackup.disabled, false);
+  assert.equal(state.exportMarkdown.disabled, false);
+  assert.equal(state.exportMatching.disabled, true);
+});

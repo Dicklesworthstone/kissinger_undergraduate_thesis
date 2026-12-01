@@ -572,7 +572,71 @@
     return { imported, kept, persistent, conflicts };
   }
 
-  function notebookMarkdown(records) {
+  function scanCitation(record, evidence, lookup, verifiedQuotation) {
+    if (record.documentId !== 'thesis') return null;
+    if (!evidence) return { state: 'unavailable', exact: false, pages: [] };
+    if (record.quote && !verifiedQuotation) return { state: 'changed', exact: false, pages: [] };
+    const candidates = new Map(), verified = new Map(), matched = new Set();
+    const resolved = record.quote && resolveQuoteParts(record.quote, lookup);
+    let exact = !!resolved;
+    for (const part of record.quote?.parts || [{ anchor: record.anchor }]) {
+      const alignment = evidence.passages[part.anchor];
+      const source = lookup(part.anchor);
+      if (!alignment || !source || verified.has(part.anchor)) continue;
+      const [checksum, ...pages] = alignment;
+      const words = source.text.match(/[A-Za-z0-9]+/g) || [];
+      if (quoteChecksum(words.join(' ').toLowerCase()) !== checksum) continue;
+      verified.set(part.anchor, pages);
+      for (const [leaf, first] of pages) {
+        if (!candidates.has(leaf)) candidates.set(leaf, {
+          leaf, label: evidence.labels[leaf],
+          witness: words.slice(first, first + 10).join(' ').toLowerCase(),
+          url: evidence.scanUrl + '/page/n' + leaf + '/mode/1up',
+        });
+      }
+    }
+    for (const part of resolved || []) {
+      const hits = scanMatchesForSelection(verified.get(part.anchor) || [], part.block.text, part.start, part.end);
+      if (hits.length !== 1) { exact = false; break; }
+      matched.add(hits[0]);
+    }
+    const pages = exact ? [...matched].map(leaf => candidates.get(leaf)) : [...candidates.values()];
+    return { state: pages.length ? 'matched' : 'unmatched', exact, pages };
+  }
+
+  function scanPageTitle({ leaf, label }) {
+    return (label ? (/^(?:\d+|[IVX]+)$/.test(label) ? 'Printed page ' + label : label) + ' · ' : '') + 'scan leaf n' + leaf;
+  }
+
+  function scanCitationDescription(citation, quoted) {
+    if (citation.state === 'changed') return 'The quotation could not be verified against this edition. Its link opens the saved passage.';
+    if (citation.state === 'unavailable') return 'Original scan evidence could not be loaded.';
+    if (citation.state === 'unmatched') return 'This passage has no verified scan match in this edition.';
+    if (citation.exact) return 'Each part of the selection falls inside a continuous word match with the scan OCR. Check the image for spelling and punctuation.';
+    return quoted ? 'These pages contain matching words in the selected paragraphs. The complete selection could not be assigned to specific pages.'
+      : 'These pages contain matching words in this paragraph. A paragraph can continue onto other pages.';
+  }
+
+  function citationText(record, citation) {
+    const title = record.documentId === 'thesis'
+      ? 'Henry A. Kissinger, The Meaning of History: Reflections on Spengler, Toynbee and Kant.'
+      : notebookDocuments[record.documentId].label + ' — generated study aid for The Meaning of History.';
+    const lines = [title];
+    if (record.section) lines.push(record.section);
+    if (citation?.exact) {
+      for (const page of citation.pages) lines.push(scanPageTitle(page) + '. ' + page.url);
+    }
+    lines.push('https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/' + sharePath(record));
+    if (citation) {
+      lines.push('', scanCitationDescription(citation, !!record.quote));
+      if (!citation.exact) {
+        for (const page of citation.pages) lines.push(scanPageTitle(page) + '. ' + page.url);
+      }
+    }
+    return lines.join('\n');
+  }
+
+  function notebookMarkdown(records, citations = new Map()) {
     const escape = value => String(value).replace(/([\\`*_{}\[\]<>#!|])/gu, '\\$1');
     const lines = ['# The Meaning of History — Reading notebook', '',
       'Personal notes on the thesis and generated study aids. Passage links point to the published edition.', ''];
@@ -586,6 +650,15 @@
         lines.push(`### ${escape(record.name || record.section || 'Saved passage')}`, '',
           `[Open ${record.quote ? 'quotation' : 'passage'}](${href})`, '');
         if (record.section) lines.push(`Section: ${escape(record.section)}`, '');
+        const citation = citations.get(bookmarkKey(record));
+        if (citation) {
+          lines.push(scanCitationDescription(citation, !!record.quote), '');
+          for (const page of citation.pages) {
+            lines.push('[' + escape(scanPageTitle(page)) + '](' + page.url + ')');
+            if (!citation.exact) lines.push('> ' + escape(page.witness));
+          }
+          if (citation.pages.length) lines.push('');
+        }
         const quoted = record.quote ? quoteText(record.quote) : record.excerpt;
         if (record.quote) lines.push('**Saved quotation**', '');
         if (quoted) lines.push(...quoted.split('\n').map(line => '> ' + escape(line)), '');
@@ -1334,12 +1407,18 @@
     bookmarkNote.placeholder = 'Questions, connections, or your interpretation of this passage';
     const bookmarkSave = button('Save passage', 'readerBookmarkSave');
     const copyLink = button('Copy passage link', 'readerBookmarkCopy');
+    const copyCitation = button('Copy citation', 'readerBookmarkCitation');
     const bookmarkActions = element('div', 'reader-bookmark-actions');
-    bookmarkActions.append(bookmarkSave, copyLink);
+    bookmarkActions.append(bookmarkSave, copyLink, copyCitation);
     const manualLink = element('input', 'reader-input');
     manualLink.readOnly = true;
     manualLink.hidden = true;
     manualLink.setAttribute('aria-label', 'Passage link to copy');
+    const manualCitation = element('textarea', 'reader-input');
+    manualCitation.readOnly = true;
+    manualCitation.hidden = true;
+    manualCitation.rows = 7;
+    manualCitation.setAttribute('aria-label', 'Citation to copy');
     const bookmarkStatus = element('p', 'reader-status');
     bookmarkStatus.setAttribute('role', 'status');
     const bookmarkConflictPanel = element('section', 'reader-notebook-tools');
@@ -1435,7 +1514,7 @@
       element('p', 'reader-status', 'Full exports include every saved passage, exact quotation, and note from all three documents, regardless of filters. Export matching Markdown above keeps just your filtered selection. Import merges a backup, keeping any newer notes already in this browser. Files stay on your device.'),
       notebookActions, notebookStatus);
     bookmarks.body.append(element('h3', '', 'Current passage or quotation'), bookmarkSection, bookmarkExcerpt, bookmarkScan,
-      bookmarkLabel, bookmarkName, bookmarkNoteLabel, bookmarkNote, bookmarkActions, bookmarkStatus, manualLink, bookmarkConflictPanel,
+      bookmarkLabel, bookmarkName, bookmarkNoteLabel, bookmarkNote, bookmarkActions, bookmarkStatus, manualLink, manualCitation, bookmarkConflictPanel,
       element('h3', '', 'Saved notebook'), notebookControls, bookmarkList, notebookMore, notebookTools);
     let currentPassage;
     const passageById = new Map(passages.map(passage => [passage.node.id, passage]));
@@ -1577,57 +1656,24 @@
       bookmarkScan.replaceChildren();
       if (record.documentId !== documentId || documentId !== 'thesis') return;
       scanEvidence ??= JSON.parse(document.getElementById('reader-scan-evidence')?.textContent || 'null');
-      if (!scanEvidence) return;
-      const candidates = new Set();
-      const matched = new Set();
-      const excerpts = new Map();
-      const verified = new Map();
-      const resolved = verifiedQuotation && resolveQuoteParts(record.quote, id => blocks.get(id));
-      let exact = !!resolved;
-      for (const part of record.quote?.parts || [{ anchor: record.anchor }]) {
-        const alignment = scanEvidence.passages[part.anchor];
-        if (!alignment || verified.has(part.anchor)) continue;
-        const [checksum, ...pages] = alignment;
-        const node = passageById.get(part.anchor)?.node;
-        if (!node) continue;
-        const source = blocks?.get(part.anchor) || quotationBlocks(node, blockSelector).blocks.get(part.anchor);
-        if (!source) continue;
-        const words = source.text.match(/[A-Za-z0-9]+/g) || [];
-        if (quoteChecksum(words.join(' ').toLowerCase()) !== checksum) continue;
-        verified.set(part.anchor, pages);
-        for (const [leaf, start] of pages) {
-          candidates.add(leaf);
-          if (!excerpts.has(leaf)) excerpts.set(leaf, words.slice(start, start + 10).join(' ').toLowerCase());
-        }
-      }
-      for (const part of resolved || []) {
-        const pages = verified.get(part.anchor) || [];
-        const hits = scanMatchesForSelection(pages, part.block.text, part.start, part.end);
-        // Overlapping hits on distinct leaves do not identify a precise location.
-        if (hits.length !== 1) { exact = false; break; }
-        matched.add(hits[0]);
-      }
-      // Preserve order of selection for citations, including reversed printed
-      // labels. The physical leaf identifies two images with the same label.
-      const leaves = [...(exact ? matched : candidates)];
-      if (!leaves.length) return;
+      const lookup = id => {
+        const node = passageById.get(id)?.node;
+        return blocks?.get(id) || (node && quotationBlocks(node, blockSelector).blocks.get(id));
+      };
+      const citation = scanCitation(record, scanEvidence, lookup, verifiedQuotation);
+      if (!citation?.pages.length) return;
       bookmarkScan.hidden = false;
-      bookmarkScan.append(element('summary', '', exact ? 'Scan matches for the selected words' : 'Original scan matches for ' + (record.quote?.parts.length > 1 ? 'these passages' : 'this passage')));
-      const explanation = exact ? 'Each part of the selection falls inside a continuous word match with the scan OCR. Check the image for spelling and punctuation.'
-        : record.quote ? 'These pages contain matching words in the selected paragraphs. The complete selection could not be assigned to specific pages.'
-        : 'These pages contain matching words in this paragraph. A paragraph can continue onto other pages.';
-      bookmarkScan.append(element('p', '', explanation));
+      bookmarkScan.append(element('summary', '', citation.exact ? 'Scan matches for the selected words' : 'Original scan matches for ' + (record.quote?.parts.length > 1 ? 'these passages' : 'this passage')));
+      bookmarkScan.append(element('p', '', scanCitationDescription(citation, !!record.quote)));
       const list = element('ul');
-      for (const leaf of leaves) {
-        const label = scanEvidence.labels[leaf];
-        const title = (label ? (/^(?:\d+|[IVX]+)$/.test(label) ? 'Printed page ' + label : label) + ' · ' : '') + 'scan leaf n' + leaf;
+      for (const page of citation.pages) {
         const item = element('li');
-        const link = element('a', '', title);
-        link.href = 'facsimile.html#scan-n' + leaf;
+        const link = element('a', '', scanPageTitle(page));
+        link.href = 'facsimile.html#scan-n' + page.leaf;
         const image = element('a', '', 'Open image');
-        image.href = scanEvidence.scanUrl + '/page/n' + leaf + '/mode/1up';
+        image.href = page.url;
         item.append(link, ' · ', image);
-        if (!exact && excerpts.get(leaf)) item.append(element('p', '', '“' + excerpts.get(leaf) + '”'));
+        if (!citation.exact) item.append(element('p', '', '“' + page.witness + '”'));
         list.append(item);
       }
       bookmarkScan.append(list);
@@ -1635,7 +1681,7 @@
 
     function chooseBookmark(passage, focus = false) {
       currentPassage = passage;
-      copyLink.disabled = bookmarkName.disabled = bookmarkNote.disabled = false;
+      copyLink.disabled = copyCitation.disabled = bookmarkName.disabled = bookmarkNote.disabled = false;
       const record = currentBookmark();
       copyLink.textContent = record.quote ? 'Copy quotation link' : 'Copy passage link';
       manualLink.ariaLabel = record.quote ? 'Quotation link to copy' : 'Passage link to copy';
@@ -1655,7 +1701,7 @@
         snapshot && !verifiedQuotation ? quoteUnavailable() :
         record.quote ? 'Exact quotation selected. Save it with your optional name and notes; you can save several quotations from one passage.' :
         'Select text in the reader to save an exact quotation, or save this whole passage. Save your name and notes before leaving the page.';
-      manualLink.hidden = true;
+      manualLink.hidden = manualCitation.hidden = true;
       updateSaveButton();
       const backing = storage.changedWhilePending(bookmarkKey(record));
       if (backing) {
@@ -1795,7 +1841,7 @@
       notebookCount.textContent = notebookMatches.length + ' matching ' + (notebookMatches.length === 1 ? 'entry' : 'entries') +
         ' out of ' + result.scopedCount + ' saved. Showing ' + visible.length + '.';
       notebookMore.hidden = visible.length >= notebookMatches.length;
-      exportMatching.disabled = !notebookMatches.length;
+      exportMatching.disabled = exportingNotebook || !notebookMatches.length;
       updateSaveButton();
     }
     function updateSaveButton() {
@@ -1963,6 +2009,36 @@
         bookmarkStatus.textContent = record.quote ? 'Copy the selected quotation link.' : 'Copy the selected passage link.';
       }
     });
+    copyCitation.addEventListener('click', async () => {
+      const record = currentBookmark();
+      if (!record) return;
+      const stillCurrent = () => {
+        const current = currentBookmark();
+        return bookmarks.dialog.open && current && bookmarkKey(current) === bookmarkKey(record) &&
+          sameQuotation(current.quote, record.quote);
+      };
+      copyCitation.disabled = true;
+      manualCitation.hidden = true;
+      bookmarkStatus.textContent = 'Preparing citation…';
+      try {
+        const citations = await notebookCitations([record]);
+        if (!stillCurrent()) return;
+        const text = citationText(record, citations.get(bookmarkKey(record)));
+        try {
+          await navigator.clipboard.writeText(text);
+          if (stillCurrent()) bookmarkStatus.textContent = 'Citation copied.';
+        } catch (_) {
+          if (!stillCurrent()) return;
+          manualCitation.value = text;
+          manualCitation.hidden = false;
+          manualCitation.focus();
+          manualCitation.select();
+          bookmarkStatus.textContent = 'Copy the selected citation.';
+        }
+      } finally {
+        copyCitation.disabled = !currentPassage;
+      }
+    });
     function selectedPassage() {
       const selection = window.getSelection();
       if (!selection?.rangeCount || selection.isCollapsed) return null;
@@ -2012,8 +2088,8 @@
         bookmarkExcerpt.textContent = '';
         bookmarkExcerpt.classList.remove('reader-bookmark-quotation');
         bookmarkName.value = bookmarkNote.value = '';
-        bookmarkSave.disabled = copyLink.disabled = bookmarkName.disabled = bookmarkNote.disabled = true;
-        manualLink.hidden = true;
+        bookmarkSave.disabled = copyLink.disabled = copyCitation.disabled = bookmarkName.disabled = bookmarkNote.disabled = true;
+        manualLink.hidden = manualCitation.hidden = true;
         refreshBookmarkList();
         openDialog(bookmarks.dialog, bookmarkToggle, bookmarkScope);
         bookmarkStatus.textContent = passage.error;
@@ -2041,31 +2117,71 @@
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     }
-    function exportNotebook(markdown) {
-      const records = exportRecords(markdown);
-      if (!records.length) { notebookStatus.textContent = 'Save a passage first, then export your notebook.'; return; }
-      let contents;
-      try { contents = markdown ? notebookMarkdown(records) : serializeNotebook(records); }
-      catch (error) { notebookStatus.textContent = error.message; return; }
-      downloadNotebook(contents, 'kissinger-reading-notebook.' + (markdown ? 'md' : 'json'),
-        markdown ? 'text/markdown;charset=utf-8' : 'application/json');
-      notebookStatus.textContent = `${records.length} saved ${records.length === 1 ? 'passage' : 'passages'} exported.` +
-        (bookmarkDrafts.size ? ' Unsaved edits are not included; save them and export again.' : '');
+    async function notebookCitations(records) {
+      const thesis = records.filter(record => record.documentId === 'thesis');
+      const citations = new Map();
+      if (!thesis.length) return citations;
+      try {
+        let sourceDocument = document;
+        if (documentId !== 'thesis') {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 8000);
+          try {
+            const response = await fetch(new URL(notebookDocuments.thesis.path, window.location.href), { signal: controller.signal });
+            if (!response.ok) throw new Error('Thesis unavailable');
+            sourceDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+        const sourceReader = sourceDocument.getElementById('reader');
+        const evidence = JSON.parse(sourceDocument.getElementById('reader-scan-evidence')?.textContent || 'null');
+        if (!sourceReader || !evidence) throw new Error('Scan evidence unavailable');
+        const snapshot = quotationBlocks(sourceReader, blockSelector);
+        for (const record of thesis) {
+          const verified = record.quote && quotationRanges(sourceReader, record.quote, blockSelector, snapshot);
+          citations.set(bookmarkKey(record), scanCitation(record, evidence, id => snapshot.blocks.get(id), verified));
+        }
+      } catch (_) {
+        for (const record of thesis) citations.set(bookmarkKey(record), { state: 'unavailable', exact: false, pages: [] });
+      }
+      return citations;
     }
-    exportBackup.addEventListener('click', () => exportNotebook(false));
-    exportMarkdown.addEventListener('click', () => exportNotebook(true));
-    exportMatching.addEventListener('click', () => {
-      // Re-read storage at the moment of export. Pagination only bounds the DOM,
-      // never the set of records written to a research notebook.
-      refreshBookmarkList();
-      if (!notebookMatches.length) return;
-      const records = notebookMatches.map(({ record, section, excerpt }) => record.quote ? record :
-        { ...record, section, excerpt });
-      downloadNotebook(notebookMarkdown(records), 'kissinger-notebook-selection.md', 'text/markdown;charset=utf-8');
-      notebookStatus.textContent = records.length + ' matching ' + (records.length === 1 ? 'entry' : 'entries') + ' exported.' +
-        (bookmarkDrafts.size ? ' Unsaved edits are not included; save them and export again.' : '');
-      announce(notebookStatus.textContent);
-    });
+
+    let exportingNotebook = false;
+    async function exportNotebook(markdown, matching = false) {
+      if (exportingNotebook) return;
+      if (matching) refreshBookmarkList();
+      const records = matching ? notebookMatches.map(({ record, section, excerpt }) => record.quote ? record :
+        { ...record, section, excerpt }) : exportRecords(markdown);
+      if (!records.length) { notebookStatus.textContent = 'Save a passage first, then export your notebook.'; return; }
+      const hadUnsavedEdits = bookmarkDrafts.size > 0;
+      exportingNotebook = true;
+      exportBackup.disabled = exportMarkdown.disabled = exportMatching.disabled = true;
+      notebookStatus.textContent = 'Preparing notebook export…';
+      try {
+        const citations = markdown ? await notebookCitations(records) : new Map();
+        const contents = markdown ? notebookMarkdown(records, citations) : serializeNotebook(records);
+        const filename = matching ? 'kissinger-notebook-selection.md' : 'kissinger-reading-notebook.' + (markdown ? 'md' : 'json');
+        downloadNotebook(contents, filename, markdown ? 'text/markdown;charset=utf-8' : 'application/json');
+        notebookStatus.textContent = records.length + (matching ? ' matching ' : ' saved ') +
+          (matching ? records.length === 1 ? 'entry' : 'entries' : records.length === 1 ? 'passage' : 'passages') + ' exported.' +
+          (hadUnsavedEdits || bookmarkDrafts.size ? ' Unsaved edits are not included; save them and export again.' : '');
+        if ([...citations.values()].some(citation => citation.state === 'unavailable')) {
+          notebookStatus.textContent += ' Scan evidence could not be loaded. The export includes your saved text and passage links.';
+        }
+        announce(notebookStatus.textContent);
+      } catch (error) {
+        notebookStatus.textContent = error.message;
+      } finally {
+        exportingNotebook = false;
+        exportBackup.disabled = exportMarkdown.disabled = false;
+        exportMatching.disabled = !notebookMatches.length;
+      }
+    }
+    exportBackup.addEventListener('click', () => { void exportNotebook(false); });
+    exportMarkdown.addEventListener('click', () => { void exportNotebook(true); });
+    exportMatching.addEventListener('click', () => { void exportNotebook(true, true); });
     importBackup.addEventListener('click', () => importFile.click());
     importFile.addEventListener('change', async () => {
       const file = importFile.files?.[0];
@@ -2296,7 +2412,7 @@
       quoteMaxCharacters, quoteMaxParts, validQuote, quoteText, bookmarkKey, storedBookmark, resolveQuoteParts,
       captureQuotation, quotationBlocks, quotationRanges, scanMatchesForSelection, sameQuotation, sharedSelector, readSharedQuotation,
       nextBookmarkTimestamp, sameBookmarkVersion, saveBookmark, removeBookmark, withNotebookLock,
-      readBookmark, writeBookmark, collectBookmarks, parseNotebook, mergeNotebook, notebookMarkdown };
+      readBookmark, writeBookmark, collectBookmarks, parseNotebook, mergeNotebook, notebookMarkdown, scanCitation, citationText };
   } else if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => initialize(document), { once: true });
   } else {
