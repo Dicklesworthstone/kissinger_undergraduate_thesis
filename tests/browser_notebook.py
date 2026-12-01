@@ -1,6 +1,7 @@
 """Notebook backup/restore checks in a real browser, including both Pages roots."""
 
 import json
+import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 import unittest
@@ -25,6 +26,36 @@ class NotebookTests(unittest.TestCase):
     tearDownClass = classmethod(smoke.BrowserRegressionTests.tearDownClass.__func__)
     page = smoke.BrowserRegressionTests.page
     visit = smoke.BrowserRegressionTests.visit
+
+    def test_verify_selected_words_against_scan_and_keep_ocr_gaps(self):
+        anchor = "p-ad00fb47b3ce"
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode) as (page, _):
+                self.visit(page, mode, fragment="#" + anchor)
+                passage = page.locator("#" + anchor)
+                button = page.locator("#readerBookmarksToggle")
+                scan = page.locator(".reader-bookmark-scan")
+                for first, last, precise in [(13, 34, True), (30, 50, False)]:
+                    passage.evaluate("""(p, offsets) => {
+                        const node = p.firstChild;
+                        const words = [...node.nodeValue.matchAll(/[A-Za-z0-9]+/g)];
+                        const [first, last] = offsets.map(i => words[i]);
+                        const range = document.createRange();
+                        range.setStart(node, first.index);
+                        range.setEnd(node, last.index + last[0].length);
+                        const sel = window.getSelection();
+                        sel.removeAllRanges(); sel.addRange(range);
+                    }""", [first, last])
+                    button.click()
+                    summary = scan.locator("summary")
+                    expect(summary).to_contain_text("selected words" if precise else "this passage")
+                    if not scan.evaluate("el => el.open"):
+                        summary.click()
+                    expect(scan.get_by_role("link", name="Printed page I · scan leaf n2")).to_be_visible()
+                    expect(scan.get_by_role("link", name="Open image")).to_have_attribute("href", re.compile(r"/page/n2/mode/1up$"))
+                    if not precise:
+                        expect(scan).to_contain_text("complete selection could not be assigned")
+                    page.keyboard.press("Escape")
 
     def upload(self, page, content):
         page.locator("#readerNotebookFile").set_input_files({

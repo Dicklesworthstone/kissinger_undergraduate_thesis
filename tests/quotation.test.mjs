@@ -253,3 +253,20 @@ test('shared selectors preserve separated imported segments and detect changed c
   }));
   assert.ok(sharedSelector(longest).length < 6500);
 });
+
+test('scan evidence covers selected words, preserves holes, and rejects unsupported letters', () => {
+  const { scanMatchesForSelection } = commonJS.exports;
+  const text = 'One two three, four five six seven eight nine ten';
+  const pages = [[233, 1, 4, 6, 8], [234, 8, 10]];
+  function leaves(selection, source = text) {
+    const start = source.indexOf(selection);
+    assert.ok(start >= 0);
+    return [...scanMatchesForSelection(pages, source, start, start + selection.length)];
+  }
+  assert.deepEqual(leaves('wo three,'), [233]);
+  assert.deepEqual(leaves('three, four five six seven'), []);
+  assert.deepEqual(leaves('eight nine'), []);
+  assert.deepEqual(leaves('nine ten'), [234]);
+  assert.deepEqual(leaves(','), []);
+  assert.deepEqual(leaves('two λόγος three', 'One two λόγος three, four'), []);
+});

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { addPageConcordance, leafUrl, readConcordance } from '../scripts/page-concordance.mjs';
+import { addPageConcordance, exactScanPhrase, leafUrl, passageEvidence, readConcordance } from '../scripts/page-concordance.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -21,10 +21,10 @@ test('scan rows preserve repeated and reversed page labels, including leaves wit
     if (entry.passage) {
       assert.equal(entry.witness.split(' ').length, 10);
       assert.ok(row.includes(entry.witness));
-      assert.ok(row.includes('kissinger_thesis.html#' + entry.passage));
+      assert.ok(row.includes('#' + entry.passage + '"'));
     } else {
       assert.ok(row.includes('No verified prose match'));
-      assert.ok(!row.includes('kissinger_thesis.html#'));
+      assert.ok(!row.includes('kissinger_thesis.html'));
     }
   }
 });
@@ -45,4 +45,50 @@ test('the reader exposes each verified scan beside its passage and keeps links o
     assert.ok(control.includes('data-reader-exclude'));
   }
   assert.throws(() => addPageConcordance([]), /Missing facsimile passage/);
+});
+
+test('every additional scan witness links back to the matching main-text passage', () => {
+  const html = read('facsimile.html');
+  const rows = new Map([...html.matchAll(/<tr id="scan-n(\d+)"[^>]*>(.*?)<\/tr>/g)].map(match => [Number(match[1]), match[2]]));
+  const evidence = passageEvidence();
+  assert.ok(Object.keys(evidence).length > 730);
+  for (const [id, { pages }] of Object.entries(evidence)) {
+    for (const { leaf, witness, runs } of pages) {
+      const row = rows.get(leaf);
+      assert.ok(row.includes('#' + id + '"'), id);
+      if (readConcordance().leaves[leaf].passage !== id) assert.ok(row.includes(witness), id);
+      for (const [start, end, scanStart] of runs) {
+        assert.ok(start >= 0 && end - start >= 10 && scanStart >= 0);
+      }
+    }
+  }
+});
+
+test('scan links preserve reader punctuation and identify one occurrence within the passage', () => {
+  assert.equal(exactScanPhrase('A plan. Man’s choice, then action.', 'man s choice then action', [[0, 10]]), 'Man’s choice, then action');
+  assert.equal(exactScanPhrase('Plan. Plans and replacements.', 'plan', [[0, 10]]), 'Plan');
+  assert.equal(exactScanPhrase('One two, one two.', 'one two', [[0, 10]]), null);
+  assert.equal(exactScanPhrase('One, two three.', 'one three', [[0, 10]]), null);
+  assert.equal(exactScanPhrase('one' + ' '.repeat(200) + 'two', 'one two', [[0, 10]]), null);
+  assert.equal(exactScanPhrase('One two three four', 'two three', [[2, 4]]), null);
+  const html = read('facsimile.html');
+  const rows = [...html.matchAll(/<tr id="scan-n(\d+)"[^>]*>(.*?)<\/tr>/g)];
+  for (const [, number, row] of rows) {
+    const witnesses = new Map();
+    const primary = readConcordance().leaves[Number(number)];
+    if (primary.passage) witnesses.set(primary.passage, primary.witness);
+    for (const [id, { pages }] of Object.entries(passageEvidence())) {
+      const page = pages.find(p => p.leaf === Number(number));
+      if (page && !witnesses.has(id)) witnesses.set(id, page.witness);
+    }
+    const links = [...row.matchAll(/href="(kissinger_thesis\.html[^"]*)"/g)];
+    assert.equal(links.length, witnesses.size, number);
+    for (const [, href] of links) {
+      const url = new URL(href, 'https://example.org');
+      const query = url.searchParams.get('q');
+      assert.ok(query && query.length <= 200, href);
+      const words = query.toLowerCase().match(/[a-z0-9]+/g).join(' ');
+      assert.equal(words, witnesses.get(url.hash.slice(1)), href);
+    }
+  }
 });

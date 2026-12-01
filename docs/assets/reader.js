@@ -229,6 +229,25 @@
   }
 
 
+  // Offsets in the scan index count normalized words; notebook selectors count
+  // UTF-16 characters. A page can cover the selection only if all its words
+  // fall inside one continuous, directly aligned span.
+  function scanMatchesForSelection(pages, text, start, end) {
+    // Non-ASCII letters and numerals are outside the index alphabet.
+    if (/[\p{L}\p{N}]/u.test(text.slice(start, end).replace(/[A-Za-z0-9]/g, ''))) return [];
+    const words = Array.from(text.matchAll(/[A-Za-z0-9]+/g));
+    const first = words.findIndex(word => word.index + word[0].length > start && word.index < end);
+    if (first < 0) return [];
+    let last = first;
+    while (last + 1 < words.length && words[last + 1].index < end) last++;
+    return pages.filter(([, ...bounds]) => {
+      for (let i = 0; i < bounds.length; i += 2) {
+        if (bounds[i] <= first && last < bounds[i + 1]) return true;
+      }
+      return false;
+    }).map(([leaf]) => leaf);
+  }
+
   const quoteExcluded = 'script,style,.footnote-ref,.footnote-backref,.heading-permalink,.related-reading,.outline-map-link,[data-reader-exclude]';
 
   function quotationBlocks(reader, blockSelector) {
@@ -1300,6 +1319,8 @@
     const bookmarks = makeDialog('readerBookmarksDialog', 'Bookmarks', 'Close bookmarks');
     const bookmarkToggle = dialogTrigger('Bookmarks', 'readerBookmarksToggle', bookmarks.dialog);
     const bookmarkSection = element('p', 'reader-result-context');
+    const bookmarkScan = element('details', 'reader-bookmark-scan');
+    bookmarkScan.hidden = true;
     const bookmarkExcerpt = element('blockquote', 'reader-bookmark-excerpt');
     const bookmarkLabel = element('label', 'reader-field-label', 'Bookmark name (optional)');
     const bookmarkName = element('input', 'reader-input');
@@ -1413,7 +1434,7 @@
     notebookTools.append(element('h3', '', 'Back up your reading notebook'),
       element('p', 'reader-status', 'Full exports include every saved passage, exact quotation, and note from all three documents, regardless of filters. Export matching Markdown above keeps just your filtered selection. Import merges a backup, keeping any newer notes already in this browser. Files stay on your device.'),
       notebookActions, notebookStatus);
-    bookmarks.body.append(element('h3', '', 'Current passage or quotation'), bookmarkSection, bookmarkExcerpt,
+    bookmarks.body.append(element('h3', '', 'Current passage or quotation'), bookmarkSection, bookmarkExcerpt, bookmarkScan,
       bookmarkLabel, bookmarkName, bookmarkNoteLabel, bookmarkNote, bookmarkActions, bookmarkStatus, manualLink, bookmarkConflictPanel,
       element('h3', '', 'Saved notebook'), notebookControls, bookmarkList, notebookMore, notebookTools);
     let currentPassage;
@@ -1550,6 +1571,68 @@
       return record;
     }
 
+    let scanEvidence;
+    function showBookmarkScan(record, blocks, verifiedQuotation) {
+      bookmarkScan.hidden = true;
+      bookmarkScan.replaceChildren();
+      if (record.documentId !== documentId || documentId !== 'thesis') return;
+      scanEvidence ??= JSON.parse(document.getElementById('reader-scan-evidence')?.textContent || 'null');
+      if (!scanEvidence) return;
+      const candidates = new Set();
+      const matched = new Set();
+      const excerpts = new Map();
+      const verified = new Map();
+      const resolved = verifiedQuotation && resolveQuoteParts(record.quote, id => blocks.get(id));
+      let exact = !!resolved;
+      for (const part of record.quote?.parts || [{ anchor: record.anchor }]) {
+        const alignment = scanEvidence.passages[part.anchor];
+        if (!alignment || verified.has(part.anchor)) continue;
+        const [checksum, ...pages] = alignment;
+        const node = passageById.get(part.anchor)?.node;
+        if (!node) continue;
+        const source = blocks?.get(part.anchor) || quotationBlocks(node, blockSelector).blocks.get(part.anchor);
+        if (!source) continue;
+        const words = source.text.match(/[A-Za-z0-9]+/g) || [];
+        if (quoteChecksum(words.join(' ').toLowerCase()) !== checksum) continue;
+        verified.set(part.anchor, pages);
+        for (const [leaf, start] of pages) {
+          candidates.add(leaf);
+          if (!excerpts.has(leaf)) excerpts.set(leaf, words.slice(start, start + 10).join(' ').toLowerCase());
+        }
+      }
+      for (const part of resolved || []) {
+        const pages = verified.get(part.anchor) || [];
+        const hits = scanMatchesForSelection(pages, part.block.text, part.start, part.end);
+        // Overlapping hits on distinct leaves do not identify a precise location.
+        if (hits.length !== 1) { exact = false; break; }
+        matched.add(hits[0]);
+      }
+      // Preserve order of selection for citations, including reversed printed
+      // labels. The physical leaf identifies two images with the same label.
+      const leaves = [...(exact ? matched : candidates)];
+      if (!leaves.length) return;
+      bookmarkScan.hidden = false;
+      bookmarkScan.append(element('summary', '', exact ? 'Scan matches for the selected words' : 'Original scan matches for ' + (record.quote?.parts.length > 1 ? 'these passages' : 'this passage')));
+      const explanation = exact ? 'Each part of the selection falls inside a continuous word match with the scan OCR. Check the image for spelling and punctuation.'
+        : record.quote ? 'These pages contain matching words in the selected paragraphs. The complete selection could not be assigned to specific pages.'
+        : 'These pages contain matching words in this paragraph. A paragraph can continue onto other pages.';
+      bookmarkScan.append(element('p', '', explanation));
+      const list = element('ul');
+      for (const leaf of leaves) {
+        const label = scanEvidence.labels[leaf];
+        const title = (label ? (/^(?:\d+|[IVX]+)$/.test(label) ? 'Printed page ' + label : label) + ' · ' : '') + 'scan leaf n' + leaf;
+        const item = element('li');
+        const link = element('a', '', title);
+        link.href = 'facsimile.html#scan-n' + leaf;
+        const image = element('a', '', 'Open image');
+        image.href = scanEvidence.scanUrl + '/page/n' + leaf + '/mode/1up';
+        item.append(link, ' · ', image);
+        if (!exact && excerpts.get(leaf)) item.append(element('p', '', '“' + excerpts.get(leaf) + '”'));
+        list.append(item);
+      }
+      bookmarkScan.append(list);
+    }
+
     function chooseBookmark(passage, focus = false) {
       currentPassage = passage;
       copyLink.disabled = bookmarkName.disabled = bookmarkNote.disabled = false;
@@ -1563,10 +1646,13 @@
       bookmarkSection.textContent = notebookDocuments[record.documentId].label + (passage.section ? ' · ' + passage.section : '');
       bookmarkExcerpt.textContent = (record.quote ? quoteText(record.quote) : previewText(passage.text)) || 'This passage is not available in the current document. Its saved notes are retained.';
       bookmarkExcerpt.classList.toggle('reader-bookmark-quotation', !!record.quote);
+      const snapshot = record.quote && record.documentId === documentId ? quotationBlocks(reader, blockSelector) : null;
+      const verifiedQuotation = snapshot && quotationRanges(reader, record.quote, blockSelector, snapshot);
+      showBookmarkScan(record, snapshot?.blocks, verifiedQuotation);
       bookmarkName.value = draft?.name ?? saved?.name ?? '';
       bookmarkNote.value = draft?.note ?? saved?.note ?? '';
       bookmarkStatus.textContent = draft ? 'Unsaved changes. Save this entry to keep them.' :
-        record.quote && record.documentId === documentId && !quotationRanges(reader, record.quote, blockSelector) ? quoteUnavailable() :
+        snapshot && !verifiedQuotation ? quoteUnavailable() :
         record.quote ? 'Exact quotation selected. Save it with your optional name and notes; you can save several quotations from one passage.' :
         'Select text in the reader to save an exact quotation, or save this whole passage. Save your name and notes before leaving the page.';
       manualLink.hidden = true;
@@ -1922,6 +2008,7 @@
         clearBookmarkConflict();
         currentPassage = null;
         bookmarkSection.textContent = 'Quotation not saved';
+        bookmarkScan.hidden = true;
         bookmarkExcerpt.textContent = '';
         bookmarkExcerpt.classList.remove('reader-bookmark-quotation');
         bookmarkName.value = bookmarkNote.value = '';
@@ -2207,7 +2294,7 @@
       notebookFormat, notebookMaxBytes, utf8ByteLength, serializeNotebook,
       indexNotebook, queryNotebook,
       quoteMaxCharacters, quoteMaxParts, validQuote, quoteText, bookmarkKey, storedBookmark, resolveQuoteParts,
-      captureQuotation, quotationBlocks, quotationRanges, sameQuotation, sharedSelector, readSharedQuotation,
+      captureQuotation, quotationBlocks, quotationRanges, scanMatchesForSelection, sameQuotation, sharedSelector, readSharedQuotation,
       nextBookmarkTimestamp, sameBookmarkVersion, saveBookmark, removeBookmark, withNotebookLock,
       readBookmark, writeBookmark, collectBookmarks, parseNotebook, mergeNotebook, notebookMarkdown };
   } else if (document.readyState === 'loading') {

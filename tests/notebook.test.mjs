@@ -577,7 +577,9 @@ function bookmarkControls(storage, passage = { documentId: 'thesis', anchor: 'th
   const listeners = {};
   const state = {
     storage, readBookmark, storedBookmark, quoteText, copyLink: {},
-    documentId: 'thesis', reader: {}, blockSelector: 'p', quotationRanges: () => ({}), quoteUnavailable: () => 'Quotation unavailable',
+    documentId: 'thesis', reader: {}, blockSelector: 'p',
+    quotationBlocks: () => ({ blocks: new Map(), ordered: [] }), quotationRanges: () => ({}),
+    showBookmarkScan() {}, quoteUnavailable: () => 'Quotation unavailable',
     currentPassage: passage, bookmarkBase: null,
     bookmarkDrafts: new Map(), pendingBookmarks: new Set(),
     bookmarkName: { value: '', focus() {}, addEventListener(event, action) { listeners.name = action; } },

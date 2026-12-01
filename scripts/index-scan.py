@@ -59,11 +59,44 @@ title contents I II III - 1 2 3 4
 
 
 def words(text):
-    return re.findall(r'[a-z0-9]+', text.lower())
+    return [word.lower() for word in re.findall(r'[A-Za-z0-9]+', text)]
 
 
 def runs(sequence):
     return (tuple(sequence[i:i + WIDTH]) for i in range(len(sequence) - WIDTH + 1))
+
+
+def aligned_passages(sequences, paragraphs):
+    # A witness occurs once in the scan and at precisely one transcription
+    # position. Coordinates in the original OCR make each span reproducible.
+    scan_positions = {}
+    for leaf, sequence in enumerate(sequences):
+        for start, run in enumerate(runs(sequence)):
+            scan_positions[run] = (leaf, start) if run not in scan_positions else None
+    counts = Counter(run for sequence in paragraphs.values() for run in runs(sequence))
+    evidence = {}
+    for passage, sequence in paragraphs.items():
+        pages = {}
+        previous = None
+        for start, run in enumerate(runs(sequence)):
+            position = scan_positions.get(run)
+            if position is None or counts[run] != 1 or sum(len(w) for w in run if w.isalpha()) < 38:
+                continue
+            leaf, scan_start = position
+            page = pages.setdefault(leaf, {'leaf': leaf, 'witness': ' '.join(run), 'runs': []})
+            # Join only overlapping or touching words with the same offset on
+            # the same leaf. A single OCR mismatch creates a gap in coverage.
+            if (previous is not None and previous[0] == leaf and start <= previous[1][1]
+                    and scan_start - start == previous[1][2] - previous[1][0]):
+                previous[1][1] = start + WIDTH
+            else:
+                span = [start, start + WIDTH, scan_start]
+                page['runs'].append(span)
+                previous = (leaf, span)
+        if pages:
+            digest = sha256(' '.join(sequence).encode()).hexdigest()
+            evidence[passage] = {'sha256': digest, 'pages': list(pages.values())}
+    return evidence
 
 
 def main():
@@ -83,6 +116,7 @@ def main():
     body = subprocess.check_output(['node', ROOT / 'scripts/build-readers.mjs', '--facsimile-source'], cwd=ROOT)
     article = ET.fromstring(b'<article>' + body + b'</article>')
     matches = defaultdict(list)
+    paragraphs = {}
     for p in article:
         if p.tag != 'p' or 'data-passage' not in p.attrib or 'data-reader-exclude' in p.attrib:
             continue
@@ -91,7 +125,9 @@ def main():
                 tail = node.tail
                 node.clear()
                 node.tail = tail
-        for run in set(runs(words(''.join(p.itertext())))):
+        sequence = words(''.join(p.itertext()))
+        paragraphs[p.attrib['id']] = sequence
+        for run in set(runs(sequence)):
             if frequency[run] == 1:
                 matches[run].append(p.attrib['id'])
     entries = []
@@ -109,6 +145,11 @@ def main():
         entries.append(entry)
     result = {'source': OCR_URL, 'sha256': OCR_SHA, 'leaves': entries}
     (ROOT / 'content/facsimile-index.json').write_text(json.dumps(result, indent=2) + '\n')
+    evidence = aligned_passages(sequences, paragraphs)
+    # One record per line keeps the word coordinates reviewable in version control.
+    records = [json.dumps(key) + ': ' + json.dumps(value, separators=(',', ':')) for key, value in evidence.items()]
+    (ROOT / 'content/facsimile-passages.json').write_text('{\n' + ',\n'.join(records) + '\n}\n')
+    print(f"{len(evidence)} of {len(paragraphs)} eligible passages have aligned text")
     print(f"{sum('witness' in r for r in entries)} text matches across {len(leaves)} leaves")
 
 

@@ -274,7 +274,7 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
   }
   if (documentId === 'thesis') {
     readingTokens = addChapterFacsimiles(readingTokens);
-    if (pageConcordance) readingTokens = addPageConcordance(readingTokens, { xhtmlOut });
+    if (pageConcordance) readingTokens = addPageConcordance(readingTokens, { xhtmlOut, ...pageConcordance });
   }
   const outline = documentId === 'outline' && mapTree ? connectOutlineTokens(readingTokens, mapTree) : null;
   const html = md.renderer.render(outline?.tokens || readingTokens, md.options, env);

@@ -80,6 +80,35 @@ class ReadingFindTests(unittest.TestCase):
                 self.assertTrue(page.evaluate("document.querySelector('#reader').textContent === window.originalReadingText"))
                 self.assertEqual(page.locator("#reader mark.reader-find-match").count(), 0)
 
+    def test_scanned_page_links_highlight_the_original_primary_and_additional_phrases(self):
+        for mode in self.urls:
+            for secondary in [False, True]:
+                with self.subTest(mode=mode, secondary=secondary), self.page(mode) as (page, _):
+                    page.goto(self.urls[mode] + 'facsimile.html#scan-n2')
+                    row = page.locator('#scan-n2')
+                    if secondary:
+                        row.locator('summary').click()
+                        link = row.locator('details a').first
+                    else:
+                        link = row.get_by_role('link', name='Read passage')
+                    url = urlsplit(link.get_attribute('href'))
+                    phrase = parse_qs(url.query)['q'][0]
+                    link.click()
+                    expect(page.locator(':target')).to_have_attribute('id', url.fragment)
+                    expect(page.locator('#readerFindStatus')).to_have_attribute('title', phrase)
+                    page.wait_for_function("""phrase => {
+                        const active = CSS.highlights?.get('reader-find-match');
+                        const words = active ? [...active].map(range => range.toString()) :
+                          [...document.querySelectorAll('mark.reader-find-match')].map(el => el.textContent);
+                        return words.join('') === phrase;
+                    }""", arg=phrase)
+            with self.subTest(mode=mode, javascript=False), self.page(mode, javascript=False) as (page, _):
+                page.goto(self.urls[mode] + 'facsimile.html#scan-n2')
+                link = page.locator('#scan-n2').get_by_role('link', name='Read passage')
+                target = urlsplit(link.get_attribute('href')).fragment
+                link.click()
+                expect(page.locator(':target')).to_have_attribute('id', target)
+
     def test_incoming_query_and_history_restore_without_per_character_entries(self):
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode) as (page, _):

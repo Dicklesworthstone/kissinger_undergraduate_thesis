@@ -15,6 +15,7 @@ SCAN = 'https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflection
 class ScanIndex(unittest.TestCase):
     def test_all_verified_passages_work_offline_in_both_directions(self):
         rows = json.loads((ROOT / 'content/facsimile-index.json').read_text())['leaves']
+        extra = json.loads((ROOT / 'content/facsimile-passages.json').read_text())
         with ZipFile(BOOK) as archive:
             pages = {name: ET.fromstring(archive.read(name)) for name in archive.namelist()
                      if name.endswith('.xhtml')}
@@ -37,6 +38,14 @@ class ScanIndex(unittest.TestCase):
                         if (a.text or '').startswith('Index n'):
                             self.assertNotIn(a.text, backlinks)
                             backlinks[a.text] = (parent[i - 1].get('id'), urljoin(path, a.get('href')))
+        for pid, evidence in extra.items():
+            for match in evidence['pages']:
+                n = match['leaf']
+                if rows[n].get('passage') == pid:
+                    continue
+                item = entries[f'scan-leaf-n{n}']
+                self.assertIn((passages[pid] + '#' + pid, match['witness']),
+                              [(urljoin(index, a.get('href')), a.text) for a in item.iter(H + 'a')])
         for row in rows:
             n = row['leaf']
             anchor = f'scan-leaf-n{n}'

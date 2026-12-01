@@ -101,6 +101,11 @@ def add_scan_index(chapters):
         "Original image opens the Internet Archive online.")
     jumps = ET.SubElement(body, "nav", {"aria-label": "Jump to scan leaves"})
     leaves = json.loads((ROOT / "content/facsimile-index.json").read_text())["leaves"]
+    passages = json.loads((ROOT / "content/facsimile-passages.json").read_text())
+    by_leaf = {}
+    for passage, evidence in passages.items():
+        for match in evidence["pages"]:
+            by_leaf.setdefault(match["leaf"], []).append((passage, match["witness"]))
     markers = {}
     for _, chapter, _, _ in chapters:
         for node in chapter.iter():
@@ -142,6 +147,11 @@ def add_scan_index(chapters):
             ET.SubElement(item, "a", href=url).text = "Original image"
             if "witness" in entry:
                 item[-1].tail = " — " + entry["witness"]
+            for passage, witness in by_leaf.get(leaf, []):
+                if passage != entry.get("passage"):
+                    related = ET.SubElement(item, "p")
+                    related.text = "Also on this leaf: "
+                    ET.SubElement(related, "a", href="#" + passage).text = witness
     if markers:
         raise ValueError("EPUB scan markers disagree with the page index")
     chapters.append((document, body, "scanned-pages.xhtml", title))
