@@ -8,6 +8,8 @@ const publishedPassages = new Map([
   ['to-32', 'p-55248d4d9e2c'],
   ['to-3_3', 'p-d307e9b96bc3'],
   ['to-5_3', 'p-a01ed9ca764e'],
+  ['to-3_2', 'p-1e4ed5e72363'],
+  ['to-21_2', 'p-d1ff472fbf82'],
 ]);
 
 const previousReferences = new Map([
@@ -38,27 +40,37 @@ const kantLabels = new Map([
   ['ka-16_2', 'ka-16'], ['ka-16', 'ka-16_2'],
 ]);
 
+// Printed pp. 162–181 reused the Genesis labels for twenty Growth notes.
+// These were the second occurrences, so keep the first Genesis markers and
+// skip :1 for any later uses while retaining :1 at the corrected Growth marker.
+const growthLabels = new Map(Array.from({length: 20}, (_, i) => ['to-' + (i + 2) + '_2', 'to-' + (i + 2)]));
+const growthAddedNotes = new Set(['to-p181-2']);
+
 export function preserveRecoveredNoteLinks(md) {
   md.core.ruler.before('footnote_tail', 'published_note_coordinates', (state) => {
     const notes = state.env.footnotes;
     if (!notes?.list || ![...previousReferences.keys()].every(label => notes.refs?.[':' + label] >= 0)) return;
     const spengler = notes.refs[':sp-p39-1'] >= 0 ? previousLabel : new Map();
     const kant = notes.refs[':ka-10_2'] >= 0 ? kantLabels : new Map();
+    const growth = notes.refs[':to-p181-2'] >= 0 ? growthLabels : new Map();
     const reassigned = new Map([...spengler, ...kant]);
     const slots = new Set();
     for (const {label} of notes.list) {
-      if (!previousReferences.has(label) && !addedNotes.has(label) && !laterNotes.has(label)) slots.add(reassigned.get(label) || label);
+      if (!previousReferences.has(label) && !addedNotes.has(label) && !laterNotes.has(label) && !growthAddedNotes.has(label)) {
+        slots.add(growth.get(label) || reassigned.get(label) || label);
+      }
     }
     // Retain gaps for definitions whose only former reference was incorrect.
     // New note numbers follow the order the corrections were published.
-    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes, ...kant.keys()]) {
+    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes, ...kant.keys(), ...growth.keys(), ...growthAddedNotes]) {
       if (notes.refs[':' + label] >= 0) slots.add(label);
     }
     const positions = new Map([...slots].map((label, index) => [label, index]));
     const ordered = [...notes.list].sort((a, b) => positions.get(a.label) - positions.get(b.label));
     const aliases = new Map(previousReferences);
     for (const [newLabel, oldLabel] of reassigned) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1));
-    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()) };
+    for (const [newLabel, oldLabel] of growth) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
+    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set(growth.values()) };
     notes.list = ordered;
     for (const [index, note] of ordered.entries()) notes.refs[':' + note.label] = index;
     for (const definition of state.env.sourceNoteDefinitions) {
@@ -96,6 +108,7 @@ export function preserveRecoveredNoteLinks(md) {
         if (reference.type !== 'footnote_ref' && reference.type !== 'footnote_anchor') continue;
         reference.meta.id = history.positions.get(reference.meta.label);
         if (history.displaced.has(reference.meta.label)) reference.meta.subId++;
+        if (history.skippedSecond.has(reference.meta.label) && reference.meta.subId >= 1) reference.meta.subId++;
       }
     }
   });

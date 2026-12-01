@@ -106,10 +106,10 @@ test('the real thesis catalogue accounts for every definition and every rendered
   const labels = [...source.matchAll(/^\[\^([^\]]+)\]:/gm)].map((match) => match[1]);
   const result = renderMarkdown(source);
   const ids = idsIn(result.html);
-  assert.equal(result.sourceNotes.length, 532);
+  assert.equal(result.sourceNotes.length, 533);
   assert.deepEqual(result.sourceNotes.map((note) => note.label), labels, 'Original definition order is retained');
-  assert.equal(result.sourceNotes.filter((note) => note.linked).length, 382);
-  assert.equal(result.sourceNotes.filter((note) => !note.linked).length, 150);
+  assert.equal(result.sourceNotes.filter((note) => note.linked).length, 403);
+  assert.equal(result.sourceNotes.filter((note) => !note.linked).length, 130);
   const references = result.sourceNotes.flatMap((note) => note.references);
   assert.equal(references.length, (result.html.match(/class="footnote-ref"/g) || []).length);
   assert.equal(new Set(references.map((reference) => reference.id)).size, references.length);
