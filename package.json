@@ -8,7 +8,7 @@
     "build": "node scripts/build-readers.mjs && node scripts/build-mindmap.mjs && node scripts/build-sources.mjs && node scripts/build-bibliography.mjs && node scripts/build-study-guide.mjs && node scripts/build-facsimile.mjs && node scripts/build-landing.mjs && python3 scripts/build-epub.py && node scripts/build-offline.mjs",
     "build:check": "node scripts/build-readers.mjs --check && node scripts/build-mindmap.mjs --check && node scripts/build-sources.mjs --check && node scripts/build-bibliography.mjs --check && node scripts/build-study-guide.mjs --check && node scripts/build-facsimile.mjs --check && node scripts/build-landing.mjs --check && python3 scripts/build-epub.py --check && node scripts/build-offline.mjs --check",
     "build:landing": "node scripts/build-landing.mjs",
-    "test": "node --test tests/*.test.mjs && python3 tests/complete_epub.py",
+    "test": "node --test tests/*.test.mjs && python3 tests/complete_epub.py && python3 tests/epub_scan_index.py",
     "test:browser": "python3 tests/browser_smoke.py && python3 tests/browser_notebook.py && python3 tests/search_browser.py && python3 tests/browser_find.py && python3 tests/browser_reading_route.py && python3 tests/browser_sources.py && python3 tests/browser_bibliography.py && python3 tests/browser_study_guide.py && python3 tests/offline_browser.py && python3 tests/offline_transitions_browser.py",
     "test:offline": "python3 tests/offline_browser.py",
     "test:notebook": "python3 tests/browser_notebook.py",

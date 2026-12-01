@@ -80,6 +80,63 @@ def chapters_from_reader():
     return chapters, selections[0]["source"]
 
 
+def add_scan_index(chapters):
+    """Link scan leaves to verified passages without inventing pagination."""
+    title = "Scanned page index"
+    document, body = page(title)
+    ET.SubElement(body, "h1").text = title
+    ET.SubElement(body, "p").text = (
+        "Find a printed page or scan leaf. Read passage opens a paragraph in this ebook "
+        "containing a verified ten-word match to the scan. A paragraph can cross a page boundary. "
+        "Original image opens the Internet Archive online.")
+    jumps = ET.SubElement(body, "nav", {"aria-label": "Jump to scan leaves"})
+    leaves = json.loads((ROOT / "content/facsimile-index.json").read_text())["leaves"]
+    markers = {}
+    for _, chapter, _, _ in chapters:
+        for node in chapter.iter():
+            if "scan-passage" not in node.get("class", "").split():
+                continue
+            for link in node.findall("a"):
+                markers[link.get("href")] = (node, link)
+    # The source scan URL is already verified in each matched paragraph. Use
+    # the Archive item's stable viewer path for all leaves, including dividers.
+    scan = "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant"
+    for start in range(0, len(leaves), 25):
+        group = leaves[start:start + 25]
+        name = f"n{group[0]['leaf']}–n{group[-1]['leaf']}"
+        section = ET.SubElement(body, "section", id=f"scan-group-{start}")
+        if len(jumps):
+            jumps[-1].tail = " · "
+        ET.SubElement(jumps, "a", href=f"#scan-group-{start}").text = name
+        ET.SubElement(section, "h2").text = "Scan leaves " + name
+        listing = ET.SubElement(section, "ul")
+        for entry in group:
+            leaf = entry["leaf"]
+            anchor = f"scan-leaf-n{leaf}"
+            url = f"{scan}/page/n{leaf}/mode/1up"
+            item = ET.SubElement(listing, "li")
+            label = entry.get("label")
+            label = f"Printed page {label}" if label and (label.isdecimal() or label in ("I", "II", "III")) else label
+            ET.SubElement(item, "strong", id=anchor).text = f"{label} · n{leaf}" if label else f"Scan leaf n{leaf}"
+            item[-1].tail = " · "
+            if "passage" in entry:
+                ET.SubElement(item, "a", href="#" + entry["passage"]).text = "Read passage"
+                item[-1].tail = " · "
+                marker, image_link = markers.pop(url)
+                # Insert immediately after this image when several leaves share a paragraph.
+                back = ET.Element("a", href="#" + anchor)
+                back.text = f"Index n{leaf}"
+                back.tail = image_link.tail
+                image_link.tail = " · "
+                marker.insert(list(marker).index(image_link) + 1, back)
+            ET.SubElement(item, "a", href=url).text = "Original image"
+            if "witness" in entry:
+                item[-1].tail = " — " + entry["witness"]
+    if markers:
+        raise ValueError("EPUB scan markers disagree with the page index")
+    chapters.append((document, body, "scanned-pages.xhtml", title))
+
+
 def connect_chapters(chapters):
     targets = {}
     for _, body, filename, _ in chapters:
@@ -158,6 +215,7 @@ def package_document(chapters):
 
 def build():
     chapters, selection_list_id = chapters_from_reader()
+    add_scan_index(chapters)
     connect_chapters(chapters)
     files = {
         "mimetype": b"application/epub+zip",
