@@ -19,15 +19,20 @@ const previousReferences = new Map([
   ['to-6_3', 'fnref132:2'],
 ]);
 
+// The six notes missing from printed pp. 136–137 and 182 were transcribed
+// directly from the facsimile. Append these after the four earlier recoveries.
+const addedNotes = new Set(['to-p136-1', 'to-p136-2', 'to-p136-3', 'to-p137-1', 'to-p137-2', 'to-p182-1']);
+
 export function preserveRecoveredNoteLinks(md) {
   md.core.ruler.before('footnote_tail', 'published_toynbee_coordinates', (state) => {
     const notes = state.env.footnotes;
     if (!notes?.list || ![...previousReferences.keys()].every(label => notes.refs?.[':' + label] >= 0)) return;
     // Allocate the newly linked notes at the end, keeping old fnN citations
     // attached to the same definitions. The plugin builds backlinks from this list.
-    const existing = notes.list.filter(note => !previousReferences.has(note.label));
+    const existing = notes.list.filter(note => !previousReferences.has(note.label) && !addedNotes.has(note.label));
     const recovered = notes.list.filter(note => previousReferences.has(note.label));
-    const ordered = existing.concat(recovered);
+    const added = notes.list.filter(note => addedNotes.has(note.label));
+    const ordered = existing.concat(recovered, added);
     const positions = new Map(ordered.map((note, index) => [note, index]));
     const renumber = notes.list.map(note => positions.get(note));
     notes.list = ordered;

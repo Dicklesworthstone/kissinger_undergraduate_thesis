@@ -56,8 +56,8 @@ class SourcesTests(unittest.TestCase):
                 with page.expect_download() as downloaded:
                     page.locator('#sources-export-json').click()
                 packet = json.loads(Path(downloaded.value.path()).read_text())
-                self.assertEqual(len(packet['notes']), 522)
-                self.assertEqual(sum(len(note['references']) for note in packet['notes']), 476)
+                self.assertEqual(len(packet['notes']), 528)
+                self.assertEqual(sum(len(note['references']) for note in packet['notes']), 482)
                 for actual, original in zip(packet['notes'], catalog['notes']):
                     self.assertEqual(actual['text'], original['text'])
                     self.assertEqual([ref['text'] for ref in actual['references']],
@@ -102,7 +102,7 @@ class SourcesTests(unittest.TestCase):
             self.assertEqual(downloads, [])
             with page.expect_download() as downloaded:
                 page.locator('#sources-export-json').click()
-            self.assertEqual(len(json.loads(Path(downloaded.value.path()).read_text())['notes']), 522)
+            self.assertEqual(len(json.loads(Path(downloaded.value.path()).read_text())['notes']), 528)
             self.assertEqual(len(attempts), 2)
 
     def test_print_includes_all_matches_then_restores_reading_state(self):
@@ -112,7 +112,7 @@ class SourcesTests(unittest.TestCase):
                 page.locator('.source-card:visible .source-references').first.locator('summary').click()
                 before = page.locator('.source-references').evaluate_all('(details) => details.map(detail => detail.open)')
                 page.evaluate('dispatchEvent(new Event("beforeprint"))')
-                expect(page.locator('.source-card:visible')).to_have_count(522)
+                expect(page.locator('.source-card:visible')).to_have_count(528)
                 self.assertTrue(page.locator('.source-references').evaluate_all('(details) => details.every(detail => detail.open)'))
                 page.evaluate('dispatchEvent(new Event("afterprint"))')
                 expect(page.locator('.source-card:visible')).to_have_count(40)
@@ -172,7 +172,7 @@ class SourcesTests(unittest.TestCase):
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode, javascript=False) as (page, _):
                 page.goto(self.urls[mode] + 'sources.html')
-                expect(page.locator('.source-card:visible')).to_have_count(522)
+                expect(page.locator('.source-card:visible')).to_have_count(528)
                 expect(page.locator('#sources-filter')).to_be_hidden()
             with self.subTest(mode=mode), self.page(mode, init="Object.defineProperty(window, 'localStorage', {get(){throw new Error('denied')}})") as (page, _):
                 page.goto(self.urls[mode] + 'sources.html?q=Kant')

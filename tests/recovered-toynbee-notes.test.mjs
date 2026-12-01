@@ -48,3 +48,27 @@ test('the restored notes keep previously published citation, reference and parag
     assert.ok(html.includes(`href="#fnref${number}" class="footnote-backref"`));
   }
 });
+
+test('printed pp. 136–137 and 182 preserve the section note, original claims and published paragraph target', () => {
+  const { html, sourceNotes } = renderMarkdown(source, { xhtmlOut: true });
+  const printed = [
+    ['to-p136-1', 'Metaphysics', /utilized Dante’s philosophy/],
+    ['to-p136-2', 'attaining one harvest', /Vol\. III\. p\. 385/],
+    ['to-p136-3', 'condition for progress', /Vol\. IV\. p\. 34/],
+    ['to-p137-1', 'human City of Destruction', /Vol\. VI\. p\. 167/],
+    ['to-p137-2', 'His transcendence', /the feasibility of constructing such a relation, not its existence/],
+    ['to-p182-1', 'in ever narrower limit', /mimesis is very close to a concept of the soul/],
+  ];
+  for (const [label, passage, note] of printed) {
+    const entry = sourceNotes.find(item => item.label === label);
+    assert.match(entry.text, note);
+    assert.equal(entry.references.length, 1);
+    assert.ok(entry.references[0].text.includes(passage), label);
+    assert.ok(html.includes('id="' + entry.references[0].id + '"'));
+  }
+  assert.equal(sourceNotes.find(item => item.label === 'to-p136-1').references[0].passageId, 'metaphysics-2');
+  const final = sourceNotes.find(item => item.label === 'to-p182-1');
+  assert.equal(final.references[0].passageId, 'p-1d8aaebad5a0');
+  assert.ok(final.references[0].text.includes('entities. Spengler would not deny that all activity presupposes individual volition.'));
+  assert.ok(final.html.includes('kissinger_thesis.html#conclusions-2'));
+});

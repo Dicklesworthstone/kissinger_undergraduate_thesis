@@ -60,7 +60,7 @@ class CompleteEpub(unittest.TestCase):
             published = [item for path in spine for item in numbered_text(pages[path]) if item[0] != "referenced-source-notes"]
             self.assertEqual(published, numbered_text(original))
             notes = [el for path in spine for el in pages[path].iter() if el.get("data-source-note")]
-            self.assertEqual(len(notes), 522)
+            self.assertEqual(len(notes), 528)
             self.assertEqual(sum(el.tag == "{" + NS["h"] + "}dt" for el in notes), 171)
             source_labels = re.findall(r"^\[\^([^\]]+)\]:", (ROOT / "docs/kissinger_thesis.md").read_text(), re.M)
             self.assertCountEqual([el.get("data-source-note") for el in notes], source_labels)
@@ -69,7 +69,7 @@ class CompleteEpub(unittest.TestCase):
             text = " ".join("".join(pages[path].itertext()) for path in spine)
             self.assertIn("the climb to the top of Mount Purgatory", text)
             self.assertIn("the modern precursor of a systematic cyclical theory", text)
-            self.assertEqual(sum(len(pages[p].findall('.//h:li[@epub:type="endnote"]', NS)) for p in spine), 351)
+            self.assertEqual(sum(len(pages[p].findall('.//h:li[@epub:type="endnote"]', NS)) for p in spine), 357)
 
     def test_encoded_note_aliases_keep_cross_chapter_links(self):
         builder = runpy.run_path(str(ROOT / "scripts/build-epub.py"))
