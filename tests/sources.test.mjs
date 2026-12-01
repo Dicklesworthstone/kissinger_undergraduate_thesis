@@ -11,7 +11,7 @@ test('published source catalog retains every original note, citation, and valid 
   const { outputs, notes, references } = await buildSources({ check: true });
   const source = await readFile(new URL('docs/kissinger_thesis.md', root), 'utf8');
   const original = renderMarkdown(source).sourceNotes;
-  assert.equal(notes, 529);
+  assert.equal(notes, 532);
   assert.equal(references, original.reduce((total, note) => total + note.references.length, 0));
   for (const directory of ['', 'docs/']) {
     const html = outputs.get(directory + 'sources.html');

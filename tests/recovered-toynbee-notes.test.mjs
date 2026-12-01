@@ -72,3 +72,19 @@ test('printed pp. 136–137 and 182 preserve the section note, original claims a
   assert.ok(final.references[0].text.includes('entities. Spengler would not deny that all activity presupposes individual volition.'));
   assert.ok(final.html.includes('kissinger_thesis.html#conclusions-2'));
 });
+
+test('the Argument, Toynbee and Kant restorations retain the printed evidence and original destinations', () => {
+  const { html, sourceNotes } = renderMarkdown(source, { xhtmlOut: true });
+  const printed = [
+    ['arg-p4-2', 'indissolubly connected with metaphysics', 'Toynbee combines the cyclical and the progress concepts.'],
+    ['to-p196-1', 'an immutable causality for an immanent Destiny', 'On this point see Quotation cited post'],
+    ['ka-p307-1', 'the accidental constellation of political events', 'the right of determining the theory itself.'],
+  ];
+  for (const [label, passage, note] of printed) {
+    const entry = sourceNotes.find(item => item.label === label);
+    assert.equal(entry.references.length, 1);
+    assert.ok(entry.references[0].text.includes(passage), label);
+    assert.ok(entry.text.includes(note), label);
+  }
+  assert.match(html, /<p id="p-905c9b7629b1"[^>]*>[^<]*a failing self-determination\. The necessity of decline[^<]*criteria by which to evaluate social breakdown\.<\/p>/);
+});

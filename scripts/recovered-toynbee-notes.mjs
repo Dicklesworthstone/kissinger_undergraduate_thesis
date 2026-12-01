@@ -24,6 +24,8 @@ const spenglerLabels = [
   'sp-8_3', 'sp-9_2', 'sp-10_3', 'sp-11_3', 'sp-12_2', 'sp-13_2', 'sp-14_2',
   'sp-15_2', 'sp-16_2', 'sp-17_2', 'sp-18_2', 'sp-19_2',
 ];
+// Newly transcribed notes from printed pp. 4, 196 and 307 follow the Spengler corrections.
+const laterNotes = new Set(['arg-p4-2', 'to-p196-1', 'ka-p307-1']);
 const previousLabel = new Map(spenglerLabels.map((label, i) => [label, 'sp-' + (i + 1)]));
 
 export function preserveRecoveredNoteLinks(md) {
@@ -33,11 +35,11 @@ export function preserveRecoveredNoteLinks(md) {
     const spengler = notes.refs[':sp-p39-1'] >= 0 ? previousLabel : new Map();
     const slots = new Set();
     for (const {label} of notes.list) {
-      if (!previousReferences.has(label) && !addedNotes.has(label)) slots.add(spengler.get(label) || label);
+      if (!previousReferences.has(label) && !addedNotes.has(label) && !laterNotes.has(label)) slots.add(spengler.get(label) || label);
     }
     // Retain gaps for definitions whose only former reference was incorrect.
-    // New note numbers follow the order these three corrections were published.
-    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys()]) {
+    // New note numbers follow the order the corrections were published.
+    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes]) {
       if (notes.refs[':' + label] >= 0) slots.add(label);
     }
     const positions = new Map([...slots].map((label, index) => [label, index]));

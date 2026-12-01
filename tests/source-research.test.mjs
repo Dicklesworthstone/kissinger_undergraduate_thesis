@@ -145,11 +145,11 @@ test('Markdown packets escape source text and retain encoded canonical destinati
   assert.match(markdown, /No matching in-text reference/);
 });
 
-test('full-corpus packets preserve all 529 notes and 482 explicit reference texts', () => {
+test('full-corpus packets preserve all 532 notes and 485 explicit reference texts', () => {
   const catalog = JSON.parse(readFileSync(new URL('../sources.json', import.meta.url), 'utf8'));
   const packet = createPacket(catalog, catalog.notes.map(snapshot), {}, exportedAt);
-  assert.equal(packet.notes.length, 529);
-  assert.equal(packet.notes.reduce((count, note) => count + note.references.length, 0), 482);
+  assert.equal(packet.notes.length, 532);
+  assert.equal(packet.notes.reduce((count, note) => count + note.references.length, 0), 485);
   for (const [index, note] of packet.notes.entries()) {
     assert.equal(note.text, catalog.notes[index].text);
     assert.deepEqual(plain(note.references.map(reference => reference.text)),
