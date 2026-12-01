@@ -8,6 +8,8 @@ const publishedPassages = new Map([
   ['to-32', 'p-55248d4d9e2c'],
   ['to-3_3', 'p-d307e9b96bc3'],
   ['to-5_3', 'p-a01ed9ca764e'],
+  ['to-1', 'p-cf423e77a062'],
+  ['to-36', 'p-33d913b4018d'],
   ['to-3_2', 'p-1e4ed5e72363'],
   ['to-21_2', 'p-d1ff472fbf82'],
   ['2_3', 'p-3fb02e4cf943'], ['2_11', 'p-3fb02e4cf943-2'],

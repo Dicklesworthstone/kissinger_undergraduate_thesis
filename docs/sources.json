@@ -2687,7 +2687,7 @@
       "label": "to-1",
       "id": "source-note-to-1",
       "linked": true,
-      "text": "See post Ch. History and Man’s Experience of Morality (Kant) This is precisely what an empirical method can not do, however. Its chief concern is not the uniqueness of the response but the generality of the challenge. Toynbee carefully classifies all possible challenges, conceived as qualitatively equivalent and varying only in intensity. This, however, reduces Challenge-and-Response to but a restatement of the Environment theory. These are the problems raised by this phase of “The Study of History.”",
+      "text": "See post Ch. History and Man’s Experience of Morality (Kant)",
       "links": [],
       "references": [
         {
@@ -2843,7 +2843,7 @@
       "label": "to-36",
       "id": "source-note-to-36",
       "linked": true,
-      "text": "Toynbee op. cit. Vol. IV. p. 320-404. This contradicts an earlier assertion that the Bulgar war caused the breakdown of the Orthodox-Christian civilization. Thus Toynbee has accounted for three types of idolatry, the idolization of an ephemeral self, an ephemeral institution, and an ephemeral technique, all manifestations of the passive form of the nemesis of creativity.",
+      "text": "Toynbee op. cit. Vol. IV. p. 320-404. This contradicts an earlier assertion that the Bulgar war caused the breakdown of the Orthodox-Christian civilization.",
       "links": [],
       "references": [
         {
@@ -2865,7 +2865,7 @@
           "id": "fnref168",
           "passageId": "p-1c88398a80f4",
           "section": "History-as-an-Empirical-Science (Toynbee) › The Breakdown of Civilizations",
-          "text": "The arrested civilizations testify to the final nemesis of idolatry, the idolization of ephemeral techniques. They possess biological counterparts in those organisms, whose overly successful adaptation to an environment has accounted for their retardation on the evolutionary scale. In the industrial sphere an initial technological advantage is often purchased at the price of flexibility exemplified by the gradual decline of Manchester’s commercial position. The excessive reliance on an ephemeral military technique leads to that sudden collapse of an apparent colossus, of which David’s encounter with Goliath constitutes the mythological intuition."
+          "text": "The arrested civilizations testify to the final nemesis of idolatry, the idolization of ephemeral techniques. They possess biological counterparts in those organisms, whose overly successful adaptation to an environment has accounted for their retardation on the evolutionary scale. In the industrial sphere an initial technological advantage is often purchased at the price of flexibility exemplified by the gradual decline of Manchester’s commercial position. The excessive reliance on an ephemeral military technique leads to that sudden collapse of an apparent colossus, of which David’s encounter with Goliath constitutes the mythological intuition. Thus Toynbee has accounted for three types of idolatry, the idolization of an ephemeral self, an ephemeral institution, and an ephemeral technique, all manifestations of the passive form of the nemesis of creativity."
         }
       ]
     },
@@ -2907,16 +2907,16 @@
       "links": [],
       "references": [
         {
+          "id": "fnref128",
+          "passageId": "p-5b5aff26febd",
+          "section": "History-as-an-Empirical-Science (Toynbee) › Metaphysics",
+          "text": "This becomes very noticeable in Toynbee’s analysis of the genesis of civilizations. Challenge-and-Response, the interaction of Race and Environment is conceived as the key factor in a civilization’s birth. But this theory becomes a meaningful assertion of purposiveness only if the analysis concerns itself with the imponderability of the response. This is precisely what an empirical method can not do, however. Its chief concern is not the uniqueness of the response but the generality of the challenge. Toynbee carefully classifies all possible challenges, conceived as qualitatively equivalent and varying only in intensity. This, however, reduces Challenge-and-Response to but a restatement of the Environment theory. These are the problems raised by this phase of “The Study of History.”"
+        },
+        {
           "id": "fnref128:2",
           "passageId": "p-df4058abdf05",
           "section": "History-as-an-Empirical-Science (Toynbee) › The Disintegration of Civilizations - Schism in the Body Social",
           "text": "Toynbee’s metaphysical dilemmas are ever present, however. How can the accidental consequence of social breakdown embody the meaning of history? How can an empiricist evaluate the possible inward reactions to a state of disintegration? Indeed, what does the soul’s anguish matter except as it embodies itself institutionally? Toynbee’s empiricism forces him to consider permanence a criterion for inward fitness. This raises the key problems of his philosophy. Does the growth and decay of civilizations contain the moral sanction of history, from which Man can learn rules not only for moral but at the same time of successful conduct? Does salvation or hope reside in phenomenal appearance or inner experience? It is Kant’s query again, the original dilemma restated, containing our metaphysical standard for the interpretation of Toynbee."
-        },
-        {
-          "id": "fnref128",
-          "passageId": "p-cf423e77a062",
-          "section": "Source note [^to-1]",
-          "text": "See post Ch. History and Man’s Experience of Morality (Kant) This is precisely what an empirical method can not do, however. Its chief concern is not the uniqueness of the response but the generality of the challenge. Toynbee carefully classifies all possible challenges, conceived as qualitatively equivalent and varying only in intensity. This, however, reduces Challenge-and-Response to but a restatement of the Environment theory. These are the problems raised by this phase of “The Study of History.”"
         }
       ]
     },
@@ -8025,14 +8025,6 @@
         "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n142/mode/1up"
       }
     ],
-    "source-note-to-1": [
-      {
-        "leaf": 151,
-        "label": "Printed page 146",
-        "witness": "precisely what an empirical method can not do, however. Its",
-        "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n151/mode/1up"
-      }
-    ],
     "source-note-to-p182-1": [
       {
         "leaf": 187,
@@ -8047,14 +8039,6 @@
         "label": "Printed page 188",
         "witness": "See post. This according to Toynbee is the condition of",
         "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n193/mode/1up"
-      }
-    ],
-    "source-note-to-36": [
-      {
-        "leaf": 198,
-        "label": "Printed page 193",
-        "witness": "accounted for three types of idolatry, the idolization of an",
-        "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n198/mode/1up"
       }
     ],
     "source-note-to-6": [

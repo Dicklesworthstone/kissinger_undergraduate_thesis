@@ -88,3 +88,38 @@ test('the Argument, Toynbee and Kant restorations retain the printed evidence an
   }
   assert.match(html, /<p id="p-905c9b7629b1"[^>]*>[^<]*a failing self-determination\. The necessity of decline[^<]*criteria by which to evaluate social breakdown\.<\/p>/);
 });
+
+test('the Genesis critique and idolatry summary complete their original running paragraphs', () => {
+  const { html, sourceNotes } = renderMarkdown(source, { xhtmlOut: true });
+  const notes = new Map(sourceNotes.map(note => [note.label, note]));
+  const paragraphs = new Map([...html.matchAll(/<p id="([^"]+)" data-passage="">([^]*?)<\/p>/g)].map(match => [match[1], match[2]]));
+  const genesis = paragraphs.get('p-5b5aff26febd');
+  assert.ok(genesis.includes('the imponderability of the response. This is precisely what an empirical method can not do'));
+  assert.ok(genesis.includes('but a restatement of the Environment theory.'));
+  assert.ok(genesis.endsWith('These are the problems raised by this phase of “The Study of History.”'));
+  assert.ok(!notes.get('to-1').text.includes('This is precisely'));
+  assert.ok(notes.get('to-1').html.includes('kissinger_thesis.html#history-and-mans-experience-of-morality-kant'));
+  const reference = notes.get('to-2').references.find(ref => ref.id === 'fnref128');
+  assert.equal(reference.passageId, 'p-5b5aff26febd');
+  assert.ok(reference.section.includes('Toynbee'));
+  assert.ok(!reference.section.startsWith('Source note'));
+  assert.ok(reference.text.endsWith('These are the problems raised by this phase of “The Study of History.”'));
+  const idolatry = paragraphs.get('p-1c88398a80f4');
+  assert.ok(idolatry.includes('Thus Toynbee has accounted for three types of idolatry'));
+  assert.ok(idolatry.endsWith('all manifestations of the passive form of the nemesis of creativity.'));
+  assert.equal(notes.get('to-36').text, 'Toynbee op. cit. Vol. IV. p. 320-404. This contradicts an earlier assertion that the Bulgar war caused the breakdown of the Orthodox-Christian civilization.');
+  assert.equal(notes.get('to-37').references[0].passageId, 'p-1c88398a80f4');
+});
+
+test('the Genesis and idolatry restorations retain their published note and citation IDs', () => {
+  const { html } = renderMarkdown(source, { xhtmlOut: true });
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(ids.length, new Set(ids).size);
+  for (const id of ['p-cf423e77a062', 'p-33d913b4018d', 'p-5b5aff26febd', 'p-1c88398a80f4', 'fnref127', 'fnref128', 'fnref167', 'fnref168']) {
+    assert.ok(ids.includes(id), id);
+  }
+  for (const [number, label] of [[127, 'to-1'], [128, 'to-2'], [167, 'to-36'], [168, 'to-37']]) {
+    assert.ok(html.includes(`id="fn${number}" class="footnote-item" data-source-note="${label}"`), label);
+    assert.ok(html.includes(`href="#fnref${number}" class="footnote-backref"`), label);
+  }
+});
