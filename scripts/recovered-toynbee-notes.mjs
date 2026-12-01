@@ -1,8 +1,6 @@
-// Printed pp. 187–189 and 199–201: four page continuations were attached
-// to the footnote above them in the earlier transcription. The corrected
-// Markdown restores the prose and uses the references from those pages.
-// Retain published passage IDs on the shortened notes. Other definitions
-// contain the same short text and must keep their own original IDs.
+// The original numbered links were published before collation with the scan.
+// Keep each fnN on its definition and each fnrefN on its original occurrence
+// when a mistaken reference is reassigned or a missing note is restored.
 const publishedPassages = new Map([
   ['to-29', 'p-7196673d0c85'],
   ['to-32', 'p-55248d4d9e2c'],
@@ -10,63 +8,95 @@ const publishedPassages = new Map([
   ['to-5_3', 'p-a01ed9ca764e'],
 ]);
 
-// The affected references were each the last use of an unrelated numbered
-// note. Its other occurrences, and every previously numbered note, survive.
 const previousReferences = new Map([
   ['to-33_2', 'fnref159:1'],
   ['to-4_3', 'fnref130:2'],
   ['to-5_3', 'fnref131:2'],
   ['to-6_3', 'fnref132:2'],
 ]);
-
-// The six notes missing from printed pp. 136–137 and 182 were transcribed
-// directly from the facsimile. Append these after the four earlier recoveries.
 const addedNotes = new Set(['to-p136-1', 'to-p136-2', 'to-p136-3', 'to-p137-1', 'to-p137-2', 'to-p182-1']);
 
+// Printed pp. 32–44. These nineteen corrected markers were previously the
+// first occurrences of sp-1 through sp-19, respectively. Later uses kept the
+// original labels and therefore retain occurrence suffixes :1, :2, etc.
+const spenglerLabels = [
+  'sp-1_2', 'sp-2_2', 'sp-3_2', 'sp-4_2', 'sp-5_2', 'sp-6_2', 'sp-p39-1',
+  'sp-8_3', 'sp-9_2', 'sp-10_3', 'sp-11_3', 'sp-12_2', 'sp-13_2', 'sp-14_2',
+  'sp-15_2', 'sp-16_2', 'sp-17_2', 'sp-18_2', 'sp-19_2',
+];
+const previousLabel = new Map(spenglerLabels.map((label, i) => [label, 'sp-' + (i + 1)]));
+
 export function preserveRecoveredNoteLinks(md) {
-  md.core.ruler.before('footnote_tail', 'published_toynbee_coordinates', (state) => {
+  md.core.ruler.before('footnote_tail', 'published_note_coordinates', (state) => {
     const notes = state.env.footnotes;
     if (!notes?.list || ![...previousReferences.keys()].every(label => notes.refs?.[':' + label] >= 0)) return;
-    // Allocate the newly linked notes at the end, keeping old fnN citations
-    // attached to the same definitions. The plugin builds backlinks from this list.
-    const existing = notes.list.filter(note => !previousReferences.has(note.label) && !addedNotes.has(note.label));
-    const recovered = notes.list.filter(note => previousReferences.has(note.label));
-    const added = notes.list.filter(note => addedNotes.has(note.label));
-    const ordered = existing.concat(recovered, added);
-    const positions = new Map(ordered.map((note, index) => [note, index]));
-    const renumber = notes.list.map(note => positions.get(note));
+    const spengler = notes.refs[':sp-p39-1'] >= 0 ? previousLabel : new Map();
+    const slots = new Set();
+    for (const {label} of notes.list) {
+      if (!previousReferences.has(label) && !addedNotes.has(label)) slots.add(spengler.get(label) || label);
+    }
+    // Retain gaps for definitions whose only former reference was incorrect.
+    // New note numbers follow the order these three corrections were published.
+    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys()]) {
+      if (notes.refs[':' + label] >= 0) slots.add(label);
+    }
+    const positions = new Map([...slots].map((label, index) => [label, index]));
+    const ordered = [...notes.list].sort((a, b) => positions.get(a.label) - positions.get(b.label));
+    const aliases = new Map(previousReferences);
+    for (const [newLabel, oldLabel] of spengler) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1));
+    state.env.publishedNotes = { positions, aliases, displaced: new Set(spengler.values()) };
     notes.list = ordered;
-    for (const note of ordered) {
-      if (typeof note.label === 'string') notes.refs[':' + note.label] = positions.get(note);
-    }
-    function renumberRefs(tokens) {
-      for (const token of tokens || []) {
-        if (token.type === 'footnote_ref') token.meta.id = renumber[token.meta.id];
-        if (token.children) renumberRefs(token.children);
-      }
-    }
-    renumberRefs(state.tokens);
-    for (const note of ordered) renumberRefs(note.tokens);
+    for (const [index, note] of ordered.entries()) notes.refs[':' + note.label] = index;
     for (const definition of state.env.sourceNoteDefinitions) {
       const passageId = publishedPassages.get(definition.label);
       if (passageId && definition.tokens[0]?.type === 'paragraph_open') {
         definition.tokens[0].meta = { ...definition.tokens[0].meta, publishedPassageId: passageId };
       }
     }
-    const aliases = new Map();
     for (const [label, id] of previousReferences) {
       const [number, occurrence] = id.slice('fnref'.length).split(':').map(Number);
-      // A future citation may occupy this historical occurrence again.
-      if ((ordered[number - 1]?.count ?? 0) <= occurrence) aliases.set(label, id);
+      if (ordered.some(note => positions.get(note.label) === number - 1 && note.count > occurrence)) aliases.delete(label);
     }
-    state.env.recoveredToynbeeReferences = aliases;
   });
 
+  // markdown-it-footnote has now emitted its list and return anchors. Apply the
+  // same published coordinates to the HTML, EPUB and source catalog tokens.
+  md.core.ruler.push('restore_published_note_ids', (state) => {
+    const history = state.env.publishedNotes;
+    if (!history) return;
+    let nextNumber = 1;
+    for (const [index, token] of state.tokens.entries()) {
+      if (token.type === 'dt_open') {
+        const position = history.positions.get(token.attrGet('data-source-note'));
+        if (position !== undefined) {
+          state.tokens[index + 1].content = '<span id="fn' + (position + 1) + '" aria-hidden="true"></span>' + state.tokens[index + 1].content;
+        }
+      }
+      if (token.type === 'footnote_open') {
+        token.meta.id = history.positions.get(token.meta.label);
+        const number = token.meta.id + 1;
+        if (number !== nextNumber) token.meta.listValue = number;
+        nextNumber = number + 1;
+      }
+      for (const reference of token.type === 'footnote_anchor' ? [token] : token.children || []) {
+        if (reference.type !== 'footnote_ref' && reference.type !== 'footnote_anchor') continue;
+        reference.meta.id = history.positions.get(reference.meta.label);
+        if (history.displaced.has(reference.meta.label)) reference.meta.subId++;
+      }
+    }
+  });
+
+  const renderOpen = md.renderer.rules.footnote_open;
+  md.renderer.rules.footnote_open = (tokens, idx, options, env, renderer) => {
+    const html = renderOpen(tokens, idx, options, env, renderer);
+    const value = tokens[idx].meta.listValue;
+    return value ? html.replace('<li ', '<li value="' + value + '" ') : html;
+  };
   const original = md.renderer.rules.footnote_ref;
   md.renderer.rules.footnote_ref = (tokens, idx, options, env, renderer) => {
     const reference = tokens[idx].meta;
-    const previous = !reference.subId && env.recoveredToynbeeReferences?.get(reference.label);
-    const alias = previous ? `<span id="${previous}" aria-hidden="true"></span>` : '';
+    const previous = !reference.subId && env.publishedNotes?.aliases.get(reference.label);
+    const alias = previous ? '<span id="' + previous + '" aria-hidden="true"></span>' : '';
     return alias + original(tokens, idx, options, env, renderer);
   };
 }
