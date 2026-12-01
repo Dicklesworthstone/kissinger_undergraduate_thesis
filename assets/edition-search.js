@@ -26,7 +26,7 @@
       const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
       const article = doc.getElementById('reader');
       if (!article) throw new Error('Reader missing');
-      article.querySelectorAll('.footnote-ref,.footnote-backref,[data-reader-exclude],.related-reading,.outline-map-link').forEach(node => node.remove());
+      article.querySelectorAll('.footnote-ref,.footnote-backref,[data-reader-exclude],.related-reading,.outline-map-link,.transcription-variants').forEach(node => node.remove());
       const chunks = new Map();
       // Assign each text node to its innermost addressable block, so nested
       // quotations and lists count once and inline emphasis never splits words.

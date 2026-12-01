@@ -9,6 +9,7 @@ import footnote from 'markdown-it-footnote';
 import { connectOutlineTokens, parseMindmap } from './outline-map.mjs';
 import { addRelatedReading } from './related-reading.mjs';
 import { collectSourceNotes, sourceNoteId } from './source-catalog.mjs';
+import { collateThesis } from './collate-thesis.mjs';
 import { addChapterFacsimiles } from './chapter-facsimile.mjs';
 import { addChapterSourceLinks } from './chapter-source-links.mjs';
 import { addStudyGuideLinks, collectStudyEntries } from './study-guide.mjs';
@@ -252,7 +253,8 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
   preserveSourceNotes(md);
   assignAnchors(md, documentId === 'thesis' ? referencePassageIds : null);
   const env = {};
-  const tokens = md.parse(source, env);
+  let tokens = md.parse(source, env);
+  if (documentId === 'thesis') ({ tokens, headings: env.headings } = collateThesis(tokens, env.headings));
   const authorSelections = documentId === 'thesis' ? linkFrontMatter(tokens) : [];
   const sourceNotes = collectSourceNotes(md, tokens, env, {
     documentFile: (DOCUMENTS.find((document) => document.id === documentId) || DOCUMENTS[0]).output,

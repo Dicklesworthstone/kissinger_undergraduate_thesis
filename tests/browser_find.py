@@ -21,6 +21,27 @@ class ReadingFindTests(unittest.TestCase):
         page.locator("#readerSearchInput").fill(value)
         page.locator("#readerSearchInput").press("Enter")
 
+    def test_search_distinguishes_the_reading_text_from_its_transcription_variants(self):
+        phrase = "in the provincial Prussian town of Koenigsberg"
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode) as (page, _):
+                page.goto(self.urls[mode] + smoke.READERS["thesis"])
+                self.search(page, phrase)
+                results = page.locator("#readerSearchResults a")
+                expect(results).to_have_count(1)
+                canonical = results.first.get_attribute("data-reader-target")
+                page.locator("#readerSearchScope").select_option("variants")
+                expect(results).to_have_count(1)
+                alternate = results.first.get_attribute("data-reader-target")
+                self.assertNotEqual(canonical, alternate)
+                results.first.click()
+                expect(page.locator(f".transcription-variants [id='{alternate}']")).to_be_focused()
+                self.assertEqual(urlsplit(page.url).fragment, alternate)
+                expect(page.locator("#readerFindStatus")).to_contain_text("Transcription variants only")
+                page.reload()
+                expect(page.locator("#readerFindStatus")).to_contain_text("Transcription variants only")
+                self.assertEqual(parse_qs(urlsplit(page.url).query)["scope"], ["variants"])
+
     def test_search_highlights_text_cycles_passages_and_clears_without_changing_content(self):
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):

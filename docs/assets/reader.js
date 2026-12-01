@@ -793,7 +793,9 @@
         sectionStack.length = level;
         sectionStack[level - 1] = normalizeText(node.textContent);
       }
-      passages.push({ node, text, prepared: prepareText(text), section: sectionStack.filter(Boolean).slice(-2).join(' › ') });
+      const scope = node.closest('.transcription-variants') ? 'variants'
+        : node.closest('.footnotes,.unlinked-notes') ? 'notes' : 'text';
+      passages.push({ node, text, scope, section: sectionStack.filter(Boolean).slice(-2).join(' › ') });
     }
     const headings = passages.filter((passage) => /^H[1-6]$/.test(passage.node.tagName));
     const headingLinks = new Map();
@@ -835,12 +837,14 @@
     const searchMode = searchSelect('readerSearchMode', 'Match', [
       ['phrase', 'Exact phrase'], ['all', 'All words'], ['any', 'Any word']
     ]);
-    const hasSourceNotes = passages.some(passage => passage.node.closest('.footnotes,.unlinked-notes'));
+    const hasSourceNotes = passages.some(passage => passage.scope === 'notes');
+    const hasVariants = passages.some(passage => passage.scope === 'variants');
     const searchScope = searchSelect('readerSearchScope', 'Search in', [
-      ['all', 'Entire document'],
-      ...(hasSourceNotes ? [['text', 'Main text without source notes'], ['notes', 'Source notes only']] : [])
+      ['all', hasVariants ? 'Reading text and source notes' : 'Entire document'],
+      ...(hasSourceNotes ? [['text', 'Main text without source notes'], ['notes', 'Source notes only']] : []),
+      ...(hasVariants ? [['variants', 'Transcription variants only']] : [])
     ]);
-    searchScope.parentElement.hidden = !hasSourceNotes;
+    searchScope.parentElement.hidden = !hasSourceNotes && !hasVariants;
     const searchHelp = element('p', 'reader-status', 'Exact phrase finds the words together. All words and Any word match space-separated terms anywhere in a passage, including within longer words. Punctuation stays literal. The page address keeps your query and filters. Press Enter to focus the results.');
     searchHelp.id = 'readerSearchHelp';
     searchInput.setAttribute('aria-describedby', searchHelp.id);
@@ -864,6 +868,7 @@
     let refreshSearchContext = () => {};
 
     function cleanSearchScope(value) {
+      if (value === 'variants' && hasVariants) return value;
       return hasSourceNotes && ['text', 'notes'].includes(value) ? value : 'all';
     }
 
@@ -957,8 +962,8 @@
       const preparedQuery = prepareQuery(query, searchMode.value);
       const scope = cleanSearchScope(searchScope.value);
       for (const passage of passages) {
-        const isSourceNote = Boolean(passage.node.closest('.footnotes,.unlinked-notes'));
-        if ((scope === 'text' && isSourceNote) || (scope === 'notes' && !isSourceNote)) continue;
+        if (scope === 'all' ? passage.scope === 'variants' : passage.scope !== scope) continue;
+        passage.prepared ??= prepareText(passage.text);
         const ranges = findQueryRanges(passage.text, preparedQuery, passage.prepared);
         if (ranges.length) searchMatches.push({ passage, ranges });
       }

@@ -85,7 +85,7 @@
       if (query && !pending) {
         const filters = [];
         if (mode !== 'phrase') filters.push(mode === 'all' ? 'All words' : 'Any word');
-        if (scope !== 'all') filters.push(scope === 'notes' ? 'Source notes only' : 'Main text only');
+        if (scope !== 'all') filters.push({ notes: 'Source notes only', text: 'Main text only', variants: 'Transcription variants only' }[scope]);
         if (filters.length) status.textContent += ' ' + filters.join(' · ') + '.';
       }
       status.title = query;
@@ -149,7 +149,7 @@
       matches = results;
       pending = searching;
       mode = globalThis.ReaderSearch.normalizeMode(matchMode);
-      scope = ['text', 'notes'].includes(searchScope) ? searchScope : 'all';
+      scope = ['text', 'notes', 'variants'].includes(searchScope) ? searchScope : 'all';
       activeIndex = indexForTarget(fragment());
       if (writeHistory) writeQuery();
       render();
