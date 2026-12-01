@@ -162,15 +162,6 @@
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-to-21_2"
         },
         {
-          "id": "source-note-to-21_3",
-          "label": "to-21_3",
-          "urls": [
-            "https://archive.org/details/kantscritiqueofp00kant"
-          ],
-          "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-to-21_3",
-          "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-to-21_3"
-        },
-        {
           "id": "source-note-3_3",
           "label": "3_3",
           "urls": [
@@ -178,6 +169,15 @@
           ],
           "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-3_3",
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-3_3"
+        },
+        {
+          "id": "source-note-to-21_3",
+          "label": "to-21_3",
+          "urls": [
+            "https://archive.org/details/kantscritiqueofp00kant"
+          ],
+          "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-to-21_3",
+          "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-to-21_3"
         },
         {
           "id": "source-note-3_5",

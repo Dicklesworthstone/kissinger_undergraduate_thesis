@@ -10,6 +10,11 @@ const publishedPassages = new Map([
   ['to-5_3', 'p-a01ed9ca764e'],
   ['to-3_2', 'p-1e4ed5e72363'],
   ['to-21_2', 'p-d1ff472fbf82'],
+  ['2_3', 'p-3fb02e4cf943'], ['2_11', 'p-3fb02e4cf943-2'],
+  ['2_5', 'p-5c9276f47da9'], ['2_13', 'p-5c9276f47da9-2'],
+  ['3', 'p-1ea1f3ea8de8'], ['3_3', 'p-1ea1f3ea8de8-2'],
+  ['1_11', 'p-7290113cee1b'], ['1_27', 'p-7290113cee1b-2'],
+  ['1_13', 'p-b16da80ce302'], ['1_29', 'p-b16da80ce302-2'],
 ]);
 
 const previousReferences = new Map([
@@ -46,6 +51,16 @@ const kantLabels = new Map([
 const growthLabels = new Map(Array.from({length: 20}, (_, i) => ['to-' + (i + 2) + '_2', 'to-' + (i + 2)]));
 const growthAddedNotes = new Set(['to-p181-2']);
 
+// Printed pp. 263, 275 and 287: citations embedded in misplaced body text
+// and repeated generic markers pointed to unrelated notes. Each corrected
+// label keeps its former marker location, including transcription variants.
+const continuationReferences = new Map([
+  ['1_9', 'fnref223:1'], ['2_6', 'fnref224:1'],
+  ['1_11', 'fnref248:5'], ['1_14', 'fnref252:5'],
+  ['1_25', 'fnref223:2'], ['2_14', 'fnref224:2'], ['3_3', 'fnref247:1'],
+  ['1_27', 'fnref268:5'], ['1_30', 'fnref272:5'],
+]);
+
 export function preserveRecoveredNoteLinks(md) {
   md.core.ruler.before('footnote_tail', 'published_note_coordinates', (state) => {
     const notes = state.env.footnotes;
@@ -56,18 +71,18 @@ export function preserveRecoveredNoteLinks(md) {
     const reassigned = new Map([...spengler, ...kant]);
     const slots = new Set();
     for (const {label} of notes.list) {
-      if (!previousReferences.has(label) && !addedNotes.has(label) && !laterNotes.has(label) && !growthAddedNotes.has(label)) {
+      if (!previousReferences.has(label) && !addedNotes.has(label) && !laterNotes.has(label) && !growthAddedNotes.has(label) && !continuationReferences.has(label)) {
         slots.add(growth.get(label) || reassigned.get(label) || label);
       }
     }
     // Retain gaps for definitions whose only former reference was incorrect.
     // New note numbers follow the order the corrections were published.
-    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes, ...kant.keys(), ...growth.keys(), ...growthAddedNotes]) {
+    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes, ...kant.keys(), ...growth.keys(), ...growthAddedNotes, ...continuationReferences.keys()]) {
       if (notes.refs[':' + label] >= 0) slots.add(label);
     }
     const positions = new Map([...slots].map((label, index) => [label, index]));
     const ordered = [...notes.list].sort((a, b) => positions.get(a.label) - positions.get(b.label));
-    const aliases = new Map(previousReferences);
+    const aliases = new Map([...previousReferences, ...continuationReferences]);
     for (const [newLabel, oldLabel] of reassigned) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1));
     for (const [newLabel, oldLabel] of growth) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
     state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set(growth.values()) };
