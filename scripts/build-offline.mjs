@@ -21,7 +21,7 @@ export async function buildOffline({ root = ROOT, check = false } = {}) {
   const stats = [];
   for (const directory of ['', 'docs/']) {
     const names = [
-      'index.html', 'sources.html', 'sources.json', 'bibliography.html', 'bibliography.json',
+      'index.html', 'facsimile.html', 'sources.html', 'sources.json', 'bibliography.html', 'bibliography.json',
       'study-guide.html', 'study-guide.json', ...DOCUMENTS.map((doc) => doc.output),
       DOCUMENTS[1].output.replace('_outline.html', '.html'),
       ...DOCUMENTS.map((doc) => directory ? path.basename(doc.source) : doc.source),

@@ -209,6 +209,44 @@ class BrowserRegressionTests(unittest.TestCase):
                 self.assertLess(page.locator("#the-sense-of-responsibility").bounding_box()["y"], 500)
                 self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 391)
 
+    def test_lookup_printed_number_and_scan_leaf(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                page.goto(self.urls[mode] + "facsimile.html")
+                number = page.get_by_label("Go to a printed page or scan leaf")
+                for query, target in [("260", "scan-n267"), ("n0", "scan-n0"), ("III", "scan-n4")]:
+                    number.fill(query)
+                    number.press("Enter")
+                    expect(page.locator("tr:target")).to_have_attribute("id", target)
+                number.fill("228")
+                number.press("Enter")
+                choices = page.locator("#page-lookup-results a")
+                expect(choices).to_have_count(2)
+                choices.last.click()
+                expect(page.locator("tr:target")).to_have_attribute("data-printed", "228")
+                selected = urlsplit(page.url).fragment
+                number.fill("9999")
+                number.press("Enter")
+                expect(page.locator("#page-lookup-results")).to_contain_text("No matching page")
+                self.assertEqual(urlsplit(page.url).fragment, selected)
+
+    def test_scanned_page_round_trip_without_javascript(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, javascript=False, mobile=True) as (page, _):
+                page.goto(self.urls[mode])
+                page.get_by_role("link", name="Find a scanned page").click()
+                row = page.locator("#scan-n267")
+                expect(row).to_contain_text("260")
+                passage_link = row.get_by_role("link", name="Read passage")
+                anchor = passage_link.get_attribute("href").split("#")[1]
+                passage_link.click()
+                expect(page.locator(":target")).to_have_attribute("id", anchor)
+                links = page.locator(f'[id="{anchor}"] + .scan-passage')
+                expect(links.locator('a[href*="/page/n267/"]')).to_have_count(1)
+                links.locator('a[href="facsimile.html#scan-n267"]').click()
+                expect(page.locator("tr:target")).to_have_attribute("id", "scan-n267")
+                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 391)
+
     def test_footnote_preview_does_not_move_the_reader(self):
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode) as (page, _):

@@ -1,0 +1,39 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { readConcordance, leafUrl, scanLabel, scanUrl } from './page-concordance.mjs';
+
+const concordance = readConcordance();
+const leaves = concordance.leaves;
+const groups = [];
+for (let i = 0; i < leaves.length; i += 25) groups.push(leaves.slice(i, i + 25));
+const sectionLabel = group => 'n' + group[0].leaf + '–n' + group.at(-1).leaf;
+const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+function row(entry) {
+  const label = scanLabel(entry);
+  const passage = entry.witness
+    ? '<a href="kissinger_thesis.html#' + esc(entry.passage) + '">Read passage</a><small>' + esc(entry.witness) + '</small>'
+    : 'No verified prose match';
+  return '<tr id="scan-n' + entry.leaf + '" data-printed="' + esc(entry.label || '') + '"><th scope="row"><a href="#scan-n' + entry.leaf + '">n' + entry.leaf + '</a></th><td>' + (entry.label ? esc(label) : '—') + '</td><td>' + passage + '</td><td><a href="' + leafUrl(entry.leaf) + '" aria-label="Open scan leaf n' + entry.leaf + '">Open scan</a></td></tr>';
+}
+const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scanned typescript · The Meaning of History</title>
+<link rel="stylesheet" href="assets/reader.css"><link rel="icon" href="favicon.svg">
+<style>
+main{max-width:64rem;margin:auto;padding:1.5rem clamp(.75rem,3vw,2rem) 4rem}h1,h2{font-family:Georgia,serif}p{max-width:76ch}nav{display:flex;gap:.6rem 1.2rem;flex-wrap:wrap}table{width:100%;border-collapse:collapse;text-align:left}th,td{vertical-align:top;padding:.55rem;border-bottom:1px solid var(--line)}small{display:block;color:var(--muted);max-width:46ch}tr:target{background:var(--accent-soft);outline:2px solid var(--accent)}@media(max-width:36rem){th,td{padding:.4rem .2rem}small{line-height:1.3}}@media print{nav{display:none}tr{break-inside:avoid}h2{break-after:avoid}}
+#page-lookup{margin:1.5rem 0}#page-lookup label{display:block;font-weight:600}#page-lookup input,#page-lookup button{font:inherit;padding:.4em .6em}#page-lookup-results{margin-block:.35rem}
+</style><script src="assets/facsimile.js" defer></script></head><body><main><nav aria-label="Edition navigation"><a href="index.html">Home</a><a href="kissinger_thesis.html">Read the thesis</a><a href="${scanUrl}">Original typescript</a></nav>
+<h1>Scanned typescript</h1><p>Find a readable thesis passage corresponding to a page of the original scan. Each passage link has a ten-word match found on one leaf in the Archive OCR and in one main-text paragraph. The words shown are normalized for matching. A passage can extend across several printed pages.</p>
+<p>${leaves.filter(row => row.witness).length} of ${leaves.length} scan leaves have a matched passage. Every leaf opens its original image on the Internet Archive. Printed numbers are shown where verified. The scan viewer identifies leaves starting at n0.</p>
+<form id="page-lookup" hidden><label for="page-number">Go to a printed page or scan leaf</label><input id="page-number" name="page" required placeholder="260, III, or n267" size="18"> <button type="submit">Go to page</button><div id="page-lookup-results" role="status"></div></form>
+<nav aria-label="Jump to scan leaves">${groups.map(group => '<a href="#group-' + group[0].leaf + '">' + sectionLabel(group) + '</a>').join(' ')}</nav>
+${groups.map(group => '<section><h2 id="group-' + group[0].leaf + '">Scan leaves ' + sectionLabel(group) + '</h2><table><thead><tr><th scope="col">Leaf</th><th scope="col">Typescript page</th><th scope="col">Transcription</th><th scope="col">Image</th></tr></thead><tbody>' + group.map(row).join('\n') + '</tbody></table></section>').join('\n')}
+<p>Text matches use the <a href="${esc(concordance.source)}">Archive OCR for this scan</a>.</p></main></body></html>\n`;
+const script = await readFile(new URL('../assets/facsimile.js', import.meta.url), 'utf8');
+for (const [name, content] of [['facsimile.html', html], ['docs/facsimile.html', html], ['docs/assets/facsimile.js', script]]) {
+  const file = fileURLToPath(new URL('../' + name, import.meta.url));
+  const old = await readFile(file, 'utf8').catch(error => { if (error.code !== 'ENOENT') throw error; });
+  if (old !== content) {
+    if (process.argv.includes('--check')) throw new Error('Stale or missing ' + name);
+    await writeFile(file, content);
+  }
+}

@@ -10,6 +10,7 @@ import { connectOutlineTokens, parseMindmap } from './outline-map.mjs';
 import { addRelatedReading } from './related-reading.mjs';
 import { collectSourceNotes, sourceNoteId } from './source-catalog.mjs';
 import { collateThesis } from './collate-thesis.mjs';
+import { addPageConcordance } from './page-concordance.mjs';
 import { addChapterFacsimiles } from './chapter-facsimile.mjs';
 import { addChapterSourceLinks } from './chapter-source-links.mjs';
 import { addStudyGuideLinks, collectStudyEntries } from './study-guide.mjs';
@@ -247,7 +248,7 @@ function renderToc(headings, documentId) {
   return html;
 }
 
-export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOut = false, studyEntries, readingRoute = false, referencePassageIds = REFERENCE_PASSAGE_IDS } = {}) {
+export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOut = false, studyEntries, readingRoute = false, pageConcordance = false, referencePassageIds = REFERENCE_PASSAGE_IDS } = {}) {
   const md = new MarkdownIt({ html: false, linkify: true, typographer: true, breaks: false, xhtmlOut }).use(footnote);
   if (documentId === 'thesis') addGutenbergMirrors(md);
   preserveSourceNotes(md);
@@ -269,7 +270,10 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
     validateAuthorRoute(authorSelections, tokens);
     if (!xhtmlOut) readingTokens = addReadingRouteStart(readingTokens, authorSelections);
   }
-  if (documentId === 'thesis') readingTokens = addChapterFacsimiles(readingTokens);
+  if (documentId === 'thesis') {
+    readingTokens = addChapterFacsimiles(readingTokens);
+    if (pageConcordance) readingTokens = addPageConcordance(readingTokens, { xhtmlOut });
+  }
   const outline = documentId === 'outline' && mapTree ? connectOutlineTokens(readingTokens, mapTree) : null;
   const html = md.renderer.render(outline?.tokens || readingTokens, md.options, env);
   return {
@@ -296,7 +300,7 @@ export async function buildReaders({ root = ROOT, check = false } = {}) {
   const studyEntries = collectStudyEntries({ ...aids, nodes });
   for (const [index, doc] of DOCUMENTS.entries()) {
     const source = sources[index];
-    const rendered = aids[doc.id] || renderMarkdown(source, { documentId: doc.id, studyEntries, readingRoute: true });
+    const rendered = aids[doc.id] || renderMarkdown(source, { documentId: doc.id, studyEntries, readingRoute: true, pageConcordance: true });
     for (const directory of ['', 'docs/']) {
       const values = {
         id: doc.id,
@@ -310,6 +314,7 @@ export async function buildReaders({ root = ROOT, check = false } = {}) {
         outlineHref: DOCUMENTS[1].output,
         summaryHref: DOCUMENTS[2].output,
         mindmapHref: `${PREFIX}_mindmap.html`,
+        facsimileLink: doc.id === 'thesis' ? '\n          <a href="facsimile.html">Scanned pages</a>' : '',
         readingRouteAssets: doc.id === 'thesis' ? '<link rel="stylesheet" href="assets/reading-route.css">\n    <script src="assets/reading-route.js" defer></script>' : '',
         readingRouteOverview: doc.id === 'thesis' ? renderReadingRouteOverview(rendered.authorSelections) : '',
         content: rendered.html,
@@ -348,9 +353,10 @@ export async function buildReaders({ root = ROOT, check = false } = {}) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const epubData = process.argv.includes('--epub-data');
-  if (epubData || process.argv.includes('--epub-body')) {
+  const facsimileSource = process.argv.includes('--facsimile-source');
+  if (epubData || facsimileSource || process.argv.includes('--epub-body')) {
     const source = await readFile(path.join(ROOT, DOCUMENTS[0].source), 'utf8');
-    const { html, authorSelections } = renderMarkdown(source, { xhtmlOut: true, readingRoute: epubData });
+    const { html, authorSelections } = renderMarkdown(source, { xhtmlOut: true, readingRoute: epubData, pageConcordance: !facsimileSource });
     process.stdout.write(epubData ? JSON.stringify({ html, authorSelections }) : html);
   } else {
     const { stats } = await buildReaders({ check: process.argv.includes('--check') });

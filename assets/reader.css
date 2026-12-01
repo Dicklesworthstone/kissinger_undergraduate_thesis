@@ -154,3 +154,11 @@ body[data-document-id="summary"] [data-edition="summary"] { font-weight: 700; te
   color: var(--muted);
 }
 .related-reading span { display: block; font-weight: 600; }
+
+#reader .scan-passage {
+  margin: .2rem 0 1.15rem;
+  padding: 0;
+  border: 0;
+  font-size: .8rem;
+}
+#reader .scan-passage span { display: inline; font-weight: normal; }

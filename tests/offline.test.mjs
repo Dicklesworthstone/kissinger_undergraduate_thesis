@@ -14,13 +14,13 @@ test('offline manifests fingerprint complete local resources in both publishing 
     const worker = outputs.get(directory + 'sw.js').toString();
     const edition = JSON.parse(worker.match(/const EDITION = (.+);/)[1]);
     const paths = new Set(edition.files.map(file => file.path));
-    for (const required of ['index.html', 'kissinger_thesis.html', 'kissinger_thesis_complete.epub',
+    for (const required of ['index.html', 'facsimile.html', 'assets/facsimile.js', 'kissinger_thesis.html', 'kissinger_thesis_complete.epub',
       'sources.html', 'sources.json', 'assets/sources.js', 'assets/sources.css',
       'bibliography.html', 'bibliography.json', 'assets/bibliography.js', 'assets/bibliography.css',
       'study-guide.html', 'study-guide.json', 'assets/study-guide.js', 'assets/study-guide.css',
       'assets/reading-route.js', 'assets/reading-route.css',
       'assets/reader.js', 'assets/offline.js', 'content/mindmap.mmd']) assert.ok(paths.has(required));
-    assert.equal(edition.files.filter(file => file.path.endsWith('.html')).length, 8);
+    assert.equal(edition.files.filter(file => file.path.endsWith('.html')).length, 9);
     for (const file of edition.files) {
       assert.ok(!file.path.startsWith('/') && !file.path.includes('..'), 'All cache resources stay within the publishing scope');
       const bytes = await readFile(new URL(directory + file.path, root));
