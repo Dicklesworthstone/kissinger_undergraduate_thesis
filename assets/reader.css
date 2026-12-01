@@ -133,7 +133,7 @@ body[data-document-id="summary"] [data-edition="summary"] { font-weight: 700; te
   .reader-footer { padding: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: 0s !important; }
 }
 @media print {
   :root { color-scheme: light; --text: #000; --muted: #333; --line: #bbb; --surface: #fff; --page-bg: #fff; --accent: #000; }

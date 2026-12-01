@@ -2919,7 +2919,7 @@ Western Political Heritage (Prentice Hall 1949) [Available](https://archive.org/
 
 ### Periodicals
 
-**Articles on Toynbee:** Review of Politics, 5. p.508 W. Gurian [Article record](https://doi.org/10.1017/S0034670500010731)
+**Articles on Toynbee:** Review of Politics, 5. p.508 W. Gurian [Review in vol. 4 (1942), pp. 508–514](https://doi.org/10.1017/S0034670500010731)
 
 Some Problems raised by historical relativism. D.J. Loewenberg. Journal of Modern History. 21:17-23 March '49 [Article record](https://doi.org/10.1086/237240)
 
@@ -2947,7 +2947,7 @@ Toynbee's Nine Books of History Against the Pagans. M. Patrick. Antioch Review 7
 
 Decline of the West in Actual Progress, Hibbert Journal, January 1933: 179-95. [January 1935 issue (vol. 33, no. 2)](https://archive.org/details/sim_the-hibbert-journal-a-quarterly-review-of-religion_1934-1935_33_2)
 
-Spenglerian Finance - A.A.H. Sparrow, English Review 47:855-71 April 1936. [Available (Apr 1936 issue)](https://archive.org/details/sim_english-review-uk_1936-04_62 "Archive.org")
+Spenglerian Finance - A.A.H. Sparrow, English Review 47:855-71 April 1936. [May 1936 issue, p. 537](https://archive.org/details/sim_english-review-uk_1936-05_62/page/537/mode/1up "Internet Archive · article opening")
 
 Plato's Conception of the Future as Opposed to Spengler's. H. Hansler - Monist 39: 204-24 April 1929 [Article record](https://doi.org/10.5840/monist192939218)
 

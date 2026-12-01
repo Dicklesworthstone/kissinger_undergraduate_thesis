@@ -9,6 +9,7 @@ import footnote from 'markdown-it-footnote';
 import { connectOutlineTokens, parseMindmap } from './outline-map.mjs';
 import { addRelatedReading } from './related-reading.mjs';
 import { collectSourceNotes, sourceNoteId } from './source-catalog.mjs';
+import { addChapterFacsimiles } from './chapter-facsimile.mjs';
 import { addChapterSourceLinks } from './chapter-source-links.mjs';
 import { addStudyGuideLinks, collectStudyEntries } from './study-guide.mjs';
 import { addReadingRouteStart, renderReadingRouteOverview, validateAuthorRoute } from './reading-route.mjs';
@@ -266,6 +267,7 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
     validateAuthorRoute(authorSelections, tokens);
     if (!xhtmlOut) readingTokens = addReadingRouteStart(readingTokens, authorSelections);
   }
+  if (documentId === 'thesis') readingTokens = addChapterFacsimiles(readingTokens);
   const outline = documentId === 'outline' && mapTree ? connectOutlineTokens(readingTokens, mapTree) : null;
   const html = md.renderer.render(outline?.tokens || readingTokens, md.options, env);
   return {

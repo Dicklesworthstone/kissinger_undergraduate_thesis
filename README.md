@@ -23,10 +23,11 @@ Explore Henry A. Kissinger’s undergraduate thesis — “The Meaning of Histor
 - Chapter Study Guide: [study-guide.html](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/study-guide.html)
 - Sources and Citing Passages: [sources.html](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html)
 - Bibliography: [bibliography.html](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/bibliography.html)
+- [Original scanned typescript](https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant). Fourteen headings in the reader and complete EPUB open the corresponding scan page, including the five main chapters, appendix, and bibliography.
 - Thesis (complete EPUB with updated references): [kissinger_thesis_complete.epub](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis_complete.epub)
 - Thesis (original EPUB): [kissinger_thesis.epub](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.epub)
 - Thesis (original Kindle AZW3): [kissinger_thesis.azw3](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.azw3)
-- Thesis (MOBI): [kissinger_thesis.mobi](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.mobi)
+- Thesis (original MOBI): [kissinger_thesis.mobi](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.mobi)
 - Mindmap (HTML): [view mindmap](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_mindmap.html)
 - Mindmap Outline (HTML): [reader view](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_mindmap_outline.html)
 - Summary (HTML): [reader view](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_summary.html)

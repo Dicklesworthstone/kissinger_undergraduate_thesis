@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { renderMarkdown } from '../scripts/build-readers.mjs';
+
+test('the reader and EPUB open the verified typescript leaves at their corresponding headings', async () => {
+  const text = await readFile(new URL('../docs/kissinger_thesis.md', import.meta.url), 'utf8');
+  const expected = [
+    ['the-meaning-of-history', 0, 'title page'],
+    ['table-of-contents', 1, 'table of contents'],
+    ['introductory-note', 2, 'printed page I'],
+    ['the-argument', 6, 'printed page 1'],
+    ['history-as-intuition-spengler', 35, 'printed page 31'],
+    ['history-as-an-empirical-science-toynbee', 138, 'printed page 133'],
+    ['history-and-mans-experience-of-morality-kant', 267, 'printed page 260'],
+    ['the-sense-of-responsibility', 331, 'printed page 323'],
+    ['appendix', 359, 'printed page 350'],
+    ['summary', 375, 'printed page 365'],
+    ['iii-pre-assertional-logic', 376, 'printed page 366'],
+    ['the-theory-of-systems', 381, 'printed page 371'],
+    ['generalization-of-the-notion-of-a-code', 388, 'printed page 378'],
+    ['bibliography', 395, 'printed page 384'],
+  ];
+  const prefix = 'https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant';
+  for (const xhtmlOut of [false, true]) {
+    const { html, toc, sourceNotes } = renderMarkdown(text, { xhtmlOut, readingRoute: true });
+    const links = [...html.matchAll(/<h[12] id="([^"]+)">[^<]*<\/h[12]>\s*<p class="related-reading chapter-facsimile" data-reader-exclude=""><a href="([^"]+)">([^<]+)<\/a><\/p>/g)];
+    assert.deepEqual(links.map(([, heading, url, caption]) => [heading, url, caption]),
+      expected.map(([heading, leaf, page]) => [heading, prefix + '/page/n' + leaf + '/mode/1up', 'Scanned typescript · ' + page]));
+    assert.equal((html.match(/class="related-reading chapter-facsimile"/g) || []).length, expected.length);
+    assert.ok(!toc.includes(prefix));
+    assert.ok(!JSON.stringify(sourceNotes).includes(prefix));
+  }
+  for (const documentId of ['outline', 'summary']) {
+    assert.ok(!renderMarkdown('# The Meaning of History\n\n## Summary', { documentId }).html.includes(prefix));
+  }
+});
