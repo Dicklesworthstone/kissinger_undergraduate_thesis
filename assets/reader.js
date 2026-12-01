@@ -1201,7 +1201,7 @@
       if (openDialog(note.dialog, link, noteClose)) event.preventDefault();
     });
     noteContent.addEventListener('click', (event) => {
-      const link = event.target.closest('a.source-note-link[href^="#"]');
+      const link = event.target.closest('a[href^="#"]');
       if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const target = hashTarget(link.getAttribute('href'));
       if (!target || !reader.contains(target)) return;

@@ -224,6 +224,19 @@ class BrowserRegressionTests(unittest.TestCase):
                 expect(reference).to_be_focused()
                 self.assertLess(abs(before - page.evaluate("scrollY")), 5)
 
+    def test_follow_named_chapter_from_footnote_preview(self):
+        target = "history-and-mans-experience-of-morality-kant"
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                self.visit(page, mode)
+                note_id = page.locator('li[data-source-note="arg-2"]').get_attribute("id")
+                page.locator(f'sup.footnote-ref a[href="#{note_id}"]').first.click()
+                dialog = page.locator("#readerNoteDialog")
+                dialog.locator(f'a[href="#{target}"]').click()
+                expect(dialog).not_to_be_visible()
+                expect(page.locator("#" + target)).to_be_focused()
+                self.assertEqual(page.evaluate("location.hash"), "#" + target)
+
     def test_source_note_permalink_from_preview_and_legacy_numbered_target(self):
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):

@@ -183,17 +183,17 @@ is eternal peace in God.[^arg-21]
 
 [^arg-1]: This follows Kant's analysis of the categories. See post.
 
-[^arg-2]: See post. Ch. "History and Man's Experience of Morality."
+[^arg-2]: See post. Ch. "[History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant)."
 
-[^arg-3]: See post. for full discussion Ch. "History and Man's Experience of Morality."
+[^arg-3]: See post. for full discussion Ch. "[History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant)."
 
-[^arg-4]: See post Ch. History and Man's Experience of Morality.
+[^arg-4]: See post Ch. [History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant).
 
 [^arg-5]: Popper - The Open Society and its Enemies Vol. 2 p. 256. [Available](https://archive.org/details/in.ernet.dli.2015.33968 "Internet Archive · volume II")
 
 [^arg-6]: Popper - Op. cit. Vol. 2 p. 264. [Available](https://archive.org/details/in.ernet.dli.2015.33968 "Internet Archive · volume II")
 
-[^arg-7]: For full discussion of the concept of "meaning" see Post Appendix A "The Concept of Meaning."
+[^arg-7]: For full discussion of the concept of "meaning" see Post [Appendix A](#appendix) "The Concept of Meaning."
 
 [^arg-8]: Joseph - Introduction to logic -p. 166. [Available](https://archive.org/details/introductiontolo00jose "Archive.org")
 
@@ -209,11 +209,11 @@ is eternal peace in God.[^arg-21]
 
 [^arg-16]: Kant did not ascribe the self-realization of peace to a divine plan, but to a natural unfolding. The implication, just as in Spinoza, is however of a divine order in the cosmos.
 
-[^arg-17]: See post: Appendix A. The Concepts of Meaning.
+[^arg-17]: See post: [Appendix A](#appendix). The Concepts of Meaning.
 
-[^arg-18]: This, however, involves utilization of another set of assumptions. See post Appendix A - The Concepts of Meaning.
+[^arg-18]: This, however, involves utilization of another set of assumptions. See post [Appendix A](#appendix) - The Concepts of Meaning.
 
-[^arg-19]: For full development see post "The Sense of Responsibility."
+[^arg-19]: For full development see post "[The Sense of Responsibility](#the-sense-of-responsibility)."
 [^arg-20]: Spengler, The Decline of the West. The image of humanity as a boundless stream appears in Vol. I (Introduction) and throughout his morphology of cultures.
 [^arg-21]: Translation of Goethe's poem often quoted by Spengler as an epigraph; cf. The Decline of the West, Vol. II, concluding reflections.
     Wenn im Unendlichen Dasselbe
@@ -466,7 +466,7 @@ Thus the eloquence of the soul-images is nevertheless unable to hide the fact th
 Spengler considers the interrelationship of cultures, except for Pseudo-morphosis of only incidental importance. It
 
 [^sp-24]: Friedrich - Inevitable Peace - p. 143 et seq.
-[^sp-25]: For my brief analysis see post Ch. "History and Man's Experience of Morality".
+[^sp-25]: For my brief analysis see post Ch. "[History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant)".
 
 was an accident that the Spaniards landed in Mexico, but inward necessity that the Maya Empire collapsed, since it already had reached the fellah stage. The adoption of Christianity by the west represents but an incident, a symbol which was then necessarily infused with the specific Gothic religiosity. Yet such a strict separation seems untenable. It can hardly be maintained that this outpouring of spirituality was not itself influenced by the forms which it used. The superimposition of a ripe dogma, of the universality of law on an essentially primitive community, undoubtedly permeated the later history of what was so significantly called: "Holy Roman Empire German by Nation".[^sp-26] Spengler himself has shown how the forms of language determine the structure of cognition, the meaninglessness of the equation S= ½ gt2 unless expressed in words. How much more strongly must the transfer of a high legal tradition, a profound philosophy have affected a nascent culture?
 
@@ -507,7 +507,7 @@ The priesthood serves as the mediator to the enigmatic and constitutes the symbo
 
 The early political organization of feudalism bases itself on the Estates, its hierarchy of orders viewing the king merely as a primus inter pares. The ruler possesses subjects only in so far as they owe allegiance to a vassal of his. Private law serves as the bond of union; a customary ethics, stresses honor and loyalty. The two sides of property are
 
-[^sp-32]: For an analysis of this inconsistency see post - "Conclusions" the outpouring of a soul.
+[^sp-32]: For an analysis of this inconsistency see post - "[Conclusions](#conclusions)" the outpouring of a soul.
 [^sp-33]: Spengler op. cit. Vol. II. p. 341.
 [^sp-34]: Spengler op. cit. Vol. II. p. 337.
 
@@ -515,7 +515,7 @@ here united. The Norman conquests, though consequences of a dynamic world-feelin
 
 Politics, as every manifestation of existence, Spengler's scheme exhibits the gradual dominance of waking-consciousness. The idea emerges that life is not merely to be lived but involves a task as well. The writ that should run through the whole realm expresses the claim of the State, the care of which extends to all and in which the Estates represent merely functional parts. This evokes a violent resistance by the old feudal orders, subdued only with the aid of the nascent Third Estate in the First Tyrannis, the time of the Abbasids, the Fronde. After this victory the affinity between Estate and State, implicit in the ability of a nobility to live an idea develops into the dynastic state which exhibits a purity of form that constitutes the maturity of the Culture.[^sp-35] Feudal unity is overcome by national, and the fact of rulership elevated into the symbol of sovereignty.[^sp-36] The Faustian feeling of Care finds its profoundest symbol in the dynasty which actualizes the unity of a sequence of generations. It produces Cabinet diplomacy of strict rules and masterly conception, the very embodiment of action-at-a-distance, of a will-to-power asserting itself in a planned manipulation of force-relations.
 
-[^sp-35]: For discussion of this inconsistency see "Conclusions".
+[^sp-35]: For discussion of this inconsistency see "[Conclusions](#conclusions)".
 [^sp-36]: Spengler op. cit. Vol. II, p. 378.
 
 The development of the nation-state is a symptom of the emerging dominance of the cities. The city spirit is practical, valuing objects by their utility, incapable of living a tradition. The unity of the Third Estate results from its opposition to the political dominance of the nobility. The age of conceptual controversy about liberty begins. Freedom for the emancipated understanding of the city is always freedom "from" something, the ever finer subtilizing of what should be an inner experience. In the Baroque, the First Tyrannies political controversy was the manifestation of the pulse of breeding, but the Third Estate constitutes merely a community of waking-consciousness in the educated, whose numina are systems elaborated with an eye to their inner consistency, without regard to their pertinency.
@@ -591,10 +591,10 @@ Purposiveness without an organic framework is meaningless.[^sp-21] Pure existenc
 
 "Luther was the creation, not of intellectual necessity but of destiny."[^sp-22] It would be better to say that destiny embodies itself in intellectual necessity. Political conduct reveals not just an inexorable immanence but a process of becoming consciously evaluated. Luther was consequently more than the creation of historical necessity, but the shaper of a tendency, the inspiration of a dimly felt longing. Life reveals not merely activity, but purposeful activity. Politics is not a simple problem of living the organic immanence, but of recognizing the possibilities of the situation. This recognition,[^sp-23] however, constitutes the emanation of a normative framework. Necessity can only serve as a foil for the transcendental experience of freedom, not as a guide to action.[^sp-24_2]
 
-[^sp-21]: See post Chapter "History and Man's Experience of Morality", Ch. "The Sense of Responsibility" for full development.
+[^sp-21]: See post Chapter "[History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant)", Ch. "[The Sense of Responsibility](#the-sense-of-responsibility)" for full development.
 [^sp-22]: These arguments are presented at considerably greater length at the end of the respective chapters.
-[^sp-23]: See post Ch. "History and Man's Experience of Morality" for complete analysis.
-[^sp-24_2]: In any philosophical discussion one must sharply distinguish the philosophical assumptions from their argument. A refutation of the latter may merely mean that the metaphysical postulates are capable of stronger supporting formulation. Logic can aid in evaluating internal consistency and relevance but is no test for the metaphysical assumptions which can be analyzed only by utilizing another set of assumptions, not an objective standard of validity. It is possible, therefore, to offer different explanations for all of Spengler's symbols of soul-images without refuting the concept of the soul of a culture. (See Appendix A - The Concepts of Meaning).
+[^sp-23]: See post Ch. "[History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant)" for complete analysis.
+[^sp-24_2]: In any philosophical discussion one must sharply distinguish the philosophical assumptions from their argument. A refutation of the latter may merely mean that the metaphysical postulates are capable of stronger supporting formulation. Logic can aid in evaluating internal consistency and relevance but is no test for the metaphysical assumptions which can be analyzed only by utilizing another set of assumptions, not an objective standard of validity. It is possible, therefore, to offer different explanations for all of Spengler's symbols of soul-images without refuting the concept of the soul of a culture. (See [Appendix A](#appendix) - The Concepts of Meaning).
 
 ### Conclusions
 
@@ -700,27 +700,27 @@ And so the poetic beauty of Spengler's psychology presents a challenge for other
 
 [^sp-20_2]: Spengler op. cit. Vol. II. p. 507.
 
-[^sp-21_2]: See post Ch. "The Sense of Responsibility".
+[^sp-21_2]: See post Ch. "[The Sense of Responsibility](#the-sense-of-responsibility)".
 
 [^sp-22_2]: Spengler op. cit. Vol. I. p. 54.
 [^sp-23_2]: Spengler op. cit. Vol. II. p. 295.
 
-[^sp-24_3]: See post Ch. "History and Man's Experience of Morality". Ch. "The Sense of Responsibility". For full development of this idea.
+[^sp-24_3]: See post Ch. "[History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant)". Ch. "[The Sense of Responsibility](#the-sense-of-responsibility)". For full development of this idea.
 
 [^sp-25_2]: For more complete analysis see ante discussion at end of previous section.
 
 [^sp-26_2]: These arguments are presented at considerably greater length at the end of the respective chapters.
-[^sp-27_2]: See post Ch. History and Man's Experience of Morality for complete analysis.
+[^sp-27_2]: See post Ch. [History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant) for complete analysis.
 
-[^sp-28_2]: In any philosophical discussion one must sharply distinguish the philosophical assumptions from their argument. A refutation of the latter may merely mean that the metaphysical postulates are capable of stronger supporting formulation. Logic can aid in evaluating internal consistency and relevance but is no test for the metaphysical assumptions which can be analyzed only by utilizing another set of assumptions, not an objective standard of validity. It is possible, therefore, to offer different explanations for all of Spengler's symbols of soul-images without refuting the concept of the soul of a culture. (See Appendix A - The Concepts of Meaning).
+[^sp-28_2]: In any philosophical discussion one must sharply distinguish the philosophical assumptions from their argument. A refutation of the latter may merely mean that the metaphysical postulates are capable of stronger supporting formulation. Logic can aid in evaluating internal consistency and relevance but is no test for the metaphysical assumptions which can be analyzed only by utilizing another set of assumptions, not an objective standard of validity. It is possible, therefore, to offer different explanations for all of Spengler's symbols of soul-images without refuting the concept of the soul of a culture. (See [Appendix A](#appendix) - The Concepts of Meaning).
 
-[^sp-29_2]: Dante has illustrated, in perhaps the only way possible, the interdependence of reason and inner experience, causality and grace. On the climb to the top of Mount Purgatory, he has absorbed the essence of human wisdom. Henceforth only an inner experience can conduct him. When Beatrice appears he turns for guidance to Virgil, but reason is here powerless. Just as Plato's Idea of the Good, just as Kant's experience of freedom, the final attainment of human transcendence, is a matter of inner illumination not technical manipulation. See post for full development of this idea. Ch. "The Sense of Responsibility".
+[^sp-29_2]: Dante has illustrated, in perhaps the only way possible, the interdependence of reason and inner experience, causality and grace. On the climb to the top of Mount Purgatory, he has absorbed the essence of human wisdom. Henceforth only an inner experience can conduct him. When Beatrice appears he turns for guidance to Virgil, but reason is here powerless. Just as Plato's Idea of the Good, just as Kant's experience of freedom, the final attainment of human transcendence, is a matter of inner illumination not technical manipulation. See post for full development of this idea. Ch. "[The Sense of Responsibility](#the-sense-of-responsibility)".
 
 [^sp-30_2]: See foot note Vol. II. p. 216. "The method of the present work is historical. It therefore recognizes the historical, as well as the anti-historical as a fact. The religious method on the other hand looks upon itself as true and the opposite as false. The difference is quite insuperable."
 
 [^sp-31_2]: The problem might be raised whether pessimism is not the condition for ethical progress. Certainly the assumption that this is the best of all possible world does not lend itself to an attitude of purposive morality.
 
-[^sp-32_2]: See post Chapter "History and Man's Experience of Morality", Ch. "The Sense of Responsibility" for full development.
+[^sp-32_2]: See post Chapter "[History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant)", Ch. "[The Sense of Responsibility](#the-sense-of-responsibility)" for full development.
 
 [^sp-33_2]: Hegel - The Philosophy of History p. 72. [Available](https://archive.org/details/philosophyofhist00hegeuoft "Archive.org")
 [^sp-34_2]: Spengler's striking counterpart is Vico's philosophy of history, which however is never mentioned in "The Decline of the West". Vico, too, saw in history a cyclical recurrence of civilizations, their growth exhibiting discrete phases of activity. The occult wisdom of the early stage bases itself on a religious experience. But as the mystery of life disappears, reason becomes dominant. The philosophical wisdom of the Culture's maturity expresses the claims of a rationality fully conscious of its power. No stage of development can be maintained, however. The necessary realization of a Culture's immance follows an inevitable pattern. Vico is thus the modern precursor of a systematic cyclical theory of history.
@@ -730,7 +730,7 @@ And so the poetic beauty of Spengler's psychology presents a challenge for other
 
 [^sp-42_2]: This refutes the argument that Spengler's later work "The Hour of Decision" represents a logical inconsistency. He merely describes in that book the possible lines of action open to the Western Culture in its present stage of development.
 
-[^sp-44_2]: The difficulty of the pleasure principle derives from the hedonistic implications of the word in everyday language. For what is really meant by the pleasure principle? The psychologist counters arguments that most persons are incapable of striking a rational balance between various possible sources of satisfaction with an assertion of the unconscious factor of motivation. Since it is a fact that many persons commit acts which are actually painful, the psychologist finds refuge in a balance of greater and lesser pain. But what he is really saying is that every action must have a preponderance of motives for its performance and he is thus describing motivated activity - if not merely activity - not pleasure. Of course, a scientist has a perfect right to adopt any definition suitable (see Appendix A) provided that he stays within the conventional meaning of his terms. Moreover the equating of pleasure and motive is really no help at all for it merely shifts the main problem from a definition of motive to a definition of pleasure. It is never clear whether actions result from pleasure or whether pleasure is that form which actions result in and in the final analysis both conceptions must be used. The same argument holds for the "necessity concept."
+[^sp-44_2]: The difficulty of the pleasure principle derives from the hedonistic implications of the word in everyday language. For what is really meant by the pleasure principle? The psychologist counters arguments that most persons are incapable of striking a rational balance between various possible sources of satisfaction with an assertion of the unconscious factor of motivation. Since it is a fact that many persons commit acts which are actually painful, the psychologist finds refuge in a balance of greater and lesser pain. But what he is really saying is that every action must have a preponderance of motives for its performance and he is thus describing motivated activity - if not merely activity - not pleasure. Of course, a scientist has a perfect right to adopt any definition suitable (see [Appendix A](#appendix)) provided that he stays within the conventional meaning of his terms. Moreover the equating of pleasure and motive is really no help at all for it merely shifts the main problem from a definition of motive to a definition of pleasure. It is never clear whether actions result from pleasure or whether pleasure is that form which actions result in and in the final analysis both conceptions must be used. The same argument holds for the "necessity concept."
 
 [^sp-45_2]: Tolstoi - War and Peace - Epilogue.
 
@@ -738,7 +738,7 @@ And so the poetic beauty of Spengler's psychology presents a challenge for other
 
 [^sp-48]: On this point see also Schweitzer "The Philosophy of Civilization" p. 271 et seq.
 
-[^sp-50]: See post Ch. IV. The Sense of Responsibility for limitation of a theory of action, which attempts to derive its attainability from phenomenal reality.
+[^sp-50]: See post Ch. IV. [The Sense of Responsibility](#the-sense-of-responsibility) for limitation of a theory of action, which attempts to derive its attainability from phenomenal reality.
 
 [^sp-52]: Theodore Mommsen - The History of Rome - Vol. VI p. 614. (German edition - Verlag der Weidmannschen Buchhandlung). My translation.
 
@@ -752,13 +752,13 @@ And so the poetic beauty of Spengler's psychology presents a challenge for other
 
 [^sp-41_2]: Spengler op. cit. Vol. I. p. 149.
 
-[^sp-43_2]: See post. Ch. History and Man's Experience of Morality.
+[^sp-43_2]: See post. Ch. [History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant).
 
-[^sp-47]: This, however, can not serve as the ultimate reconciliation of this inconsistency in Kant. See post Ch IV "History and Man's Experience of Morality."
+[^sp-47]: This, however, can not serve as the ultimate reconciliation of this inconsistency in Kant. See post Ch IV "[History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant)."
 
-[^sp-49]: For full discussion of these generalities see post Ch. "The Sense of Responsibility".
+[^sp-49]: For full discussion of these generalities see post Ch. "[The Sense of Responsibility](#the-sense-of-responsibility)".
 
-[^sp-51]: See post. "The Sense of Responsibility" for Development of this Concept.
+[^sp-51]: See post. "[The Sense of Responsibility](#the-sense-of-responsibility)" for Development of this Concept.
 
 [^sp-1_2]: See post.
 
@@ -766,7 +766,7 @@ And so the poetic beauty of Spengler's psychology presents a challenge for other
 
 [^sp-3_2]: See Appendix "A" - The Concept of Meaning.
 
-[^sp-4_2]: See ante Ch. I - Introduction. Post Appendix A- The Possibility of Meaning.
+[^sp-4_2]: See ante Ch. I - Introduction. Post [Appendix A](#appendix)- The Possibility of Meaning.
 
 [^sp-5_2]: Spengler - The Decline of the West - Vol. II p. 3. [Available](https://archive.org/details/DeclineOfTheWestSpengler "Archive.org")
 
@@ -784,11 +784,11 @@ And so the poetic beauty of Spengler's psychology presents a challenge for other
 
 [^sp-13_2]: Spengler op. cit., Vol. I., p. 54.
 
-[^sp-14_2]: See post Ch. "History and Man's Experience of Morality" for full discussion.
+[^sp-14_2]: See post Ch. "[History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant)" for full discussion.
 
-[^sp-15_2]: One may, of course, define all actuality as necessary and then all events become functions of an inexorability. - See post Conclusions.
+[^sp-15_2]: One may, of course, define all actuality as necessary and then all events become functions of an inexorability. - See post [Conclusions](#conclusions).
 
-[^sp-16_2]: See post. Ch. The Sense of Responsibility.
+[^sp-16_2]: See post. Ch. [The Sense of Responsibility](#the-sense-of-responsibility).
 
 [^sp-17_2]: Spengler - op. cit. - Vol. II. p. 272.
 
@@ -852,7 +852,7 @@ And so the poetic beauty of Spengler's psychology presents a challenge for other
 
 [^sp-6_3]: Spengler op. cit. Vol. I. p. 385.
 
-[^sp-7_2]: See post Chapter "Politics, Economics, The Machine".
+[^sp-7_2]: See post Chapter "[Politics, Economics, The Machine](#p-3bf01fd2fad1)".
 
 [^sp-1f]: Spengler, The Decline of the West (op. cit.).
 [^sp-1g]: Spengler, The Decline of the West (op. cit.).
@@ -952,7 +952,7 @@ Toynbee's postulation of freedom is therefore deceptive. The biological approach
 
 This becomes very noticeable in Toynbee's analysis of the genesis of civilizations. Challenge-and-Response, the interaction of Race and Environment is conceived as the key factor in a civilization's birth. But this theory becomes a meaningful assertion of purposiveness only if the analysis concerns itself with the imponderability of the response.
 
-[^to-1]: See post Ch. History and Man's Experience of Morality (Kant)
+[^to-1]: See post Ch. [History and Man's Experience of Morality (Kant)](#history-and-mans-experience-of-morality-kant)
 This is precisely what an empirical method can not do, however. Its chief concern is not the uniqueness of the response but the generality of the challenge. Toynbee carefully classifies all possible challenges, conceived as qualitatively equivalent and varying only in intensity. This, however, reduces Challenge-and-Response to but a restatement of the Environment theory.[^to-2] These are the problems raised by this phase of "The Study of History."
 
 Toynbee's philosophy of history begins with a query: What are the smallest meaningful entities which a historian may study? An examination of England's past leads Toynbee to the conclusion that every nation belongs to a larger unit which sets the frame-work for its endeavors. Consequently civilizations, not states, are the social atoms with which a philosophy of history must concern itself. For this reason, too, relations between states have a completely different import than contacts among civilizations. Relations between states represent the mechanism of a Society's growth. Contacts among civilizations reveal the process of apparentation-and-affiliation by which new civilizations rise on the ruins of the old. Toynbee distinguishes only two completely independent civilizations among his twenty-one specimens.[^to-3]
@@ -1154,7 +1154,7 @@ Social readjustments have to contend with the vis inertiae that attempts at all 
 
 [^to-30]: See post. This according to Toynbee is the condition of the arrested civilizations.
 [^to-31]: See post "The Disintegration of Civilizations."
-[^to-32]: Toynbee op. cit. Vol. IV. p. 133. See post "Conclusions". Social enormities utilize old institutions for purposes they were never meant to fit. If the response accomplishes itself through adjustments, growth is assured. Revolutions, too, may assist growth by removing impediments to progress, though the resort to force ever constitutes a moral blight. Enormities are the very embodiments of social breakdown, however, their perversion of institutions resulting in that rigidity of outlook which characterizes arrested and declining civilizations.[^to-33]
+[^to-32]: Toynbee op. cit. Vol. IV. p. 133. See post "[Conclusions](#conclusions-2)". Social enormities utilize old institutions for purposes they were never meant to fit. If the response accomplishes itself through adjustments, growth is assured. Revolutions, too, may assist growth by removing impediments to progress, though the resort to force ever constitutes a moral blight. Enormities are the very embodiments of social breakdown, however, their perversion of institutions resulting in that rigidity of outlook which characterizes arrested and declining civilizations.[^to-33]
 
 Toynbee ascribes a large measure of the inconstancy of human fortunes, the recurrent growth and decline of civilizations, to the nemesis of creativity. Creative responses to successive challenges are extremely rare. Indeed, it seems that the successful solution of one problem severely limits the reactive capacity to the next ordeal. The insight and uprightness which enabled the Pharisees to guide Jewry in its Babylonian captivity, failed them when faced with the greater treasure of a supra-mundane kingdom promised by Christ.
 
@@ -1171,7 +1171,7 @@ Similarly Athens had become the "education of Hellas" in the 5th and 6th century
 Enormities result from the idolization of an ephemeral institution exhibited by the limitations of the Greek city states, whose constant warfare led to the breakdown of the Hellenic
 
 [^to-34]: Toynbee op. cit. Vol. IV. p. 263.
-[^to-35]: Toynbee op. cit. Vol. IV. p. 273. This illustrates Toynbee's confusion of the normative and the empirical. See post "Conclusions". Further illustrated p. 274-303.
+[^to-35]: Toynbee op. cit. Vol. IV. p. 273. This illustrates Toynbee's confusion of the normative and the empirical. See post "[Conclusions](#conclusions-2)". Further illustrated p. 274-303.
 
 civilization. Even after disintegration had run its course and the barbarians had occupied Rome, Justinian attempted to invoke the Ghost of the Roman Empire for Belisarius' campaign in Italy. This futile effort so depleted the resources of Anatolia, that the Sassanid Empire succeeded in annexing most of Byzantium's Eastern territories and caused the breakdown of that civilization.[^to-36] Similarly, the Parliament of Westminster, is performing functions for which it is organizationally unsuited. The representation of territorial units is the most effective democratic device in an agricultural society. The complexities of modern industrialism, on the other hand, require a Parliament based on a corporate structure. Yet the worship of this ephemeral institution will in all likelihood prevent England from finding a solution to this 20th century challenge.
 
@@ -1222,7 +1222,7 @@ If breakdown reveals a failure of self-determination must it inevitably lead to 
 
 #### Footnotes
 
-[^to-2]: See post "Conclusions".
+[^to-2]: See post "[Conclusions](#conclusions-2)".
 [^to-3]: Toynbee op. cit. Vol. I. p. 131 - The Egyptian and the Andean civilizations are the unrelated civilizations.
 [^to-4]: Toynbee op. cit. Vol. I. p. 160. See obvious reliance on Kant and even more pronouncedly on Spengler.
 [^to-5]: Toynbee op. cit. Vol. I. p. 17 (For Toynbee's assumptions as to the age span of the earth.)
@@ -1238,25 +1238,25 @@ If breakdown reveals a failure of self-determination must it inevitably lead to 
 [^to-15]: Toynbee op. cit. Vol. I. p. 204. Note the similarity of this concept with Spengler and its inconsistency with the emphasis on pure volition.
 [^to-16]: Toynbee op. cit. Vol. I. p. 208.
 [^to-17]: Toynbee Vol. I. p. 227.
-[^to-18]: For a discussion of empirical proof by simile see Conclusions.
-[^to-19]: Toynbee op. cit. Vol. I. p. 253. For a discussion of the conclusiveness of such a proof see Conclusions. That these environments might yet produce civilizations is indicated by Toynbee's assertion that the Minoan Island-Empire was not repeated in Indonesia. Recent history may have demonstrated the weakness of this argument.
+[^to-18]: For a discussion of empirical proof by simile see [Conclusions](#conclusions-2).
+[^to-19]: Toynbee op. cit. Vol. I. p. 253. For a discussion of the conclusiveness of such a proof see [Conclusions](#conclusions-2). That these environments might yet produce civilizations is indicated by Toynbee's assertion that the Minoan Island-Empire was not repeated in Indonesia. Recent history may have demonstrated the weakness of this argument.
 [^to-20]: Toynbee, op. cit. Vol. I. p. 270.
-[^to-21]: For the validity of conclusions from mythology see Conclusions.
+[^to-21]: For the validity of conclusions from mythology see [Conclusions](#conclusions-2).
 [^to-22]: Note the reliance of this argument on Spengler's metaphysical postulate.
 [^to-23]: Toynbee op. cit. Vol. I. p. 274.
-[^to-24]: The operation of challenge-and-response is described at such length because it is central to Toynbee's argument and will be utilized to illustrate limitations of his method - See post conclusions.
+[^to-24]: The operation of challenge-and-response is described at such length because it is central to Toynbee's argument and will be utilized to illustrate limitations of his method - See post [conclusions](#conclusions-2).
 [^to-25]: Toynbee op. cit. Vol. I. p. 278.
-[^to-26]: This contradicts previous approach to that theory. See post Conclusions.
+[^to-26]: This contradicts previous approach to that theory. See post [Conclusions](#conclusions-2).
 [^to-27]: Toynbee op. cit. Vol. I. p. 284.
 [^to-28]: Toynbee op. cit. Vol. I. p. 298.
 [^to-29_2]: Toynbee op. cit. Vol. I. p. 302.
-[^to-30_2]: Illustrated by examples from the Odyssey, Capua, Roman Campagna. For limitations of this methodology see post "Conclusions."
-[^to-31_2]: Toynbee op. cit. Vol. II. p. 166. For a discussion of Toynbee's data see post Conclusions.
-[^to-32_2]: For a discussion of the essential meaninglessness of this adaptation of an Aristotelian concept see post Conclusions.
+[^to-30_2]: Illustrated by examples from the Odyssey, Capua, Roman Campagna. For limitations of this methodology see post "[Conclusions](#conclusions-2)."
+[^to-31_2]: Toynbee op. cit. Vol. II. p. 166. For a discussion of Toynbee's data see post [Conclusions](#conclusions-2).
+[^to-32_2]: For a discussion of the essential meaninglessness of this adaptation of an Aristotelian concept see post [Conclusions](#conclusions-2).
 [^to-33]: Toynbee op. cit. Vol. II. p. 274.
 [^to-34_2]: Toynbee op. cit. Vol. I. p. 290. For illustrations see p. 291-322. This argument, of course, does not really resolve the original dilemma, since all terms mutually define each other.
 [^to-35_2]: This footnote reference appears at a line break where "inception" was hyphenated in the original text.
-[^to-1_2]: See post Ch. History and Man's Experience of Morality (Kant).
+[^to-1_2]: See post Ch. [History and Man's Experience of Morality (Kant)](#history-and-mans-experience-of-morality-kant).
 [^to-2_2]: Toynbee op. cit. Vol. III. p. 272
 [^to-3_2]: Toynbee op. cit. Vol. LLL. p. 3
 [^to-4_2]: Toynbee op. cit. Vol. III. p. 12.
@@ -1264,44 +1264,44 @@ If breakdown reveals a failure of self-determination must it inevitably lead to 
 [^to-6_2]: Toynbee op. cit. Vol. III. p. 22.
 [^to-43]: Toynbee op. cit. Vol. III. p. 27.
 [^to-44]: For other illustrations see Toynbee op. cit. Vol. III p. 22-79.
-[^to-45]: Toynbee op. cit. Vol. III p. 117. See a discussion of this method of utilizing mythology see historical proof see post Conclusions.
+[^to-45]: Toynbee op. cit. Vol. III p. 117. See a discussion of this method of utilizing mythology see historical proof see post [Conclusions](#conclusions-2).
 [^to-46]: It is doubtful whether Pericles meant his reference to Athens as the education of Hellas in an economic sense.
 [^to-7_2]: Toynbee, op. cit. Vol. III. p. 174.
 [^to-8_2]: Toynbee, op. cit. Vol. III. p. 181.
 [^to-9_2]: This is another illustration of Toynbee's normative pattern.
 [^to-10_2]: Phaedo 96-7.
 [^to-11_2]: Toynbee op. cit. Vol. III. p. 197. This contradicts the earlier assertion that overpopulation, an internal factor, constitutes earliest challenge.
-[^to-12_2]: Toynbee op. cit. Vol. III. p. 216. For the weakness of this argument see post Conclusions. Toynbee here confuses an alien inspiration with an area of activity.
+[^to-12_2]: Toynbee op. cit. Vol. III. p. 216. For the weakness of this argument see post [Conclusions](#conclusions-2). Toynbee here confuses an alien inspiration with an area of activity.
 [^to-13_2]: Note the dependence of this concept on Hegel.
 [^to-14_2]: Toynbee op. cit. Vol. III. p. 243.
 [^to-15_2]: Note correspondence with Dante's concept. See post.
 [^to-16_2]: Toynbee op. cit. Vol. III. p. 235.
-[^to-17_2]: Toynbee op. cit. Vol. III. p. 217-333; For the essential incommensurability of most of Toynbee's illustrations see post "Conclusions" (Discussion of Methodology).
+[^to-17_2]: Toynbee op. cit. Vol. III. p. 217-333; For the essential incommensurability of most of Toynbee's illustrations see post "[Conclusions](#conclusions-2)" (Discussion of Methodology).
 [^to-18_2]: Toynbee op. cit. Vol. III. p. 377 et seq.
-[^to-19_2]: It is difficult to see how Russia can serve as the creative minority of a civilization which meets Toynbee's every criterion for disintegration. See post "Conclusions."
+[^to-19_2]: It is difficult to see how Russia can serve as the creative minority of a civilization which meets Toynbee's every criterion for disintegration. See post "[Conclusions](#conclusions-2)."
 [^to-20_2]: Toynbee op. cit. Vol. III. p. 377.
 [^to-21_2]: Critique of Practical Reason. op. cit. p. 111. [1909 Abbott translation](https://archive.org/details/kantscritiqueofp00kant)
 [^to-29_3]: Toynbee op. cit. Vol. IV. p. 128.
 [^to-30_3]: See post. This according to Toynbee is the condition of the arrested civilizations.
 [^to-31_3]: See post "The Disintegration of Civilizations."
-[^to-32_3]: Toynbee op. cit. Vol. IV. p. 133. See post "Conclusions".
-[^to-33_2]: For illustrations see Vol. IV p. 137-245, for discussion of incommensurability of illustrations see post "Conclusions".
+[^to-32_3]: Toynbee op. cit. Vol. IV. p. 133. See post "[Conclusions](#conclusions-2)".
+[^to-33_2]: For illustrations see Vol. IV p. 137-245, for discussion of incommensurability of illustrations see post "[Conclusions](#conclusions-2)".
 [^to-34_3]: Toynbee op. cit. Vol. IV. p. 263.
-[^to-35_3]: Toynbee op. cit. Vol. IV. p. 273. This illustrates Toynbee's confusion of the normative and the empirical. See post "Conclusions". Further illustrated p. 274-303.
+[^to-35_3]: Toynbee op. cit. Vol. IV. p. 273. This illustrates Toynbee's confusion of the normative and the empirical. See post "[Conclusions](#conclusions-2)". Further illustrated p. 274-303.
 [^to-36_2]: Toynbee op. cit. Vol. IV. p. 320-404. This contradicts an earlier assertion that the Bulgar war caused the breakdown of the Orthodox-Christian civilization.
 [^to-37_2]: For other illustrations see Toynbee op. cit. Vol. IV. p. 423-465.
 [^to-38_2]: Toynbee op. cit. Vol. IV. p. 250.
 
 Growth reveals a process of differentiation. The uniqueness of each challenge as a function of the previous response determines the civilization's specific development and artistic style.
 
-[^to-2_3]: For full discussion see post "Conclusions" And Appendix A - The Concepts of Meaning.
+[^to-2_3]: For full discussion see post "[Conclusions](#conclusions-2)" And [Appendix A](#appendix) - The Concepts of Meaning.
 [^to-3_3]: Toynbee op. cit. Vol. V. p. 10. This relies heavily on a combination of Spengler's Caesarism and fellah-state. The opposite holds true for disintegration. There the failure to meet the problem results in the continuous confrontation of the same challenge.[^to-4] The unhappy soul struggles in vain, dissipating its inner strength in the futile attempt to escape defeat. For each unsuccessful response causes an increment in the formidability of the challenge and a loss of capacity to respond. Therefore every disintegration accomplishes itself through standardization expressed in a universal state, a universal church and a Voelkerwanderung.[^to-5]
 
 Toynbee finds one criterion for disintegration in the existence of a schism in the body social, an articulation into incompatible social groups. To be sure, the growth phase was also characterized by class distinctions. But its organization was hierarchical, the common devotion to values constituting the social bond, the distinction into classes revealing merely a technical division of labor. But now the claim of leadership has evaporated and the creative minority rules by force. The application of power makes a violent response in the uncreative majority which forms the internal proletariat. And beyond the civilization's border an external proletariat threateningly faces the dominant minority.
 
 Any attempt to heal the schism in the body social is doomed to failure for the loss of creativeness prevents any except makeshift solutions.
 
-[^to-4_3]: Toynbee Vol. V. p. 13. This is another instance of Toynbee's use of the word "soul" for a civilization. See post "Conclusions".
+[^to-4_3]: Toynbee Vol. V. p. 13. This is another instance of Toynbee's use of the word "soul" for a civilization. See post "[Conclusions](#conclusions-2)".
 [^to-5_3]: Toynbee op. cit. Vol. V. p. 15. Toynbee believes that the Marxian philosophy accurately describes the condition of a civilization moving towards collapse amidst an ever greater accentuation of class oppositions. But the Old Testament strain in Marx also pointed the way towards a means of transcending this conflict. For the vision of the classless society, transcends economic aspirations and expresses man's longing for a Promised Land that reconciles all striving. Oppressors and oppressed will vanish and harmony will reign everywhere. This intuition of peace through suffering, of happiness through agony does not represent for Toynbee a bridging of the schism but its immanent purpose.[^to-6] This is Palingenesia, the new level of Integration.
 
 Schism-and-Paligenesia appears, like Withdrawal-and-Return,[^to-7_3] as another beat of the elemental rhythm, of which Yin and Yang represent phases. It exhibits the mechanism by which the condition of dynamic activity maintains itself. The schism represents the withdrawal. The dominant minority which clings to its position against all equity, has forced society into a static mould. The secession of the internal proletariat constitutes a dynamic response, the disturbance of the uneasy equilibrium. It withdraws to work out the solutions of the next phase of development. Its agony is shared by a small group of inspired personalities, the new creative minority, which utilizes the faculty of mimesis to control the mass of the internal proletariat. In relation to this dynamic group, the dominant minority merely constitutes an enormity.
@@ -1329,23 +1329,23 @@ The Original Sin of Militarism constantly reappears, not to be avoided by even t
 [^to-14_3]: Toynbee op. cit. Vol. III. p. 243.
 [^to-15_3]: Note correspondence with Dante's concept. See post.
 [^to-16_3]: Toynbee op. cit. Vol. III. p. 235.
-[^to-17_3]: Toynbee op. cit. Vol. III. p. 217-333; For the essential incommensurability of most of Toynbee's illustrations see post "Conclusions" (Discussion of Methodology).
+[^to-17_3]: Toynbee op. cit. Vol. III. p. 217-333; For the essential incommensurability of most of Toynbee's illustrations see post "[Conclusions](#conclusions-2)" (Discussion of Methodology).
 [^to-18_3]: Toynbee op. cit. Vol. III. p. 377 et seq.
-[^to-19_3]: It is difficult to see how Russia can serve as the creative minority of a civilization which meets Toynbee's every criterion for disintegration. See post "Conclusions."
+[^to-19_3]: It is difficult to see how Russia can serve as the creative minority of a civilization which meets Toynbee's every criterion for disintegration. See post "[Conclusions](#conclusions-2)."
 [^to-20_3]: Toynbee op. cit. Vol. III. p. 377.
 [^to-21_3]: Kant - Critique of Practical Reason. op. cit. p. 111. [1909 Abbott translation](https://archive.org/details/kantscritiqueofp00kant)
 [^to-29_4]: Toynbee op. cit. Vol. IV. p. 128.
 [^to-30_4]: See post. This according to Toynbee is the condition of the arrested civilizations.
 [^to-31_4]: See post "The Disintegration of Civilizations."
-[^to-32_4]: Toynbee op. cit. Vol. IV. p. 133. See post "Conclusions".
+[^to-32_4]: Toynbee op. cit. Vol. IV. p. 133. See post "[Conclusions](#conclusions-2)".
 [^to-34_4]: Toynbee op. cit. Vol. IV. p. 263.
-[^to-35_4]: Toynbee op. cit. Vol. IV. p. 273. This illustrates Toynbee's confusion of the normative and the empirical. See post "Conclusions". Further illustrated p. 274-303.
+[^to-35_4]: Toynbee op. cit. Vol. IV. p. 273. This illustrates Toynbee's confusion of the normative and the empirical. See post "[Conclusions](#conclusions-2)". Further illustrated p. 274-303.
 [^to-36_3]: Toynbee op. cit. Vol. IV. p. 320-404. This contradicts an earlier assertion that the Bulgar war caused the breakdown of the Orthodox-Christian civilization.
 [^to-37_3]: For other illustrations see Toynbee op. cit. Vol. IV. p. 423-465.
 [^to-38_3]: Toynbee op. cit. Vol. IV. p. 250.
-[^to-2_4]: For full discussion see post "Conclusions" And Appendix A - The Concepts of Meaning.
+[^to-2_4]: For full discussion see post "[Conclusions](#conclusions-2)" And [Appendix A](#appendix) - The Concepts of Meaning.
 [^to-3_4]: Toynbee op. cit. Vol. V. p. 10. This relies heavily on a combination of Spengler's Caesarism and fellah-state.
-[^to-4_4]: Toynbee Vol. V. p. 13. This is another instance of Toynbee's use of the word "soul" for a civilization. See post "Conclusions".
+[^to-4_4]: Toynbee Vol. V. p. 13. This is another instance of Toynbee's use of the word "soul" for a civilization. See post "[Conclusions](#conclusions-2)".
 [^to-5_4]: Toynbee op. cit. Vol. V. p. 15.
 [^to-6_4]: Toynbee op. cit. Vol. V. p. 25.
 [^to-7_4]: Toynbee Vol. V. p. 26 (op. cit.)
@@ -1474,13 +1474,13 @@ All progress results from the civilizations whose birth heralded a new stage in 
 
 ### Footnotes
 
-[^1670-1]: Transfiguration has been fully explained ante-Metaphysics.
-[^1670-2]: Toynbee op. cit. Vol. VI. p. 156-162. Toynbee discusses at length how something can exist in this world though not of it. See f.n. ante Section "Metaphysics".
+[^1670-1]: Transfiguration has been fully explained ante-[Metaphysics](#metaphysics-2).
+[^1670-2]: Toynbee op. cit. Vol. VI. p. 156-162. Toynbee discusses at length how something can exist in this world though not of it. See f.n. ante Section "[Metaphysics](#metaphysics-2)".
 [^1670-3]: Toynbee op. cit. Vol. VI. p. 166.
 [^1678-1]: Toynbee op. cit. Vol. VI. p. 168.
 [^1680-1]: Toynbee op. cit. Vol. VI. p. 279.
 [^1684-1]: Unless, of course, one attempts to equate morality with success.
-[^1684-2]: See post "Conclusions".
+[^1684-2]: See post "[Conclusions](#conclusions-2)".
 [^1837-1]: Toynbee's categories of archaism, futurism and promiscuity lead to this conclusion. It is obvious that all activity must fit one of these classifications. For example, Toynbee castigates the Renaissance for its traditionalism and the Modern West for its rejection of traditional art-styles. Similarly, Peter's reforms in Russia, Japan's modernization, Napoleon's administrative reforms are criticized as symptoms of a suicidal futurism while the retention of the British King and the organization of the Parliament of Westminster on the basis of territory instead of corporations is described as the emanation of an archaism doomed to self-destruction.
 [^1846-1]: For example of the utilization in terms of mundane success of even the concept of Transfiguration see the following quote: Toynbee Vol. VI. p. 321. "What response to this challenge is Christian to make? Is he going to look this way or that as if he would run, yet stand still because he can not tell which way to go until the fire from heaven duly descends upon the City of Destruction and the wretched hoverer perishes in a holocaust which he has so dismally foreboded without ever bringing himself to the point of fleeing from the wrath to come. Or will he begin to run - and run on crying 'Life! Life! Eternal Life!' with his eyes set on a shining light and his feet bound for a distant wicked - gate? If the answer to this question depended on nobody but Christian himself, our knowledge of the uniformity of human nature might induce us to predict that Christian's imminent destiny was Death and not Life. But in the classic version of the myth we are told that the human protagonist was not left entirely to his own resources in the hour that was decisive for his fate. According to John Bunyan ([Pilgrim's Progress available at Project Gutenberg](https://www.gutenberg.org/ebooks/131)), Christian was saved by his encounter with the Evangelist. And, inasmuch as it can not be supposed that God's nature is less constant than Man's, we may and must pray that a reprieve which God has granted to our society once will not be refused if we ask for it again in a contrite spirit and with a broken heart."
 [^1851-1]: On this point see Friedrich-- Inevitable Peace - p. 111.
@@ -1490,17 +1490,17 @@ All progress results from the civilizations whose birth heralded a new stage in 
 [^1870-2]: It may be interesting to compare Spengler's quotation with the following statement by Toynbee: "In fact the philosopher-king is bound to fail because he is attempting to unite two contradictory natures in a single person. The philosopher stultifies himself by trespassing on the king's field of ruthless action, while conversely the king stultifies himself by trespassing on the philosopher's field of loveless and pitiless contemplation."
 [^1878-1]: Though even this is highly debatable point.
 [^1880-1]: Toynbee op. cit. Vol. II. p. 304.
-[^1882-1]: For full development see post "The Sense of Responsibility". Also Collingwood, "Idea of History" p. 169.
+[^1882-1]: For full development see post "[The Sense of Responsibility](#the-sense-of-responsibility)". Also Collingwood, "Idea of History" p. 169.
 [^1893-1]: Toynbee op. cit. Vol. VI. p. 288.
-[^1878-2]: See post Ch. "The Sense of Responsibility". Also Appendix A "The Concepts of Meaning".
+[^1878-2]: See post Ch. "[The Sense of Responsibility](#the-sense-of-responsibility)". Also [Appendix A](#appendix) "The Concepts of Meaning".
 [^1880-2]: Toynbee op. cit. Vol. I. p. 302.
 [^1880-3]: Toynbee's syllogism goes like this: A civilization is that which develops from a challenge. A challenge is that from which a civilization develops. This however, merely shifts the problem of definition from "development" to "challenge".
 [^2014]: In Toynbee's definition of Transfiguration.
 [^2015]: Since religions only arise as by-products of the schism in the body social in Toynbee's scheme.
 [^2211-1]: Toynbee utilizes the same misstatement to refute Spengler.
-[^2211-2]: See post Ch. "History as Intuition". (Conclusions).
+[^2211-2]: See post Ch. "History as Intuition". ([Conclusions](#conclusions)).
 [^2220-1]: Toynbee Vol. III. p. 5.
-[^2222-1]: See post Ch. "The Sense of Responsibility" for full development. Also Ch: "History and Man's Experience of Morality".
+[^2222-1]: See post Ch. "[The Sense of Responsibility](#the-sense-of-responsibility)" for full development. Also Ch: "[History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant)".
 [^2231-1]: Spengler op. cit. Vol. I. p. 300.
 [^2231-2]: Indeed the choice of the word "generic" indicates an organic factor.
 [^2232-1]: It also is implied by Toynbee's concept that the idolization of an ephemeral self by Athens was so pervasive that the Byzantine empress of Athenian birth who was involved in the iconoclastic controversy exhibited the same perversity which once before had led the Athenians to reject Paul.
@@ -1514,7 +1514,7 @@ All progress results from the civilizations whose birth heralded a new stage in 
 [^1890-2]: Toynbee specifically considers the reliance on mimesis as dooming the philosopher masked by a King. Toynbee op. cit. Vol. VI. p. 255.
 [^1899-1]: It also is implied by Toynbee's concept that the idolization of an ephemeral self by Athens was so pervasive that the Byzantine empress of Athenian birth who was involved in the iconoclastic controversy exhibited the same perversity which once before had led the Athenians to reject Paul.
 
-[^to-11_4]: Toynbee op. cit. Vol. V. p. 79 (f.n.) See post "Conclusions" for discussion of this concept.
+[^to-11_4]: Toynbee op. cit. Vol. V. p. 79 (f.n.) See post "[Conclusions](#conclusions-2)" for discussion of this concept.
 [^to-12_3]: This criticism of Detachment seems contradicted by the very existence of Plato and Aristotle's political philosophy, which indicates some concern with the affairs of this world.
 [^to-13_3]: Toynbee op. cit. Vol. V. p. 58 considers Cartesianism the Western counterpart of Determinism.
 [^to-14_4]: Toynbee op. cit. Vol. V. p. 66.
@@ -1528,9 +1528,9 @@ All progress results from the civilizations whose birth heralded a new stage in 
 [^to-22_2]: Toynbee op. cit. Vol. V. p. 233.
 [^to-23_2]: Toynbee op. cit. Vol. V. p. 13.
 [^to-24_2]: Toynbee op. cit. Vol. VI. p. 375.
-[^to-25_2]: For discussion of this ambiguity see post "Conclusions".
-[^to-26_2]: See appendix A. The Concepts of Meaning.
-[^to-27_2]: For full discussion see post Conclusions.
+[^to-25_2]: For discussion of this ambiguity see post "[Conclusions](#conclusions-2)".
+[^to-26_2]: See [appendix A](#appendix). The Concepts of Meaning.
+[^to-27_2]: For full discussion see post [Conclusions](#conclusions-2).
 [^to-28_2]: Toynbee op. cit. Vol. V. p. 380.
 [^to-29_5]: Toynbee op. cit. Vol. V. p. 383.
 [^to-30_5]: Toynbee op. cit. Vol. V. p. 391.
@@ -1541,7 +1541,7 @@ All progress results from the civilizations whose birth heralded a new stage in 
 [^to-46_2]: Toynbee op. cit. p. 19.
 [^to-47_2]: Toynbee op. cit. Vol. VI. p. 49.
 [^to-48]: Toynbee on. cit. Vo. VI. p. 63
-[^to-49]: Toynbee op. cit. Vol. VI. p. 97. This concept is discussed in post "Conclusions".
+[^to-49]: Toynbee op. cit. Vol. VI. p. 97. This concept is discussed in post "[Conclusions](#conclusions-2)".
 [^to-50]: Toynbee op. cit. Vol. VI. p. 109. These examples seem to prove the success of futurism.
 [^to-51]: Toynbee op. cit. Vol. VI. p. 101.
 
@@ -1653,7 +1653,7 @@ Man must act and each action represents his biography, none the less irrevocable
 Toynbee's philosophy of history represents a conscientious and vast effort to resolve the dilemmas of existence. He attempted to enlarge the area of human freedom by postulating a pervasive purposiveness. His conflicting approaches make an evaluation very difficult. The assertion of purposiveness is negated by the conception of history as an evolutionary pattern, in which survival constitutes the only test of inner fitness. The theological basis results in imparting a divine sanction into biological processes and leads to the Calvinistic implication of failure as a sign of Sin. At the end of the road stands transfiguration, the recognition of the super-mundane plane of reality, the apprehension of the kingdom of God.
 
 [^1_7]: Which Toynbee calls "repulsive".
-[^2_4]: See post "History and Man's Experience of Morality". Also Ch. "The Sense of Responsibility".
+[^2_4]: See post "[History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant)". Also Ch. "[The Sense of Responsibility](#the-sense-of-responsibility)".
 
 Spengler had a vision of the world-as-experience but felt only the organic element. Toynbee saw in History a machine, but recognized theoretically the purposive factor. His failure, despite many brilliant empirical analysis, resulted from an attempt to look into the mere manifestations of history for a proof of their noumenal significance, from an effort to find a moral sanction in political events instead of within himself.
 
@@ -1755,7 +1755,7 @@ Kant's ethics derive from the transcendental experience of the moral law, from a
 As in his Critique of Pure Reason Kant rejects the views of both the Rationalists and the Empiricists. Objective necessity, naturalistically conceived, can not constitute the essence of morality for that would deny the direct experience of freedom. Ethical hedonism is inadequate because it prevents the formulation of a universal rule. The happiness postulated by hedonism and the feeling of benevolence of Hume ([Enquiry](https://davidhume.org/texts/m/full "An Enquiry concerning the Principles of Morals")) multiply motivations but suffer from the same defects as synthetic a posteriori judgments. The Epicurian concept of higher (mental) and lower (physical) pleasures is meaningless in such a context.
 
 [^1_12]: Kant - Critique of Practical Reason - Friedrich - The Philosophy of Kant p. 261.
-[^2_7]: For a discussion of the nature of this experience see post "The Sense of Responsibility". See ante - Introduction for brief discussion of Dostojevski. Intensity, not order, of enjoyment can serve as the only logical criterion for hedonism.
+[^2_7]: For a discussion of the nature of this experience see post "[The Sense of Responsibility](#the-sense-of-responsibility)". See ante - Introduction for brief discussion of Dostojevski. Intensity, not order, of enjoyment can serve as the only logical criterion for hedonism.
 
 If neither rationalism nor empiricism provide a foundation for a universal law, how can humanity give effect to its experience of morality? Kant finds the answer in the very constitution of man. If everything in nature is created with a maximum of economy and the means chosen most apt, then happiness conceived as desire-satisfaction can not represent the purpose of a rational being. [^1_13] Instinct would suffice for the achievement of pleasure in the hedonistic sense. But man is endowed with reason and above all a practical reason that issues forth into action, and seemingly multiplies motivations. The faculty of rationality must consequently be designed to implement the moral experience.
 
@@ -1791,7 +1791,7 @@ The transcendental experience of freedom serves as the foundation of Kant's mora
 
 But Schweitzer offers another fundamental criticism. [^1_13] The union of ethical and epistemological idealism in Kant, implies - according to Schweitzer - that the noumenal reality which reveals itself as the moral law in man, operates as the objective principle in the physical world as well.
 
-[^1_13]: See post. "The Sense of Responsibility". If the phenomenal world discloses but the manifestation of a transcendental reality then the events brought about by causation are merely parallel appearances of occurrences which the intellect produces under the conception of freedom. Freedom and ethics thus become but a mode of necessity; an immanence rules all happenings, only the apprehension of which differs, but not its operation.
+[^1_13]: See post. "[The Sense of Responsibility](#the-sense-of-responsibility)". If the phenomenal world discloses but the manifestation of a transcendental reality then the events brought about by causation are merely parallel appearances of occurrences which the intellect produces under the conception of freedom. Freedom and ethics thus become but a mode of necessity; an immanence rules all happenings, only the apprehension of which differs, but not its operation.
 
 This is a profound analysis, though not a necessary one. The causality of the physical world represents a mode of apprehending phenomena, not a property of their occurrence. The experience of freedom constitutes man's intuition of an ultimate world-order. But this does not mean that this transcendence is in fact the objective representation of the operation of noumenal reality. On the contrary if noumenal reality is approachable only by an inward experience, the mode of its operation in the physical world must, of necessity, remain undecided.
 
@@ -1911,7 +1911,7 @@ Man must act and each action represents his biography, none the less irrevocable
 Toynbee's philosophy of history represents a conscientious and vast effort to resolve the dilemmas of existence. He attempted to enlarge the area of human freedom by postulating a pervasive purposiveness. His conflicting approaches make an evaluation very difficult. The assertion of purposiveness is negated by the conception of history as an evolutionary pattern, in which survival constitutes the only test of inner fitness. The theological basis results in imparting a divine sanction into biological processes and leads to the Calvinistic implication of failure as a sign of Sin. At the end of the road stands transfiguration, the recognition of the super-mundane plane of reality, the apprehension of the kingdom of God.
 
 [^1_23]: Which Toynbee calls "repulsive".
-[^2_12]: See post "History& Man's Experience of Morality". Also Ch. "The Sense of Responsibility".
+[^2_12]: See post "[History& Man's Experience of Morality](#history-and-mans-experience-of-morality-kant)". Also Ch. "[The Sense of Responsibility](#the-sense-of-responsibility)".
 
 Spengler had a vision of the world-as-experience but felt only the organic element. Toynbee saw in History a machine, but recognized theoretically the purposive factor. His failure, despite many brilliant empirical analysis, resulted from an attempt to look into the mere manifestations of history for a proof of their noumenal significance, from an effort to find a moral sanction in political events instead of within himself.
 
@@ -2017,7 +2017,7 @@ Kant's ethics derive from the transcendental experience of the moral law, from a
 As in his Critique of Pure Reason Kant rejects the views of both the Rationalists and the Empiricists. Objective necessity, naturalistically conceived, can not constitute the essence of morality for that would deny the direct experience of freedom. Ethical hedonism is inadequate because it prevents the formulation of a universal rule. The happiness postulated by hedonism and the feeling of benevolence of Hume ([Enquiry](https://davidhume.org/texts/m/full "An Enquiry concerning the Principles of Morals")) multiply motivations but suffer from the same defects as synthetic a posteriori judgments. The Epicurian concept of higher (mental) and lower (physical) pleasures is meaningless in such a context.
 
 [^1_28]: Kant - Critique of Practical Reason - Friedrich - The Philosophy of Kant p. 261.
-[^2_15]: For a discussion of the nature of this experience see post "The Sense of Responsibility". See ante - Introduction for brief discussion of Dostojevski. Intensity, not order, of enjoyment can serve as the only logical criterion for hedonism.
+[^2_15]: For a discussion of the nature of this experience see post "[The Sense of Responsibility](#the-sense-of-responsibility)". See ante - Introduction for brief discussion of Dostojevski. Intensity, not order, of enjoyment can serve as the only logical criterion for hedonism.
 
 If neither rationalism nor empiricism provide a foundation for a universal law, how can humanity give effect to its experience of morality? Kant finds the answer in the very constitution of man. If everything in nature is created with a maximum of economy and the means chosen most apt, then happiness conceived as desire-satisfaction can not represent the purpose of a rational being. [^1_29] Instinct would suffice for the achievement of pleasure in the hedonistic sense. But man is endowed with reason and above all a practical reason that issues forth into action, and seemingly multiplies motivations. The faculty of rationality must consequently be designed to implement the moral experience.
 
@@ -2053,7 +2053,7 @@ The transcendental experience of freedom serves as the foundation of Kant's mora
 
 But Schweitzer offers another fundamental criticism. [^1_29] The union of ethical and epistemological idealism in Kant, implies - according to Schweitzer - that the noumenal reality which reveals itself as the moral law in man, operates as the objective principle in the physical world as well.
 
-[^1_29]: See post. "The Sense of Responsibility". If the phenomenal world discloses but the manifestation of a transcendental reality then the events brought about by causation are merely parallel appearances of occurrences which the intellect produces under the conception of freedom. Freedom and ethics thus become but a mode of necessity; an immanence rules all happenings, only the apprehension of which differs, but not its operation.
+[^1_29]: See post. "[The Sense of Responsibility](#the-sense-of-responsibility)". If the phenomenal world discloses but the manifestation of a transcendental reality then the events brought about by causation are merely parallel appearances of occurrences which the intellect produces under the conception of freedom. Freedom and ethics thus become but a mode of necessity; an immanence rules all happenings, only the apprehension of which differs, but not its operation.
 
 This is a profound analysis, though not a necessary one. The causality of the physical world represents a mode of apprehending phenomena, not a property of their occurrence. The experience of freedom constitutes man's intuition of an ultimate world-order. But this does not mean that this transcendence is in fact the objective representation of the operation of noumenal reality. On the contrary if noumenal reality is approachable only by an inward experience, the mode of its operation in the physical world must, of necessity, remain undecided.
 
@@ -2211,7 +2211,7 @@ The Chapter "The Sense of Responsibility" will outline an attempted solution to 
 
 ### Chapter Footnotes
 
-[^1_33]: The Sense of Responsibility will discuss what is implied by a transcendental experience.
+[^1_33]: [The Sense of Responsibility](#the-sense-of-responsibility) will discuss what is implied by a transcendental experience.
 [^1_34]: Though of course giving it a different content.
 [^2_17]: Since survival is an indication of utility. See post.
 [^1_35]: See post my discussion of Sartre's and Schweitzer's Criticism of Kant.
@@ -2221,13 +2221,13 @@ The Chapter "The Sense of Responsibility" will outline an attempted solution to 
 [^3_5]: See Bernard - Critique of Judgment p. 25. See post for full discussion also of psychological difference for proofs of 'impossibility' and 'possibility'. [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/48433)
 [^1_37]: Friedrich in - Inevitable Peace - p. 149 et seq. has characterized Spinoza as the logical philosophy of Calvinism.
 [^2_20]: Spinoza's sole criterion is inward certainty. See Essay on Human Understanding.
-[^1_38]: See post The Sense of Responsibility for implication of Spinoza's concept of intellectual love of God which makes this analysis provisional. The fact that Spinoza opted for peace and Spengler for strife reveals their personalities but is in no sense a logical necessity of their system. See post.
-[^1_39]: See post "Appendix A" The Concepts of Meaning.
-[^2_21]: For a distinction between objective and subjective or inward necessity see post "The Sense of Responsibility".
+[^1_38]: See post [The Sense of Responsibility](#the-sense-of-responsibility) for implication of Spinoza's concept of intellectual love of God which makes this analysis provisional. The fact that Spinoza opted for peace and Spengler for strife reveals their personalities but is in no sense a logical necessity of their system. See post.
+[^1_39]: See post "[Appendix A](#appendix)" The Concepts of Meaning.
+[^2_21]: For a distinction between objective and subjective or inward necessity see post "[The Sense of Responsibility](#the-sense-of-responsibility)".
 [^3_6]: Kant calls this a determinative judgment in his "Critique of Judgment". [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/48433)
 [^1_40]: This teleological concept depends on Kant's Critique of Judgment. See post. [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/48433)
 [^1_41]: For the discussion of this argument see post. It is not, of course impossible to will this, but it is impossible to secure a reciprocal recognition of this volition.
-[^1_42]: For interpretation of this attitude see post "The Sense of Responsibility".
+[^1_42]: For interpretation of this attitude see post "[The Sense of Responsibility](#the-sense-of-responsibility)".
 [^2_22]: N. Kemp. Smith - A Commentary to Kant's Critique of Pure Reason p. 603 [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/43572) points out that in later life Kant considered this an overly theoretical proof of God's existence and asserted instead that God speaks directly through the categorical imperative.
 [^1_43]: Schweitzer - The Philosophy of Civilization p. 182 et seq.
 [^2_23]: Sartre - Existentialism p. 28 et seq.
@@ -2313,10 +2313,10 @@ To Dante, on the other hand, life revealed a divine plan. There was no need here
 
 This bliss, this wonder at the miracle of creation, at the meaningfulness of fate makes Dante more comparable to Homer[^ka-4_3] than to Virgil and testifies to a young culture which can still see the mysteries in life. The divine sanction ascribed to necessity makes its recognition the true liberation, and lifts man above the sensuous world. "This man has come in search of liberty", Virgil tells Cato.[^ka-5_2] When the will has come to its inward realization of limits, expressed by the Confession at the river Lethe, true freedom is attained and terrestrial bonds fall away. Now Dante rises above the determined necessity of the physical world and ascends through the heavens. Now he meets the Saints who have achieved the inward reconciliation expressed by Piccarda Donati whose symbolic appearance in the moon is both necessary and willed: "In His Will is our Peace".[^ka-6_2]
 
-[^ka-3_2]: See ante - Chapter Toynbee (Metaphysics)
+[^ka-3_2]: See ante - Chapter [Toynbee (Metaphysics)](#metaphysics-2)
 [^ka-4_3]: Only as far as the wonder is concerned, not the meaningfulness.
 [^ka-5_2]: Dante - Purgatory - Canto 1.
-[^ka-6_2]: See ante - Toynbee (Metaphysics).
+[^ka-6_2]: See ante - [Toynbee (Metaphysics)](#metaphysics-2).
 
 Life to Dante presents a process of achieving freedom in a world of transcendental bliss and purposiveness pervaded by the love of and for God. Virgil's sadness is overcome by ascribing a divine sanction to necessity. Grace, the force that unbinds the will, represents God's gift to mankind, its possibilities symbolized by Beatrice who guides the pilgrim's journey in the most desperate moments. To be able to will freely and yet in accordance with God's immanence constitutes Dante's solution to the problem of freedom and necessity. This leads to an inward reconciliation, that denies all materiality as unimportant,[^ka-7_2] to a faith that transcends phenomenal necessity by infusing it with its own spirituality.
 
@@ -2368,7 +2368,7 @@ What about the disenchantment that our brief examination of literature indicated
 
 [^ka-11]: Spinoza - Ethics
 [^ka-12]: It must be emphasized, however, that to Spinoza the intellectual love of God and ethical conduct were identical and that for him no rule was necessary.
-[^ka-13]: For full discussion see ante Kant (Moral Philosophy).
+[^ka-13]: For full discussion see ante [Kant (Moral Philosophy)](#moral-philosophy).
 [^ka-14]: It must be repeated that this can not be proved. As an attitude we can only find it in ourselves. I can only describe what it may be without postulating it as necessary. But this concept also implies something else: It means that differences between ideologies or political systems or individuals may be so fundamental as to be unbridgeable. One can quarrel with a system such as Hobbes' which derives from an evaluation of the requisites of survival, one can not really bridge the gulf between attitudes. The implementation of an experience is a technical problem and therefore arguable, but the experience itself is personal and incommunicable. If a man has no transcendental experience of freedom f.e. an argument about democracy becomes a discussion of the efficiency of economic systems, which is on the plane of objective necessity and therefore debatable. The inward intuition of freedom on the other hand, would reject totalitarianism even if it were economically more efficient. For this reason, arguments that international conferences with Russia can magically resolve all differences seem fallacious. If conditions are ripe they may achieve an understanding on the basis of objective necessity, which as any evaluation may be overthrown by subsequent analysis. Permanent understanding on the basis of inward reconciliation seems to require more than conferences, since the differences are more than just misunderstandings.
 [^ka-15]: If one disregards the Idea for a Universal History, See Ante. "In the last analysis one can conclude nothing from history, as from tragedy, save that men's efforts after personal self-realization or social responsibility have been defeated at the hands of relentless fact."
 [^ka-16]: Whitehead - Adventure of Ideas p. 369.
@@ -2442,7 +2442,7 @@ The second quotation is from the Critique of Practical Reason: Friedrich op. cit
 
 [^ka-37]: Virgil - Aeneid - Book III. [Available at Project Gutenberg](https://www.gutenberg.org/ebooks/228)
 
-[^ka-38]: See ante - Ch. History and Man's Experience of Morality.
+[^ka-38]: See ante - Ch. [History and Man's Experience of Morality](#history-and-mans-experience-of-morality-kant).
 
 [^ka-39]: See post.
 
