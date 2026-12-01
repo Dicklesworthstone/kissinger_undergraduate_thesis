@@ -59,9 +59,10 @@ class BrowserRegressionTests(unittest.TestCase):
             server.server_close()
 
     @contextmanager
-    def page(self, mode, *, javascript=True, mobile=False, init=None, color_scheme="light"):
+    def page(self, mode, *, javascript=True, mobile=False, init=None, color_scheme="light", service_workers="allow"):
         context = self.browser.new_context(
             java_script_enabled=javascript,
+            service_workers=service_workers,
             viewport={"width": 390, "height": 844} if mobile else {"width": 1440, "height": 960},
             reduced_motion="reduce",
             color_scheme=color_scheme,

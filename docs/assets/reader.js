@@ -566,9 +566,9 @@
   function queryNotebook(index, { query = '', scope = 'edition', documentId = 'thesis', kind = 'all', notes = 'all', sort = 'recent' } = {}) {
     const selectedDocument = scope === 'document' ? documentId : Object.hasOwn(notebookDocuments, scope) ? scope : null;
     const expression = prepareQuery(normalizeText(query).slice(0, 200), 'all');
-    const matches = index.filter(entry => {
+    const scopedEntries = selectedDocument ? index.filter(entry => entry.record.documentId === selectedDocument) : index;
+    const matches = scopedEntries.filter(entry => {
       const { record } = entry;
-      if (selectedDocument && record.documentId !== selectedDocument) return false;
       if (kind === 'quotations' && !record.quote || kind === 'passages' && record.quote) return false;
       if (notes === 'with' && !record.note.trim() || notes === 'without' && record.note.trim()) return false;
       return expression.terms.every(term => entry.folded.includes(term));
@@ -579,7 +579,7 @@
       (left.record.quote?.parts[0].start || 0) - (right.record.quote?.parts[0].start || 0);
     matches.sort((left, right) => (sort === 'document' ? byDocument(left, right) : right.record.updatedAt - left.record.updatedAt) ||
       byDocument(left, right) || right.record.updatedAt - left.record.updatedAt || left.key.localeCompare(right.key));
-    return { matches, expression };
+    return { matches, expression, scopedCount: scopedEntries.length };
   }
 
   function initialize(document) {
@@ -1670,11 +1670,11 @@
         item.append(details, controls);
         fragment.append(item);
       }
-      if (!fragment.childElementCount) fragment.append(element('li', 'reader-status', notebookIndex.length ?
+      if (!fragment.childElementCount) fragment.append(element('li', 'reader-status', result.scopedCount ?
         'No entries match these filters. Try different words or clear the notebook filters.' : 'No saved passages yet.'));
       bookmarkList.replaceChildren(fragment);
       notebookCount.textContent = notebookMatches.length + ' matching ' + (notebookMatches.length === 1 ? 'entry' : 'entries') +
-        ' out of ' + notebookIndex.length + ' saved. Showing ' + visible.length + '.';
+        ' out of ' + result.scopedCount + ' saved. Showing ' + visible.length + '.';
       notebookMore.hidden = visible.length >= notebookMatches.length;
       exportMatching.disabled = !notebookMatches.length;
       updateSaveButton();

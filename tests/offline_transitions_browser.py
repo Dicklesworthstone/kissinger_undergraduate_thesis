@@ -33,9 +33,9 @@ def publication_versions():
     versions = {}
     for version in (1, 2, 3):
         files = dict(resources)
-        paragraph = f'<p id="offline-version-{version}">{QUERY} version {version}.</p>'
+        paragraph = f'<p id="offline-version-{version}" data-passage="">{QUERY} version {version}.</p>'
         thesis, count = re.subn(
-            r'<p\b[^>]*\bid="[^"]+"[^>]*>.*?</p>',
+            r'<p\b(?=[^>]*\sdata-passage(?:=|\s|>))[^>]*\bid="[^"]+"[^>]*>.*?</p>',
             lambda _match: paragraph,
             resources[THESIS].decode("utf-8"),
             count=1,
@@ -183,7 +183,7 @@ class OfflineTransitionTests(unittest.TestCase):
                          "One publication must not invalidate another publication's search")
 
         destination = self.context.new_page()
-        destination.goto(result.get_attribute("href"), wait_until="domcontentloaded")
+        destination.goto(result.evaluate("link => link.href"), wait_until="domcontentloaded")
         expect(destination.locator(":target")).to_have_attribute("id", "offline-version-2")
         destination.close()
 

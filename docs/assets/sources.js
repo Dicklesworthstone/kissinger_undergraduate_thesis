@@ -166,7 +166,7 @@
   const cards = [...document.querySelectorAll('.source-card')].map((node) => {
     const body = node.querySelector('.source-body');
     const original = body.cloneNode(true);
-    original.querySelectorAll('.source-note-reference').forEach(link => link.remove());
+    original.querySelectorAll('.source-note-reference, .source-mirror').forEach(element => element.remove());
     original.querySelectorAll('br').forEach(lineBreak => lineBreak.replaceWith(' '));
     original.querySelectorAll('img').forEach(image => image.replaceWith(image.alt));
     const supplied = new Map();

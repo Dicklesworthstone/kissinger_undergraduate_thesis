@@ -84,7 +84,8 @@ class SourcesTests(unittest.TestCase):
         changed = json.loads(json.dumps(catalog))
         supplied = next(note for note in changed['notes'] if note['links'])
         supplied['links'][0]['href'] = 'https://example.test/another-edition'
-        with self.page('root') as (page, _):
+        # Route both catalog responses through the test's network handler.
+        with self.page('root', service_workers='block') as (page, _):
             attempts = []
 
             def response(route):

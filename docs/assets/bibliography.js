@@ -126,9 +126,9 @@
   const records = [...document.querySelectorAll('.bibliography-card')].map(node => {
     const original = node.querySelector('.bibliography-original');
     const record = { node, id: node.id, category: node.dataset.bibliographyCategory };
-    const urls = [...original.querySelectorAll('a[href]')].map(link => link.getAttribute('href')).filter(href => /^https?:\/\//u.test(href));
     const copy = original.cloneNode(true);
-    copy.querySelectorAll('.footnote-ref,.footnote-backref,.source-note-meta,.source-note-link,[data-reader-exclude]').forEach(node => node.remove());
+    copy.querySelectorAll('.footnote-ref,.footnote-backref,.source-note-meta,.source-note-link,.source-mirror,[data-reader-exclude]').forEach(node => node.remove());
+    const urls = [...copy.querySelectorAll('a[href]')].map(link => link.getAttribute('href')).filter(href => /^https?:\/\//u.test(href));
     record.snapshot = { id: record.id, category: record.category,
       label: node.querySelector('.bibliography-permalink').textContent,
       text: normalizeText(copy.textContent), links: [...new Set(urls)] };
