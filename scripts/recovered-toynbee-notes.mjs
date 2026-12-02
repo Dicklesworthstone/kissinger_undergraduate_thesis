@@ -19,6 +19,47 @@ const publishedPassages = new Map([
   ['3', 'p-1ea1f3ea8de8'], ['3_3', 'p-1ea1f3ea8de8-2'],
   ['1_11', 'p-7290113cee1b'], ['1_27', 'p-7290113cee1b-2'],
   ['1_13', 'p-b16da80ce302'], ['1_29', 'p-b16da80ce302-2'],
+  // The thirty-five generic placeholders on printed pp. 54–73 had identical
+  // text. Retain every published paragraph even after restoring the originals.
+  ['sp-3e', 'p-d01088d98f1b'],
+  ['sp-1f', 'p-d01088d98f1b-2'],
+  ['sp-2f', 'p-d01088d98f1b-3'],
+  ['sp-1g', 'p-d01088d98f1b-4'],
+  ['sp-2g', 'p-d01088d98f1b-5'],
+  ['sp-3f', 'p-d01088d98f1b-6'],
+  ['sp-4b', 'p-d01088d98f1b-7'],
+  ['sp-1h', 'p-d01088d98f1b-8'],
+  ['sp-2h', 'p-d01088d98f1b-9'],
+  ['sp-1i', 'p-d01088d98f1b-10'],
+  ['sp-1j', 'p-d01088d98f1b-11'],
+  ['sp-1k', 'p-d01088d98f1b-12'],
+  ['sp-2i', 'p-d01088d98f1b-13'],
+  ['sp-3g', 'p-d01088d98f1b-14'],
+  ['sp-4c', 'p-d01088d98f1b-15'],
+  ['sp-5a', 'p-d01088d98f1b-16'],
+  ['sp-1l', 'p-d01088d98f1b-17'],
+  ['sp-1m', 'p-d01088d98f1b-18'],
+  ['sp-2j', 'p-d01088d98f1b-19'],
+  ['sp-3h', 'p-d01088d98f1b-20'],
+  ['sp-4d', 'p-d01088d98f1b-21'],
+  ['sp-1n', 'p-d01088d98f1b-22'],
+  ['sp-1o', 'p-d01088d98f1b-23'],
+  ['sp-1p', 'p-d01088d98f1b-24'],
+  ['sp-1q', 'p-d01088d98f1b-25'],
+  ['sp-2k', 'p-d01088d98f1b-26'],
+  ['sp-1s', 'p-d01088d98f1b-27'],
+  ['sp-1t', 'p-d01088d98f1b-28'],
+  ['sp-2l', 'p-d01088d98f1b-29'],
+  ['sp-1u', 'p-d01088d98f1b-30'],
+  ['sp-2m', 'p-d01088d98f1b-31'],
+  ['sp-1v', 'p-d01088d98f1b-32'],
+  ['sp-2o', 'p-d01088d98f1b-33'],
+  ['sp-1x', 'p-d01088d98f1b-34'],
+  ['sp-2q', 'p-d01088d98f1b-35'],
+  ['sp-4_3', 'p-420ea760f30f'],
+  ['sp-5_3', 'p-31d4fdecd316'],
+  ['sp-6_3', 'p-ab35b59f1e55-2'],
+  ['sp-7_2', 'p-b594f0b8854e'],
 ]);
 
 const previousReferences = new Map([
@@ -97,6 +138,13 @@ const appendixConclusionLabels = new Map([
   ['ap-p381-1', 'sr-1'], ['ap-p382-1', 'sr-2'], ['ap-p382-2', 'sr-3'],
 ]);
 
+// Printed pp. 74–75: the art, physics and dynasties citations reused the
+// second occurrences of four political notes. Keep their old marker aliases
+// and the later political citations' occurrence suffixes.
+const spenglerSoulLabels = new Map([
+  ['sp-4_3', 'sp-4'], ['sp-5_3', 'sp-5'], ['sp-6_3', 'sp-6'], ['sp-7_2', 'sp-7'],
+]);
+
 export function preserveRecoveredNoteLinks(md) {
   md.core.ruler.before('footnote_tail', 'published_note_coordinates', (state) => {
     const notes = state.env.footnotes;
@@ -106,6 +154,7 @@ export function preserveRecoveredNoteLinks(md) {
     const growth = notes.refs[':to-p181-2'] >= 0 ? growthLabels : new Map();
     const politics = notes.refs[':sp-p132-1'] >= 0;
     const appendix = new Map([...appendixConclusionLabels].filter(([label]) => notes.refs[':' + label] >= 0));
+    const souls = new Map([...spenglerSoulLabels].filter(([label]) => notes.refs[':' + label] >= 0));
     const reassigned = new Map([...spengler, ...kant]);
     const slots = new Set();
     for (const {label} of notes.list) {
@@ -115,12 +164,12 @@ export function preserveRecoveredNoteLinks(md) {
         continue;
       }
       if (!previousReferences.has(label) && !addedNotes.has(label) && !laterNotes.has(label) && !growthAddedNotes.has(label) && !continuationReferences.has(label) && !appendix.has(label)) {
-        slots.add(growth.get(label) || reassigned.get(label) || label);
+        slots.add(souls.get(label) || growth.get(label) || reassigned.get(label) || label);
       }
     }
     // Retain gaps for definitions whose only former reference was incorrect.
     // New note numbers follow the order the corrections were published.
-    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes, ...kant.keys(), ...growth.keys(), ...growthAddedNotes, ...continuationReferences.keys(), ...(politics ? spenglerPoliticsAdded : []), ...appendix.keys()]) {
+    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes, ...kant.keys(), ...growth.keys(), ...growthAddedNotes, ...continuationReferences.keys(), ...(politics ? spenglerPoliticsAdded : []), ...appendix.keys(), ...souls.keys()]) {
       if (notes.refs[':' + label] >= 0) slots.add(label);
     }
     const positions = new Map([...slots].map((label, index) => [label, index]));
@@ -129,7 +178,8 @@ export function preserveRecoveredNoteLinks(md) {
     for (const [newLabel, oldLabel] of reassigned) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1));
     for (const [newLabel, oldLabel] of growth) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
     for (const [newLabel, oldLabel] of appendix) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
-    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set([...growth.values(), ...appendix.values()]), politics };
+    for (const [newLabel, oldLabel] of souls) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
+    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set([...growth.values(), ...appendix.values(), ...souls.values()]), politics };
     notes.list = ordered;
     for (const [index, note] of ordered.entries()) notes.refs[':' + note.label] = index;
     for (const definition of state.env.sourceNoteDefinitions) {

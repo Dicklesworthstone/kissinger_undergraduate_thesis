@@ -842,12 +842,6 @@
       "links": [],
       "references": [
         {
-          "id": "fnref21:1",
-          "passageId": "p-df000f97fa7a",
-          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
-          "text": "Faustian art, too, is an embodiment of this yearning for infinity. Though its early manifestation was architectural, stone with its affirmation of the body could never serve as the final expression of the Western soul. Michelangelo passionately fought with its limitations, each of his creations a battle frozen in stone. But only the advent of perspective painting began to give release. One stands before a Greek fresco, but one sinks into a Rembrandt painting. The depth-experience of the Western culture, which experiences everything as mere centers of gravity in a spatial dynamics is expressed in the Western perspective which directs the position of the spectator and pulls him into its space treatment. But the true Western art, that represents the eternal straining of its restless soul is that of contrapuntal music. This completes the disembodiment of space, expressed the upsoaring drive, filled the cathedrals in Bach and burst beyond into space in Mozart, Haydn and Beethoven. But with Wagner, size is no longer the inward representation of greatness but the dissimulation of its absence and just as Pergamos, it heralds the end of the great tradition."
-        },
-        {
           "id": "fnref21:2",
           "passageId": "p-9600ff82702d",
           "section": "History-as-Intuition (Spengler) › The Development of the Culture",
@@ -862,12 +856,6 @@
       "text": "Spengler op. cit. Vol. II. p. 461.",
       "links": [],
       "references": [
-        {
-          "id": "fnref22:1",
-          "passageId": "p-df000f97fa7a",
-          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
-          "text": "Faustian art, too, is an embodiment of this yearning for infinity. Though its early manifestation was architectural, stone with its affirmation of the body could never serve as the final expression of the Western soul. Michelangelo passionately fought with its limitations, each of his creations a battle frozen in stone. But only the advent of perspective painting began to give release. One stands before a Greek fresco, but one sinks into a Rembrandt painting. The depth-experience of the Western culture, which experiences everything as mere centers of gravity in a spatial dynamics is expressed in the Western perspective which directs the position of the spectator and pulls him into its space treatment. But the true Western art, that represents the eternal straining of its restless soul is that of contrapuntal music. This completes the disembodiment of space, expressed the upsoaring drive, filled the cathedrals in Bach and burst beyond into space in Mozart, Haydn and Beethoven. But with Wagner, size is no longer the inward representation of greatness but the dissimulation of its absence and just as Pergamos, it heralds the end of the great tradition."
-        },
         {
           "id": "fnref22:2",
           "passageId": "p-9600ff82702d",
@@ -884,12 +872,6 @@
       "links": [],
       "references": [
         {
-          "id": "fnref23:1",
-          "passageId": "p-94af35ef8990",
-          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
-          "text": "Faustian natural-science represents a mere mirror of these tendencies. What is felt as God in religious experience, becomes the concept of all-pervasive Force in physics. Where the Apollinian world-feeling consists of a passionate assertion of the bodiliness of its objects, the Western soul tends towards a denial of all substantiality. Space itself is felt as a force, expressed by Newton as gravity and stated by atomic physics in the form of quanta of energy. Natural science becomes ever more esoteric and abstract, dissolving in its hypothesis all sense-experience of phenomenal reality. The infinite space of the universe postulated by astronomy, the endless geological periods are not empirical observations, but a resolve of the soul, that considers the recognition of limits a denial of its existence. It is the spirit that motivated the invention of gun-powder - action-at-a-distance and discovered independently by the Chinese, whose destiny idea is comparable to the Western, at a contemporary stage of development."
-        },
-        {
           "id": "fnref23:2",
           "passageId": "p-06d019218d57",
           "section": "History-as-Intuition (Spengler) › The Development of the Culture",
@@ -904,12 +886,6 @@
       "text": "Spengler op. cit. Vol. II. p. 418.",
       "links": [],
       "references": [
-        {
-          "id": "fnref24:1",
-          "passageId": "p-53b084855311",
-          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
-          "text": "This is the mentality that produces dynasties as the objects of reverence, the embodiment of its feeling of Care, in the political world. Cabinet diplomacy, the determination to master space, the travels of Spanish and Portuguese explorers, the pioneers of the American West, the drive for records of any sort all are emanations of the Faustian will-to-infinity. The immense practicability of the West, that views the whole world as a working hypothesis, and its great symbol the machine as a perpetuum mobile represents the assertion of Mastery over nature which appears in metaphysical shape in the Kantian forms a priori."
-        },
         {
           "id": "fnref24:2",
           "passageId": "p-60d0d7b81b68",
@@ -2316,40 +2292,68 @@
     {
       "label": "sp-4_3",
       "id": "source-note-sp-4_3",
-      "linked": false,
+      "linked": true,
       "text": "Spengler op. cit. Vol. I. p. 241 and p. 330.",
       "links": [],
-      "references": []
+      "references": [
+        {
+          "id": "fnref449",
+          "passageId": "p-df000f97fa7a",
+          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
+          "text": "Faustian art, too, is an embodiment of this yearning for infinity. Though its early manifestation was architectural, stone with its affirmation of the body could never serve as the final expression of the Western soul. Michelangelo passionately fought with its limitations, each of his creations a battle frozen in stone. But only the advent of perspective painting began to give release. One stands before a Greek fresco, but one sinks into a Rembrandt painting. The depth-experience of the Western culture, which experiences everything as mere centers of gravity in a spatial dynamics is expressed in the Western perspective which directs the position of the spectator and pulls him into its space treatment. But the true Western art, that represents the eternal straining of its restless soul is that of contrapuntal music. This completes the disembodiment of space, expressed the upsoaring drive, filled the cathedrals in Bach and burst beyond into space in Mozart, Haydn and Beethoven. But with Wagner, size is no longer the inward representation of greatness but the dissimulation of its absence and just as Pergamos, it heralds the end of the great tradition."
+        }
+      ]
     },
     {
       "label": "sp-5_3",
       "id": "source-note-sp-5_3",
-      "linked": false,
+      "linked": true,
       "text": "Spengler op. cit. Vol. I. p. 291.",
       "links": [],
-      "references": []
+      "references": [
+        {
+          "id": "fnref450",
+          "passageId": "p-df000f97fa7a",
+          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
+          "text": "Faustian art, too, is an embodiment of this yearning for infinity. Though its early manifestation was architectural, stone with its affirmation of the body could never serve as the final expression of the Western soul. Michelangelo passionately fought with its limitations, each of his creations a battle frozen in stone. But only the advent of perspective painting began to give release. One stands before a Greek fresco, but one sinks into a Rembrandt painting. The depth-experience of the Western culture, which experiences everything as mere centers of gravity in a spatial dynamics is expressed in the Western perspective which directs the position of the spectator and pulls him into its space treatment. But the true Western art, that represents the eternal straining of its restless soul is that of contrapuntal music. This completes the disembodiment of space, expressed the upsoaring drive, filled the cathedrals in Bach and burst beyond into space in Mozart, Haydn and Beethoven. But with Wagner, size is no longer the inward representation of greatness but the dissimulation of its absence and just as Pergamos, it heralds the end of the great tradition."
+        }
+      ]
     },
     {
       "label": "sp-6_3",
       "id": "source-note-sp-6_3",
-      "linked": false,
+      "linked": true,
       "text": "Spengler op. cit. Vol. I. p. 385.",
       "links": [],
-      "references": []
+      "references": [
+        {
+          "id": "fnref451",
+          "passageId": "p-94af35ef8990",
+          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
+          "text": "Faustian natural-science represents a mere mirror of these tendencies. What is felt as God in religious experience, becomes the concept of all-pervasive Force in physics. Where the Apollinian world-feeling consists of a passionate assertion of the bodiliness of its objects, the Western soul tends towards a denial of all substantiality. Space itself is felt as a force, expressed by Newton as gravity and stated by atomic physics in the form of quanta of energy. Natural science becomes ever more esoteric and abstract, dissolving in its hypothesis all sense-experience of phenomenal reality. The infinite space of the universe postulated by astronomy, the endless geological periods are not empirical observations, but a resolve of the soul, that considers the recognition of limits a denial of its existence. It is the spirit that motivated the invention of gun-powder - action-at-a-distance and discovered independently by the Chinese, whose destiny idea is comparable to the Western, at a contemporary stage of development."
+        }
+      ]
     },
     {
       "label": "sp-7_2",
       "id": "source-note-sp-7_2",
-      "linked": false,
+      "linked": true,
       "text": "See post Chapter “Politics, Economics, The Machine”.",
       "links": [],
-      "references": []
+      "references": [
+        {
+          "id": "fnref452",
+          "passageId": "p-53b084855311",
+          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
+          "text": "This is the mentality that produces dynasties as the objects of reverence, the embodiment of its feeling of Care, in the political world. Cabinet diplomacy, the determination to master space, the travels of Spanish and Portuguese explorers, the pioneers of the American West, the drive for records of any sort all are emanations of the Faustian will-to-infinity. The immense practicability of the West, that views the whole world as a working hypothesis, and its great symbol the machine as a perpetuum mobile represents the assertion of Mastery over nature which appears in metaphysical shape in the Kantian forms a priori."
+        }
+      ]
     },
     {
       "label": "sp-1f",
       "id": "source-note-sp-1f",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol. I. p. 425.",
       "links": [],
       "references": [
         {
@@ -2364,7 +2368,7 @@
       "label": "sp-1g",
       "id": "source-note-sp-1g",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "See post Chapter: Politics, Economics, the Machine.",
       "links": [],
       "references": [
         {
@@ -2379,7 +2383,7 @@
       "label": "sp-1h",
       "id": "source-note-sp-1h",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol II. p. 106.",
       "links": [],
       "references": [
         {
@@ -2394,7 +2398,7 @@
       "label": "sp-1i",
       "id": "source-note-sp-1i",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler, op. cit. Vol. II. p. 435.",
       "links": [],
       "references": [
         {
@@ -2409,7 +2413,7 @@
       "label": "sp-1j",
       "id": "source-note-sp-1j",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "See post Appendix A, Concepts of Meaning p.",
       "links": [],
       "references": [
         {
@@ -2424,7 +2428,7 @@
       "label": "sp-1k",
       "id": "source-note-sp-1k",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler’s definition of the soul - Vol I. p. 54.",
       "links": [],
       "references": [
         {
@@ -2439,14 +2443,14 @@
       "label": "sp-1l",
       "id": "source-note-sp-1l",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "On test of relevancy - see post - Ch. II The Concepts of Meaning.",
       "links": [],
       "references": [
         {
           "id": "fnref69",
-          "passageId": "p-babb97a87382",
+          "passageId": "p-793f280a6fa3",
           "section": "History-as-Intuition (Spengler) › The Development of the Culture",
-          "text": "As a matter of fact, Spengler is hard put to find uniformity, even between the Classical and Western Cultures, resulting in the definition of the Athenian poli as the Classical equivalent of dynastic feeling. But granting Spengler’s thesis of identical political institutionalization two conclusions seem inescapable. To begin with, reality as an emanation of the Ego may not present totally different aspects to each culture, but contain a modicum of continuity of problemation. In this sense significance attaches not only to the newly adopted symbols, not only to the “Great renunciation” but also to the taking over of symbols and institutions and their recurrence at similar stages of development."
+          "text": "Furthermore, Spengler’s empirical data is confined almost exclusively to the Apollinian, Magian and Faustian cultures, with contemporary periods in other cultures frequently merely postulated. The very possibility of making an analysis of the “soul” of a culture implies a degree of inner correlation. The divergences between the cultures may merely hide an underlying unity, expressing itself in a continuity of problemation. These problems emerge more clearly in Spengler’s elaboration of the souls of the Culture."
         }
       ]
     },
@@ -2454,7 +2458,7 @@
       "label": "sp-1m",
       "id": "source-note-sp-1m",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "In order to maintain the unity of Spengler’s development, I have placed all my comments, post at the end of the section Magian soul.",
       "links": [],
       "references": [
         {
@@ -2469,7 +2473,7 @@
       "label": "sp-1n",
       "id": "source-note-sp-1n",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. - Vol. I. p. 301.",
       "links": [],
       "references": [
         {
@@ -2484,7 +2488,7 @@
       "label": "sp-1o",
       "id": "source-note-sp-1o",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. - Vol. I. p. 54.",
       "links": [],
       "references": [
         {
@@ -2499,7 +2503,7 @@
       "label": "sp-1p",
       "id": "source-note-sp-1p",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol. I. p. 316.",
       "links": [],
       "references": [
         {
@@ -2514,7 +2518,7 @@
       "label": "sp-1q",
       "id": "source-note-sp-1q",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol. I. p. 316.",
       "links": [],
       "references": [
         {
@@ -2529,7 +2533,7 @@
       "label": "sp-1s",
       "id": "source-note-sp-1s",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol. II. p. 407.",
       "links": [],
       "references": [
         {
@@ -2544,7 +2548,7 @@
       "label": "sp-1t",
       "id": "source-note-sp-1t",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "No inner relation to the Classical Mind.",
       "links": [],
       "references": [
         {
@@ -2559,7 +2563,7 @@
       "label": "sp-1u",
       "id": "source-note-sp-1u",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler - op. cit. Vol I. p. 186.",
       "links": [],
       "references": [
         {
@@ -2574,7 +2578,7 @@
       "label": "sp-1v",
       "id": "source-note-sp-1v",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spongler op. cit. Vol I. p. 290.",
       "links": [],
       "references": [
         {
@@ -2589,7 +2593,7 @@
       "label": "sp-1x",
       "id": "source-note-sp-1x",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol. II p. 294.",
       "links": [],
       "references": [
         {
@@ -2604,7 +2608,7 @@
       "label": "sp-2f",
       "id": "source-note-sp-2f",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol. II. p. 310.",
       "links": [],
       "references": [
         {
@@ -2619,7 +2623,7 @@
       "label": "sp-2g",
       "id": "source-note-sp-2g",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "See post Chapter: Politics, Economics, the Machine.",
       "links": [],
       "references": [
         {
@@ -2634,7 +2638,7 @@
       "label": "sp-2h",
       "id": "source-note-sp-2h",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol II. p. 108.",
       "links": [],
       "references": [
         {
@@ -2649,7 +2653,7 @@
       "label": "sp-2i",
       "id": "source-note-sp-2i",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler Vol II. op. cit. p. 418.",
       "links": [],
       "references": [
         {
@@ -2664,7 +2668,7 @@
       "label": "sp-2j",
       "id": "source-note-sp-2j",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol. I. p. 94.",
       "links": [],
       "references": [
         {
@@ -2679,7 +2683,7 @@
       "label": "sp-2k",
       "id": "source-note-sp-2k",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol. I. p. 311.",
       "links": [],
       "references": [
         {
@@ -2694,7 +2698,7 @@
       "label": "sp-2l",
       "id": "source-note-sp-2l",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol. I. p. 336.",
       "links": [],
       "references": [
         {
@@ -2709,7 +2713,7 @@
       "label": "sp-2m",
       "id": "source-note-sp-2m",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler - op. cit. Vol II. p. 288.",
       "links": [],
       "references": [
         {
@@ -2724,7 +2728,7 @@
       "label": "sp-2o",
       "id": "source-note-sp-2o",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol II. p. 292.",
       "links": [],
       "references": [
         {
@@ -2739,7 +2743,7 @@
       "label": "sp-2q",
       "id": "source-note-sp-2q",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol II. p. 295.",
       "links": [],
       "references": [
         {
@@ -2754,7 +2758,7 @@
       "label": "sp-3e",
       "id": "source-note-sp-3e",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol. I. p. 417.",
       "links": [],
       "references": [
         {
@@ -2769,7 +2773,7 @@
       "label": "sp-3f",
       "id": "source-note-sp-3f",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol II. p. 105.",
       "links": [],
       "references": [
         {
@@ -2784,7 +2788,7 @@
       "label": "sp-3g",
       "id": "source-note-sp-3g",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Or morpologous as Spengler call functional inter-relationship.",
       "links": [],
       "references": [
         {
@@ -2799,7 +2803,7 @@
       "label": "sp-3h",
       "id": "source-note-sp-3h",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol. II. p. 311.",
       "links": [],
       "references": [
         {
@@ -2814,7 +2818,7 @@
       "label": "sp-4b",
       "id": "source-note-sp-4b",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol II. p. 106.",
       "links": [],
       "references": [
         {
@@ -2829,7 +2833,7 @@
       "label": "sp-4c",
       "id": "source-note-sp-4c",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol I. p. 125.",
       "links": [],
       "references": [
         {
@@ -2844,7 +2848,7 @@
       "label": "sp-4d",
       "id": "source-note-sp-4d",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spengler op. cit. Vol. I. p. 298.",
       "links": [],
       "references": [
         {
@@ -2859,7 +2863,7 @@
       "label": "sp-5a",
       "id": "source-note-sp-5a",
       "linked": true,
-      "text": "Spengler, The Decline of the West (op. cit.).",
+      "text": "Spenger op.cit. Vol II. p. 296.",
       "links": [],
       "references": [
         {
@@ -9042,6 +9046,240 @@
       "leaf": 48,
       "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n48/mode/1up"
     },
+    "fnref53": {
+      "page": 54,
+      "number": 3,
+      "leaf": 58,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n58/mode/1up"
+    },
+    "fnref54": {
+      "page": 55,
+      "number": 1,
+      "leaf": 59,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n59/mode/1up"
+    },
+    "fnref55": {
+      "page": 55,
+      "number": 2,
+      "leaf": 59,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n59/mode/1up"
+    },
+    "fnref56": {
+      "page": 56,
+      "number": 1,
+      "leaf": 60,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n60/mode/1up"
+    },
+    "fnref57": {
+      "page": 56,
+      "number": 2,
+      "leaf": 60,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n60/mode/1up"
+    },
+    "fnref58": {
+      "page": 56,
+      "number": 3,
+      "leaf": 60,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n60/mode/1up"
+    },
+    "fnref59": {
+      "page": 56,
+      "number": 4,
+      "leaf": 60,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n60/mode/1up"
+    },
+    "fnref60": {
+      "page": 57,
+      "number": 1,
+      "leaf": 61,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n61/mode/1up"
+    },
+    "fnref61": {
+      "page": 57,
+      "number": 2,
+      "leaf": 61,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n61/mode/1up"
+    },
+    "fnref62": {
+      "page": 58,
+      "number": 1,
+      "leaf": 62,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n62/mode/1up"
+    },
+    "fnref63": {
+      "page": 59,
+      "number": 1,
+      "leaf": 63,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n63/mode/1up"
+    },
+    "fnref64": {
+      "page": 60,
+      "number": 1,
+      "leaf": 64,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n64/mode/1up"
+    },
+    "fnref65": {
+      "page": 60,
+      "number": 2,
+      "leaf": 64,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n64/mode/1up"
+    },
+    "fnref66": {
+      "page": 60,
+      "number": 3,
+      "leaf": 64,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n64/mode/1up"
+    },
+    "fnref67": {
+      "page": 60,
+      "number": 4,
+      "leaf": 64,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n64/mode/1up"
+    },
+    "fnref68": {
+      "page": 60,
+      "number": 5,
+      "leaf": 64,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n64/mode/1up"
+    },
+    "fnref69": {
+      "page": 61,
+      "number": 1,
+      "leaf": 65,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n65/mode/1up"
+    },
+    "fnref70": {
+      "page": 62,
+      "number": 1,
+      "leaf": 66,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n66/mode/1up"
+    },
+    "fnref71": {
+      "page": 62,
+      "number": 2,
+      "leaf": 66,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n66/mode/1up"
+    },
+    "fnref72": {
+      "page": 62,
+      "number": 3,
+      "leaf": 66,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n66/mode/1up"
+    },
+    "fnref73": {
+      "page": 62,
+      "number": 4,
+      "leaf": 66,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n66/mode/1up"
+    },
+    "fnref74": {
+      "page": 63,
+      "number": 1,
+      "leaf": 67,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n67/mode/1up"
+    },
+    "fnref75": {
+      "page": 64,
+      "number": 1,
+      "leaf": 68,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n68/mode/1up"
+    },
+    "fnref76": {
+      "page": 65,
+      "number": 1,
+      "leaf": 69,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n69/mode/1up"
+    },
+    "fnref77": {
+      "page": 66,
+      "number": 1,
+      "leaf": 70,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n70/mode/1up"
+    },
+    "fnref78": {
+      "page": 66,
+      "number": 2,
+      "leaf": 70,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n70/mode/1up"
+    },
+    "fnref82": {
+      "page": 68,
+      "number": 1,
+      "leaf": 72,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n72/mode/1up"
+    },
+    "fnref83": {
+      "page": 69,
+      "number": 1,
+      "leaf": 73,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n73/mode/1up"
+    },
+    "fnref84": {
+      "page": 69,
+      "number": 2,
+      "leaf": 73,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n73/mode/1up"
+    },
+    "fnref85": {
+      "page": 70,
+      "number": 1,
+      "leaf": 74,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n74/mode/1up"
+    },
+    "fnref86": {
+      "page": 70,
+      "number": 2,
+      "leaf": 74,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n74/mode/1up"
+    },
+    "fnref88": {
+      "page": 72,
+      "number": 1,
+      "leaf": 76,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n76/mode/1up"
+    },
+    "fnref89": {
+      "page": 72,
+      "number": 2,
+      "leaf": 76,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n76/mode/1up"
+    },
+    "fnref91": {
+      "page": 73,
+      "number": 1,
+      "leaf": 77,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n77/mode/1up"
+    },
+    "fnref92": {
+      "page": 73,
+      "number": 2,
+      "leaf": 77,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n77/mode/1up"
+    },
+    "fnref449": {
+      "page": 74,
+      "number": 1,
+      "leaf": 78,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n78/mode/1up"
+    },
+    "fnref450": {
+      "page": 74,
+      "number": 2,
+      "leaf": 78,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n78/mode/1up"
+    },
+    "fnref451": {
+      "page": 74,
+      "number": 3,
+      "leaf": 78,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n78/mode/1up"
+    },
+    "fnref452": {
+      "page": 75,
+      "number": 1,
+      "leaf": 79,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n79/mode/1up"
+    },
     "fnref416": {
       "page": 96,
       "number": 1,
@@ -9539,6 +9777,24 @@
       "number": 2,
       "leaf": 186,
       "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n186/mode/1up"
+    },
+    "fnref446": {
+      "page": 381,
+      "number": 1,
+      "leaf": 391,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n391/mode/1up"
+    },
+    "fnref447": {
+      "page": 382,
+      "number": 1,
+      "leaf": 392,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n392/mode/1up"
+    },
+    "fnref448": {
+      "page": 382,
+      "number": 2,
+      "leaf": 392,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n392/mode/1up"
     }
   }
 }

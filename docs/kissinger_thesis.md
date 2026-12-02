@@ -336,7 +336,7 @@ But after a period of easy optimism when both critical philosophy and scientific
 
 Yet where the early religion was the grand symbolism of an emerging soul, the citizen of the Megalopolis, with the cosmic beat in him ever decreasing clings desperately to his cults, his Theosophy, his religious fads. In the Springtime reason was felt as a support of faith, in the maturity faith was conceived as subject to critical analysis and an enlightened waking-consciousness sought to find its own position towards-life (Weltanschauung), but now faith alone is the criterion. The flight from reason prevails, the belief that there is some mystic constitution of actuality as to which formal proofs are barren.[^sp-2f]
 
-As the Culture turns itself into a civilization and the masses of the world-city seek to find release from the polarities in their soul in Panem et circenses, in nigger-dances and sports, Caesarism emerges in the political organization replacing democracy which has become an empty shell and ending the dictatorship of money which is by now the real master of political life.[^sp-1g] [^sp-2g] It represents the eventual triumph of the blood, of being, over the strained waking-consciousness of the Megapolis. Pure power, the coursing rhythm of ever-becoming re-assert themselves and despite traditional trappings, even because of them, a formless force permeates all aspects of political life.
+As the Culture turns itself into a civilization and the masses of the world-city seek to find release from the polarities in their soul in Panem et circenses, in nigger-dances and sports, Caesarism[^sp-1g] emerges in the political organization replacing democracy which has become an empty shell and ending the dictatorship of money which is by now the real master of political life.[^sp-2g] It represents the eventual triumph of the blood, of being, over the strained waking-consciousness of the Megapolis. Pure power, the coursing rhythm of ever-becoming re-assert themselves and despite traditional trappings, even because of them, a formless force permeates all aspects of political life.
 
 Nothing, according to Spengler, can save the dying civilization. The sterility of all late man ensues, a metaphysical turn towards death.[^sp-3f] The tragic symbolism which in Shakespeare could lift an incident into a destiny has in Ibsen become the problemation of social events. Woman, whom the man of the Spring-time culture conceives as the mother of his children constitutes for the Cosmopolitan a companion for life, an object for the blending of dispositions. No attempt, however frantic can arrest the decline in population. Neither the marriage laws of Augustus, nor the wholesale adoptions, nor the incessant implantation of barbarians, availed to check this process in the Hellenic world.[^sp-4b]
 
@@ -350,9 +350,9 @@ Yet the brilliance of this picture and its in many ways psychological depth, can
 
 Each Culture not only goes through similar phases of youth, maturity, age and decline but its political and artistic embodiment at each stage is identical.[^sp-3g] This too is difficult to accept. If each soul constitutes a counter-concept to the world and its life-span represents the gradual realization of its immanence, one would expect the historical development to differ according to the vision of its environment and the idea attempted to be actualized. Though everything organic has its periods of youth, growth and decay, these phenomena do not embody themselves in identical form. "Western History was willed and Classical history happened"[^sp-4c] means nothing if we postulate the necessity of a political development that has the same political organization at each stage.[^sp-5a]
 
-As a matter of fact, Spengler is hard put to find uniformity, even between the Classical and Western Cultures, resulting in the definition of the Athenian poli as the Classical equivalent of dynastic feeling. But granting Spengler's thesis of identical political institutionalization two conclusions seem inescapable. To begin with, reality as an emanation of the Ego may not present totally different aspects to each culture, but contain a modicum of continuity of problemation. In this sense significance attaches not only to the newly adopted symbols, not only to the "Great renunciation" but also to the taking over of symbols and institutions and their recurrence at similar stages of development.[^sp-1l]
+As a matter of fact, Spengler is hard put to find uniformity, even between the Classical and Western Cultures, resulting in the definition of the Athenian poli as the Classical equivalent of dynastic feeling. But granting Spengler's thesis of identical political institutionalization two conclusions seem inescapable. To begin with, reality as an emanation of the Ego may not present totally different aspects to each culture, but contain a modicum of continuity of problemation. In this sense significance attaches not only to the newly adopted symbols, not only to the "Great renunciation" but also to the taking over of symbols and institutions and their recurrence at similar stages of development.
 
-Furthermore, Spengler's empirical data is confined almost exclusively to the Apollinian, Magian and Faustian cultures, with contemporary periods in other cultures frequently merely postulated. The very possibility of making an analysis of the "soul" of a culture implies a degree of inner correlation. The divergences between the cultures may merely hide an underlying unity, expressing itself in a continuity of problemation. These problems emerge more clearly in Spengler's elaboration of the souls of the Culture.
+Furthermore, Spengler's empirical data[^sp-1l] is confined almost exclusively to the Apollinian, Magian and Faustian cultures, with contemporary periods in other cultures frequently merely postulated. The very possibility of making an analysis of the "soul" of a culture implies a degree of inner correlation. The divergences between the cultures may merely hide an underlying unity, expressing itself in a continuity of problemation. These problems emerge more clearly in Spengler's elaboration of the souls of the Culture.
 
 The Souls of the Culture - The Apollinian Soul - Image.[^sp-1m]
 
@@ -370,7 +370,7 @@ Since the waking-consciousness arrives at self-knowledge through the experience 
 
 The Classical or Apollinian soul conceived of existence as exhausting itself in a pure present against the background of the Golden Age. Its passionate denial of infinity came to expression at its inception in the great refusal to take over the form-world and architectural style of the Minoan world. Suddenly, about 1100 B.C., with the emergence of the Mycenaean culture great architecture ceased. The barrow for the burial of the dead - is supplanted by the burning of the corpses. Wood replaces stone as building-material despite an abundance of quarries in Hellas. Existence consists of a denial of infinity, an emphasis on pure being. Thucydides ([History of the Peloponnesian War](https://www.gutenberg.org/ebooks/7142 "Project Gutenberg")) states in his "History of the Peloponnesian War" that before the year 400, his time, not much of importance had happened in Greece.
 
-Life, in the Apollinian world constituted a spiritual static.[^sp-1p] The Greek word for personality is persona which does not express the concept of character but describes the public mien, the "gesture" of its carrier. The ideal of the Classical was Cosmos, the perfectly defined, absolute Ent, in opposition to which space was felt, not as a challenge, but as Non-Ent, Chaos, the not-yet-formed. The self asserting Ego of the Western culture, or its forceful, all-pervasive God would have been equally alien to the Apollinian world-feeling. Man as a body achieves reality through his relation to other bodies, with the Gods as the upper limit and the slave as the lower. This explains Aristotle's [Politics](https://www.gutenberg.org/ebooks/6762 "Project Gutenberg") statement that only a fool or a God could live alone and makes the idea of an Athenian Robinson Crusoe unthinkable.[^sp-1q] The Gods were merely perfectly formed bodies of more than average powers, though equally subject with other bodies to the blind working of Tyche. Zeus in the [Iliad](https://www.gutenberg.org/ebooks/6130 "Project Gutenberg") holds up the scale, not to determine, but to learn Hector's fate.
+Life, in the Apollinian world constituted a spiritual static. The Greek word for personality is persona[^sp-1p] which does not express the concept of character but describes the public mien, the "gesture" of its carrier. The ideal of the Classical was Cosmos, the perfectly defined, absolute Ent, in opposition to which space was felt, not as a challenge, but as Non-Ent, Chaos, the not-yet-formed. The self asserting Ego of the Western culture, or its forceful, all-pervasive God would have been equally alien to the Apollinian world-feeling. Man as a body achieves reality through his relation to other bodies, with the Gods as the upper limit and the slave as the lower. This explains Aristotle's [Politics](https://www.gutenberg.org/ebooks/6762 "Project Gutenberg") statement that only a fool or a God could live alone and makes the idea of an Athenian Robinson Crusoe unthinkable.[^sp-1q] The Gods were merely perfectly formed bodies of more than average powers, though equally subject with other bodies to the blind working of Tyche. Zeus in the [Iliad](https://www.gutenberg.org/ebooks/6130 "Project Gutenberg") holds up the scale, not to determine, but to learn Hector's fate.
 
 The Platonic conception of the soul, as a sum of excellent parts, with Reason in the Olympian commanding position, emerges as the classical image just as its yearning for concreteness constructed a scientific theory of static mechanics. The problem of the relation between the knower and the known Plato resolved as a matter-of-course into a passage of knowledge to the recipient. His captives in the cave were really captives, objects of the light from the common sun, not - as in Kant egos - imposing their forms on the world, not suns themselves irradiating the universe.[^sp-2k]
 
@@ -400,19 +400,19 @@ Care, the determination to prevail extending in time both into the past and into
 
 Yet this world of purity, bliss and happiness involved at the same time the counter-creation of the early Gothic - the realm of the Devil, who throughout Mary's world of infinite understanding, was lurking in the background ever ready, to tempt, to lead astray, to destroy the soul. Only the late condition of his culture prevents Western Man - according to Spengler - from understanding the terrible fear that then hung over humanity, of stumbling into the abyss. There were witches sabbaths and black magic, night feast on mountain-tops and charm-formula. A pitiless, constant war had to be waged against the prince from Hell and his fallen angels. "Wretches confessed to witchcraft, sincerely imagining it to be true and inquisitors with tears in their eyes sentenced them to the Pyre, for it was Hell, not death, that humanity feared."[^sp-2n]
 
-This explains the sense of guilt that permeates all Gothic longing. The cathedrals rose ever more pleadingly towards heaven, the vaulting turned into hands folded in prayer and little help came to man through the stained windows into the semi-darkness of the naves. Man was a lonely Ego, lost in the infinite, with the powers of darkness-all-around. "For Magian man heaven was impending, but to the Faustian heaven was infinitely far."[^sp-1v] There arose the ever finer differentiation of notions, the desire to lose selfness, the universal cry for the Grace that unbinds the will.[^sp-2o]
+This explains the sense of guilt that permeates all Gothic longing. The cathedrals rose ever more pleadingly towards heaven, the vaulting turned into hands folded in prayer and little help came to man through the stained windows into the semi-darkness of the naves.[^sp-1v] Man was a lonely Ego, lost in the infinite, with the powers of darkness-all-around. "For Magian man heaven was impending, but to the Faustian heaven was infinitely far." There arose the ever finer differentiation of notions, the desire to lose selfness, the universal cry for the Grace that unbinds the will.[^sp-2o]
 
 To be able to will freely is the highest desire of Faustian transcendence. The sacraments elevated into dogma by the Lateran Council of 1215, mean in their deepest significance the unbinding of the will. The transformation of the meaning of the altar sacrament into an assertion of free being results - the conception of the one who sacrificed himself to insure for his own freedom to will.[^sp-3j]
 
-The sacrament of Contrition represents the noblest manifestation of the Faustian world-longing. Baptism one receives by virtue of one's humanity, contrition is the recognition of the uniqueness of the personality, which alone determines the value of the act. Each man can search only his own conscience. The release and bliss given by this sacrament constitutes one of the profoundest creations of all religious effort, a release from the dark clouds of unresolved doubts that ever remain in the big crisis of life. The insecurity resulting from the decline of this sacrament caused the Mary world of light to fade out. Only the world of the devil remained. "The concept of the priesthood of all believers, is one to which a few strong souls can win through, but only as the part of priesthood that involves duties not powers, for no man ever confesses to himself with the inward certainty of absolution."[^sp-1x] So the Faustian yearning for release from its longing, for an expression of its conviction that "tout comprendre c'est tout pardonner", to overcome the inner warfare within its soul, calls on its contemporaries instead of the infinite as judges and priests.[^sp-2q] Thus is born the autobiographical art of Rembrandt's self-portraits, of Bach's and above all Beethoven's music, each a confession of a tortured soul seeking release. But in this tension, too, the concern with the Ego causes a loss of the felt unity of the universe, a symptom of the beginning of the "Late" stage of the Culture.
+The sacrament of Contrition represents the noblest manifestation of the Faustian world-longing. Baptism one receives by virtue of one's humanity, contrition is the recognition of the uniqueness of the personality, which alone determines the value of the act. Each man can search only his own conscience. The release and bliss given by this sacrament constitutes one of the profoundest creations of all religious effort, a release from the dark clouds of unresolved doubts that ever remain in the big crisis of life. The insecurity resulting from the decline of this sacrament caused the Mary world of light to fade out. Only the world of the devil remained.[^sp-1x] "The concept of the priesthood of all believers, is one to which a few strong souls can win through, but only as the part of priesthood that involves duties not powers, for no man ever confesses to himself with the inward certainty of absolution."[^sp-2q] So the Faustian yearning for release from its longing, for an expression of its conviction that "tout comprendre c'est tout pardonner", to overcome the inner warfare within its soul, calls on its contemporaries instead of the infinite as judges and priests. Thus is born the autobiographical art of Rembrandt's self-portraits, of Bach's and above all Beethoven's music, each a confession of a tortured soul seeking release. But in this tension, too, the concern with the Ego causes a loss of the felt unity of the universe, a symptom of the beginning of the "Late" stage of the Culture.
 
 Thus arises the Faustian feeling that evaluates the act with reference to the doer not the deed, the psychology that sees forces of willing, feeling, thinking striving for dominance in a dynamic cosmology.
 
-Faustian art, too, is an embodiment of this yearning for infinity. Though its early manifestation was architectural, stone with its affirmation of the body could never serve as the final expression of the Western soul. Michelangelo passionately fought with its limitations, each of his creations a battle frozen in stone. But only the advent of perspective painting began to give release. One stands before a Greek fresco, but one sinks into a Rembrandt painting. The depth-experience of the Western culture, which experiences everything as mere centers of gravity in a spatial dynamics is expressed in the Western perspective which directs the position of the spectator and pulls him into its space treatment.[^sp-4] But the true Western art, that represents the eternal straining of its restless soul is that of contrapuntal music. This completes the disembodiment of space, expressed the upsoaring drive, filled the cathedrals in Bach and burst beyond into space in Mozart, Haydn and Beethoven. But with Wagner, size is no longer the inward representation of greatness but the dissimulation of its absence and just as Pergamos, it heralds the end of the great tradition.[^sp-5]
+Faustian art, too, is an embodiment of this yearning for infinity. Though its early manifestation was architectural, stone with its affirmation of the body could never serve as the final expression of the Western soul. Michelangelo passionately fought with its limitations, each of his creations a battle frozen in stone. But only the advent of perspective painting began to give release. One stands before a Greek fresco, but one sinks into a Rembrandt painting. The depth-experience of the Western culture, which experiences everything as mere centers of gravity in a spatial dynamics is expressed in the Western perspective which directs the position of the spectator and pulls him into its space treatment.[^sp-4_3] But the true Western art, that represents the eternal straining of its restless soul is that of contrapuntal music. This completes the disembodiment of space, expressed the upsoaring drive, filled the cathedrals in Bach and burst beyond into space in Mozart, Haydn and Beethoven. But with Wagner, size is no longer the inward representation of greatness but the dissimulation of its absence[^sp-5_3] and just as Pergamos, it heralds the end of the great tradition.
 
-Faustian natural-science represents a mere mirror of these tendencies. What is felt as God in religious experience, becomes the concept of all-pervasive Force in physics. Where the Apollinian world-feeling consists of a passionate assertion of the bodiliness of its objects, the Western soul tends towards a denial of all substantiality. Space itself is felt as a force, expressed by Newton as gravity and stated by atomic physics in the form of quanta of energy.[^sp-6] Natural science becomes ever more esoteric and abstract, dissolving in its hypothesis all sense-experience of phenomenal reality. The infinite space of the universe postulated by astronomy, the endless geological periods are not empirical observations, but a resolve of the soul, that considers the recognition of limits a denial of its existence. It is the spirit that motivated the invention of gun-powder - action-at-a-distance and discovered independently by the Chinese, whose destiny idea is comparable to the Western, at a contemporary stage of development.
+Faustian natural-science represents a mere mirror of these tendencies. What is felt as God in religious experience, becomes the concept of all-pervasive Force in physics. Where the Apollinian world-feeling consists of a passionate assertion of the bodiliness of its objects, the Western soul tends towards a denial of all substantiality. Space itself is felt as a force, expressed by Newton as gravity and stated by atomic physics in the form of quanta of energy.[^sp-6_3] Natural science becomes ever more esoteric and abstract, dissolving in its hypothesis all sense-experience of phenomenal reality. The infinite space of the universe postulated by astronomy, the endless geological periods are not empirical observations, but a resolve of the soul, that considers the recognition of limits a denial of its existence. It is the spirit that motivated the invention of gun-powder - action-at-a-distance and discovered independently by the Chinese, whose destiny idea is comparable to the Western, at a contemporary stage of development.
 
-This is the mentality that produces dynasties as the objects of reverence, the embodiment of its feeling of Care, in the political world.[^sp-7] Cabinet diplomacy, the determination to master space, the travels of Spanish and Portuguese explorers, the pioneers of the American West, the drive for records of any sort all are emanations of the Faustian will-to-infinity. The immense practicability of the West, that views the whole world as a working hypothesis, and its great symbol the machine as a perpetuum mobile represents the assertion of Mastery over nature which appears in metaphysical shape in the Kantian forms a priori.
+This is the mentality that produces dynasties as the objects of reverence, the embodiment of its feeling of Care, in the political world.[^sp-7_2] Cabinet diplomacy, the determination to master space, the travels of Spanish and Portuguese explorers, the pioneers of the American West, the drive for records of any sort all are emanations of the Faustian will-to-infinity. The immense practicability of the West, that views the whole world as a working hypothesis, and its great symbol the machine as a perpetuum mobile represents the assertion of Mastery over nature which appears in metaphysical shape in the Kantian forms a priori.
 
 The Faustian will-to-power expresses the inner need of a Culture that recognizes toleration only as the non-interference with a field of activity, which ever attempts to impose its views on behalf of mankind. This accounts for the loneliness of Faustian man, of which [King Lear](https://www.gutenberg.org/ebooks/100 "Project Gutenberg") on the Heath buffeted by man and Nature, and [Hamlet](https://www.gutenberg.org/ebooks/100 "Project Gutenberg") are the tragic exponents. Where the lament of the hero expresses the essence of the Apollinian dramatic intention the inner distance of Shakespearean heroes is unbridgeable.
 
@@ -860,45 +860,45 @@ And so the poetic beauty of Spengler's psychology presents a challenge for other
 
 [^sp-7_2]: See post Chapter "[Politics, Economics, The Machine](#p-3bf01fd2fad1)".
 
-[^sp-1f]: Spengler, The Decline of the West (op. cit.).
-[^sp-1g]: Spengler, The Decline of the West (op. cit.).
-[^sp-1h]: Spengler, The Decline of the West (op. cit.).
-[^sp-1i]: Spengler, The Decline of the West (op. cit.).
-[^sp-1j]: Spengler, The Decline of the West (op. cit.).
-[^sp-1k]: Spengler, The Decline of the West (op. cit.).
-[^sp-1l]: Spengler, The Decline of the West (op. cit.).
-[^sp-1m]: Spengler, The Decline of the West (op. cit.).
-[^sp-1n]: Spengler, The Decline of the West (op. cit.).
-[^sp-1o]: Spengler, The Decline of the West (op. cit.).
-[^sp-1p]: Spengler, The Decline of the West (op. cit.).
-[^sp-1q]: Spengler, The Decline of the West (op. cit.).
-[^sp-1s]: Spengler, The Decline of the West (op. cit.).
-[^sp-1t]: Spengler, The Decline of the West (op. cit.).
-[^sp-1u]: Spengler, The Decline of the West (op. cit.).
-[^sp-1v]: Spengler, The Decline of the West (op. cit.).
-[^sp-1x]: Spengler, The Decline of the West (op. cit.).
+[^sp-1f]: Spengler op. cit. Vol. I. p. 425.
+[^sp-1g]: See post Chapter: [Politics, Economics, the Machine](#p-3bf01fd2fad1).
+[^sp-1h]: Spengler op. cit. Vol II. p. 106.
+[^sp-1i]: Spengler, op. cit. Vol. II. p. 435.
+[^sp-1j]: See post [Appendix A, Concepts of Meaning](#appendix) p.
+[^sp-1k]: Spengler's definition of the soul - Vol I. p. 54.
+[^sp-1l]: On test of relevancy - see post - Ch. II [The Concepts of Meaning](#appendix).
+[^sp-1m]: In order to maintain the unity of Spengler's development, I have placed all my comments, post at the end of the section [Magian soul](#p-9f27f59af8fa).
+[^sp-1n]: Spengler op. cit. - Vol. I. p. 301.
+[^sp-1o]: Spengler op. cit. - Vol. I. p. 54.
+[^sp-1p]: Spengler op. cit. Vol. I. p. 316.
+[^sp-1q]: Spengler op. cit. Vol. I. p. 316.
+[^sp-1s]: Spengler op. cit. Vol. II. p. 407.
+[^sp-1t]: No inner relation to the Classical Mind.
+[^sp-1u]: Spengler - op. cit. Vol I. p. 186.
+[^sp-1v]: Spongler op. cit. Vol I. p. 290.
+[^sp-1x]: Spengler op. cit. Vol. II p. 294.
 
-[^sp-2f]: Spengler, The Decline of the West (op. cit.).
-[^sp-2g]: Spengler, The Decline of the West (op. cit.).
-[^sp-2h]: Spengler, The Decline of the West (op. cit.).
-[^sp-2i]: Spengler, The Decline of the West (op. cit.).
-[^sp-2j]: Spengler, The Decline of the West (op. cit.).
-[^sp-2k]: Spengler, The Decline of the West (op. cit.).
-[^sp-2l]: Spengler, The Decline of the West (op. cit.).
-[^sp-2m]: Spengler, The Decline of the West (op. cit.).
-[^sp-2o]: Spengler, The Decline of the West (op. cit.).
-[^sp-2q]: Spengler, The Decline of the West (op. cit.).
+[^sp-2f]: Spengler op. cit. Vol. II. p. 310.
+[^sp-2g]: See post Chapter: [Politics, Economics, the Machine](#p-3bf01fd2fad1).
+[^sp-2h]: Spengler op. cit. Vol II. p. 108.
+[^sp-2i]: Spengler Vol II. op. cit. p. 418.
+[^sp-2j]: Spengler op. cit. Vol. I. p. 94.
+[^sp-2k]: Spengler op. cit. Vol. I. p. 311.
+[^sp-2l]: Spengler op. cit. Vol. I. p. 336.
+[^sp-2m]: Spengler - op. cit. Vol II. p. 288.
+[^sp-2o]: Spengler op. cit. Vol II. p. 292.
+[^sp-2q]: Spengler op. cit. Vol II. p. 295.
 
-[^sp-3e]: Spengler, The Decline of the West (op. cit.).
-[^sp-3f]: Spengler, The Decline of the West (op. cit.).
-[^sp-3g]: Spengler, The Decline of the West (op. cit.).
-[^sp-3h]: Spengler, The Decline of the West (op. cit.).
+[^sp-3e]: Spengler op. cit. Vol. I. p. 417.
+[^sp-3f]: Spengler op. cit. Vol II. p. 105.
+[^sp-3g]: Or morpologous as Spengler call functional inter-relationship.
+[^sp-3h]: Spengler op. cit. Vol. II. p. 311.
 
-[^sp-4b]: Spengler, The Decline of the West (op. cit.).
-[^sp-4c]: Spengler, The Decline of the West (op. cit.).
-[^sp-4d]: Spengler, The Decline of the West (op. cit.).
+[^sp-4b]: Spengler op. cit. Vol II. p. 106.
+[^sp-4c]: Spengler op. cit. Vol I. p. 125.
+[^sp-4d]: Spengler op. cit. Vol. I. p. 298.
 
-[^sp-5a]: Spengler, The Decline of the West (op. cit.).
+[^sp-5a]: Spenger op.cit. Vol II. p. 296.
 
 ## History-as-an-Empirical-Science (Toynbee)
 

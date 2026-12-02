@@ -54,6 +54,8 @@ test('the two opening Spengler sections cite the nineteen notes printed on their
     assert.ok(html.includes('id="fn' + (17 + number) + '" class="footnote-item" data-source-note="sp-' + number + '"'));
     assert.ok(html.includes('id="fnref' + (17 + number) + ':1"'));
   }
-  assert.ok(html.includes('href="#fn21" id="fnref21:1"'));
-  assert.ok(html.includes('href="#fnref21:1" class="footnote-backref"'));
+  // The repaired art citation retains :1 as an alias; the later political
+  // citation keeps its published occurrence :2.
+  assert.ok(html.includes('href="#fn21" id="fnref21:2"'));
+  assert.ok(html.includes('href="#fnref21:2" class="footnote-backref"'));
 });
