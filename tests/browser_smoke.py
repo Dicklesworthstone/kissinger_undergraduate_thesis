@@ -213,7 +213,7 @@ class BrowserRegressionTests(unittest.TestCase):
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
                 page.goto(self.urls[mode] + "facsimile.html")
-                number = page.get_by_label("Go to a printed page or scan leaf")
+                number = page.get_by_label("Find a printed page, scan leaf, or source note")
                 for query, target in [("260", "scan-n267"), ("n0", "scan-n0"), ("III", "scan-n4")]:
                     number.fill(query)
                     number.press("Enter")
@@ -229,6 +229,27 @@ class BrowserRegressionTests(unittest.TestCase):
                 number.press("Enter")
                 expect(page.locator("#page-lookup-results")).to_contain_text("No matching page")
                 self.assertEqual(urlsplit(page.url).fragment, selected)
+
+    def test_find_note_wording_on_scan_pages(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                page.goto(self.urls[mode] + "facsimile.html")
+                search = page.locator("#page-number")
+                search.fill("[^arg-7]")
+                search.press("Enter")
+                expect(page.locator("li:target")).to_be_focused()
+                expect(page.locator("li:target a")).to_have_attribute("href", "sources.html#source-note-arg-7")
+                search.fill("[^2_7]")
+                search.press("Enter")
+                choices = page.locator("#page-lookup-results a")
+                expect(choices).to_have_count(2)
+                choices.last.click()
+                expect(page.locator("li:target")).to_have_attribute("id", "scan-n286-source-note-2_7")
+                page.reload()
+                expect(page.locator("li:target")).to_be_visible()
+                page.locator("li:target a").click()
+                expect(page.locator("article:target")).to_have_attribute("id", "source-note-2_7")
+                expect(page.locator("article:target")).to_be_visible()
 
     def test_scanned_page_round_trip_without_javascript(self):
         for mode in self.urls:

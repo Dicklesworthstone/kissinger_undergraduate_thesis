@@ -92,3 +92,25 @@ test('scan links preserve reader punctuation and identify one occurrence within 
     }
   }
 });
+
+test('each verified note match links its scan leaf to the corresponding source entry', () => {
+  const { notes, scanMatches } = JSON.parse(read('sources.json'));
+  const leaves = readConcordance().leaves;
+  const rows = [...read('facsimile.html').matchAll(/<tr id="scan-n(\d+)"[^>]*>(.*?)<\/tr>/gu)];
+  assert.equal(rows.length, leaves.length);
+  for (const [, number, row] of rows) {
+    const links = [...row.matchAll(/<li id="([^"]+)" data-note-label="([^"]+)"><a href="sources\.html#([^"]+)">.*?<\/a>(.*?)<small>(.*?)<\/small><\/li>/gu)];
+    const expected = notes.flatMap(note => (scanMatches[note.id] || [])
+      .filter(match => match.leaf === Number(number))
+      .map(match => ({ note, witness: match.witness })));
+    assert.equal(links.length, expected.length, 'scan leaf n' + number);
+    for (const [i, [, anchor, label, encoded, status, witness]] of links.entries()) {
+      const { note, witness: phrase } = expected[i];
+      assert.equal(anchor, 'scan-n' + number + '-' + note.id);
+      assert.equal(decodeURIComponent(encoded), note.id);
+      assert.equal(label, note.label);
+      assert.equal(witness, phrase.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'));
+      assert.equal(status.includes('Unlinked'), !note.linked);
+    }
+  }
+});
