@@ -87,7 +87,7 @@ def chapters_from_reader():
         if not chapters:
             raise ValueError("Thesis transcription must start with its title")
         chapters[-1][1].append(block)
-    return chapters, selections[0]["source"], data["noteScanMatches"]
+    return chapters, selections[0]["source"], data["noteScanMatches"], data["citationScans"]
 
 
 def link_source_note_scans(chapters, matches):
@@ -125,7 +125,43 @@ def link_source_note_scans(chapters, matches):
     return by_leaf
 
 
-def add_scan_index(chapters, note_matches):
+def link_printed_citations(chapters, scans):
+    """Put verified print positions beside their passages; keep each noteref intact."""
+    by_leaf = {}
+    remaining = scans.copy()
+    for _, chapter, _, _ in chapters:
+        for parent in chapter.iter():
+            # Insert from the end so original sibling positions remain valid.
+            for i, passage in reversed(list(enumerate(parent))):
+                if passage.get("data-passage") is None:
+                    continue
+                nav = ET.Element("nav", {"class": "citation-scans", "aria-label": "Printed citations"})
+                for marker in passage.findall(".//sup[@class='footnote-ref']/a"):
+                    ref_id = marker.get("id")
+                    scan = remaining.pop(ref_id, None)
+                    if scan is None:
+                        continue
+                    page_no, number = scan["page"], scan["number"]
+                    anchor = f"printed-page-{page_no}-note-{number}"
+                    location = f"Printed page {page_no}, note {number}"
+                    marker.set("title", location)
+                    if len(nav):
+                        nav[-1].tail = " · "
+                    ET.SubElement(nav, "a", href="#" + anchor).text = f"{marker.text} {location}"
+                    by_leaf.setdefault(scan["leaf"], []).append((number, anchor, ref_id, marker.text))
+                if len(nav):
+                    # Keep the existing scan and reading-route controls next to their source.
+                    i += 1
+                    while i < len(parent) and {"scan-passage", "selected-reading"}.intersection(
+                            parent[i].get("class", "").split()):
+                        i += 1
+                    parent.insert(i, nav)
+    if remaining:
+        raise ValueError(f"EPUB is missing verified citation markers: {sorted(remaining)}")
+    return by_leaf
+
+
+def add_scan_index(chapters, note_matches, citation_scans):
     """Link scan leaves to verified passages without inventing pagination."""
     title = "Scanned page index"
     document, body = page(title)
@@ -135,8 +171,10 @@ def add_scan_index(chapters, note_matches):
         "containing a verified ten-word match to the scan. A paragraph can cross a page boundary. "
         "Source note links open notes containing the words shown on that leaf. "
         "A match identifies the note’s wording, including when its in-text reference is unresolved. "
+        "Printed note links take you to the individual citation mark verified on that page. "
         "Original image opens the Internet Archive online.")
     notes_by_leaf = link_source_note_scans(chapters, note_matches)
+    citations_by_leaf = link_printed_citations(chapters, citation_scans)
     jumps = ET.SubElement(body, "nav", {"aria-label": "Jump to scan leaves"})
     leaves = json.loads((ROOT / "content/facsimile-index.json").read_text())["leaves"]
     passages = json.loads((ROOT / "content/facsimile-passages.json").read_text())
@@ -196,6 +234,10 @@ def add_scan_index(chapters, note_matches):
                     related = ET.SubElement(item, "p")
                     related.text = "Also on this leaf: "
                     ET.SubElement(related, "a", href="#" + passage).text = witness
+            for number, position, ref_id, marker in sorted(citations_by_leaf.get(leaf, [])):
+                related = ET.SubElement(item, "p", {"class": "printed-citation"})
+                ET.SubElement(related, "a", id=position, href="#" + ref_id).text = (
+                    f"Printed note {number} · Open citation {marker}")
             for occurrence, anchor, label, unlinked, witness in notes_by_leaf.get(leaf, []):
                 related = ET.SubElement(item, "p", {"class": "matched-source-note"})
                 link = ET.SubElement(related, "a", id=occurrence, href="#" + quote(anchor, safe=""))
@@ -284,8 +326,8 @@ def package_document(chapters):
 
 
 def build():
-    chapters, selection_list_id, note_matches = chapters_from_reader()
-    add_scan_index(chapters, note_matches)
+    chapters, selection_list_id, note_matches, citation_scans = chapters_from_reader()
+    add_scan_index(chapters, note_matches, citation_scans)
     connect_chapters(chapters)
     files = {
         "mimetype": b"application/epub+zip",

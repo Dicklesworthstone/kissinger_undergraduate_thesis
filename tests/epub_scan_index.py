@@ -13,6 +13,53 @@ SCAN = 'https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflection
 
 
 class ScanIndex(unittest.TestCase):
+    def test_printed_citations_link_the_page_to_the_exact_reference(self):
+        catalog = json.loads((ROOT / 'sources.json').read_text())
+        scans = catalog['citationScans']
+        with ZipFile(BOOK) as archive:
+            pages = {name: ET.fromstring(archive.read(name)) for name in archive.namelist()
+                     if name.endswith('.xhtml')}
+        index = 'EPUB/scanned-pages.xhtml'
+        markers = {}
+        returns = {}
+        for path, document in pages.items():
+            for parent in document.iter():
+                passage = None
+                for block in parent:
+                    if block.get('data-passage') is not None:
+                        passage = block.get('id')
+                        for marker in block.findall(".//" + H + "sup[@class='footnote-ref']/" + H + 'a'):
+                            markers[marker.attrib['id']] = (path, passage, marker)
+                    if block.get('class') == 'citation-scans':
+                        for link in block.findall(H + 'a'):
+                            position = urljoin(path, link.attrib['href'])
+                            self.assertNotIn(position, returns)
+                            returns[position] = (passage, link.text)
+        seen = set()
+        for row in pages[index].iter(H + 'li'):
+            leaf = int(row[0].get('id').split('scan-leaf-n')[1])
+            numbers = []
+            for link in row.findall(H + "p[@class='printed-citation']/" + H + 'a'):
+                path, ref_id = urljoin(index, link.attrib['href']).split('#')
+                scan = scans[ref_id]
+                numbers.append(scan['number'])
+                self.assertNotIn(ref_id, seen)
+                seen.add(ref_id)
+                marker_path, passage, marker = markers[ref_id]
+                self.assertEqual(marker_path, path)
+                self.assertEqual(leaf, scan['leaf'])
+                self.assertEqual(row.find(H + "a[.='Original image']").get('href'), scan['url'])
+                location = f"Printed page {scan['page']}, note {scan['number']}"
+                self.assertEqual(marker.get('title'), location)
+                self.assertEqual(link.text, f"Printed note {scan['number']} · Open citation {marker.text}")
+                self.assertEqual(returns.pop(index + '#' + link.attrib['id']), (passage, f"{marker.text} {location}"))
+            self.assertEqual(numbers, sorted(numbers))
+        self.assertEqual(seen, set(scans))
+        self.assertFalse(returns)
+        for ref_id, (_, _, marker) in markers.items():
+            if ref_id not in scans:
+                self.assertIsNone(marker.get('title'))
+
     def test_source_notes_and_their_exact_witnesses_link_both_ways(self):
         catalog = json.loads((ROOT / 'sources.json').read_text())
         with ZipFile(BOOK) as archive:

@@ -13,7 +13,7 @@ import { collectSourceNotes, sourceNoteId } from './source-catalog.mjs';
 import { collateThesis } from './collate-thesis.mjs';
 import { addPageConcordance } from './page-concordance.mjs';
 import { readerSourceScans } from './reader-source-scans.mjs';
-import { sourceScanMatches } from './source-facsimile.mjs';
+import { printedCitationScans, sourceScanMatches } from './source-facsimile.mjs';
 import { addChapterFacsimiles } from './chapter-facsimile.mjs';
 import { addChapterSourceLinks } from './chapter-source-links.mjs';
 import { addStudyGuideLinks, collectStudyEntries } from './study-guide.mjs';
@@ -370,7 +370,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (epubData) {
       const evidence = JSON.parse(await readFile(path.join(ROOT, 'content/facsimile-notes.json'), 'utf8'));
       const noteScanMatches = sourceScanMatches(sourceNotes, evidence);
-      process.stdout.write(JSON.stringify({ html, authorSelections, noteScanMatches }));
+      const citationScans = printedCitationScans(sourceNotes);
+      process.stdout.write(JSON.stringify({ html, authorSelections, noteScanMatches, citationScans }));
     } else {
       process.stdout.write(sourceNotesOnly ? JSON.stringify(sourceNotes) : html);
     }
