@@ -5,7 +5,7 @@ from io import BytesIO
 import json
 from pathlib import Path
 import subprocess
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
@@ -16,7 +16,7 @@ TITLE = "The Meaning of History"
 XHTML = "http://www.w3.org/1999/xhtml"
 EPUB = "http://www.idpf.org/2007/ops"
 # Edition revision date. Keep the package metadata independent of the build clock.
-REVISED = "2026-11-30T00:00:00Z"
+REVISED = "2026-12-01T00:00:00Z"
 
 
 def xml(element):
@@ -87,10 +87,45 @@ def chapters_from_reader():
         if not chapters:
             raise ValueError("Thesis transcription must start with its title")
         chapters[-1][1].append(block)
-    return chapters, selections[0]["source"]
+    return chapters, selections[0]["source"], data["noteScanMatches"]
 
 
-def add_scan_index(chapters):
+def link_source_note_scans(chapters, matches):
+    """Connect each note to its exact witness in the index, outside the note text."""
+    by_leaf = {}
+    remaining = set(matches)
+    for _, chapter, _, _ in chapters:
+        for parent in chapter.iter():
+            for index, note in enumerate(parent):
+                label = note.get("data-source-note")
+                if label is None:
+                    continue
+                unlinked = note.tag == "dt"
+                target = note if unlinked else note.find("span[@class='source-note-meta']")
+                anchor = target.attrib["id"]
+                if anchor not in matches:
+                    continue
+                remaining.remove(anchor)
+                # Unlinked notes use a definition list. Put their navigation at
+                # the end of the definition, keeping each original label intact.
+                container = parent[index + 1] if unlinked else note
+                nav = ET.SubElement(container, "nav", {"class": "source-scan-links",
+                                                       "aria-label": "Scan matches for " + label})
+                nav.text = "Matching text in the original typescript: "
+                for match in matches[anchor]:
+                    leaf = match["leaf"]
+                    occurrence = f"scan-n{leaf}-{anchor}"
+                    if len(nav):
+                        nav[-1].tail = " · "
+                    ET.SubElement(nav, "a", href="#" + quote(occurrence, safe="")).text = (
+                        f"{match['label']} · n{leaf}")
+                    by_leaf.setdefault(leaf, []).append((occurrence, anchor, label, unlinked, match["witness"]))
+    if remaining:
+        raise ValueError(f"EPUB is missing scan-matched notes: {sorted(remaining)}")
+    return by_leaf
+
+
+def add_scan_index(chapters, note_matches):
     """Link scan leaves to verified passages without inventing pagination."""
     title = "Scanned page index"
     document, body = page(title)
@@ -98,7 +133,10 @@ def add_scan_index(chapters):
     ET.SubElement(body, "p").text = (
         "Find a printed page or scan leaf. Read passage opens a paragraph in this ebook "
         "containing a verified ten-word match to the scan. A paragraph can cross a page boundary. "
+        "Source note links open notes containing the words shown on that leaf. "
+        "A match identifies the note’s wording, including when its in-text reference is unresolved. "
         "Original image opens the Internet Archive online.")
+    notes_by_leaf = link_source_note_scans(chapters, note_matches)
     jumps = ET.SubElement(body, "nav", {"aria-label": "Jump to scan leaves"})
     leaves = json.loads((ROOT / "content/facsimile-index.json").read_text())["leaves"]
     passages = json.loads((ROOT / "content/facsimile-passages.json").read_text())
@@ -152,6 +190,12 @@ def add_scan_index(chapters):
                     related = ET.SubElement(item, "p")
                     related.text = "Also on this leaf: "
                     ET.SubElement(related, "a", href="#" + passage).text = witness
+            for occurrence, anchor, label, unlinked, witness in notes_by_leaf.get(leaf, []):
+                related = ET.SubElement(item, "p", {"class": "matched-source-note"})
+                link = ET.SubElement(related, "a", id=occurrence, href="#" + quote(anchor, safe=""))
+                link.text = f"Source note [^{label}]"
+                link.tail = " · Unlinked in the transcription — " if unlinked else " — "
+                ET.SubElement(related, "q").text = witness
     if markers:
         raise ValueError("EPUB scan markers disagree with the page index")
     chapters.append((document, body, "scanned-pages.xhtml", title))
@@ -234,8 +278,8 @@ def package_document(chapters):
 
 
 def build():
-    chapters, selection_list_id = chapters_from_reader()
-    add_scan_index(chapters)
+    chapters, selection_list_id, note_matches = chapters_from_reader()
+    add_scan_index(chapters, note_matches)
     connect_chapters(chapters)
     files = {
         "mimetype": b"application/epub+zip",

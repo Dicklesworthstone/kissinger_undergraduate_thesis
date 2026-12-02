@@ -55,6 +55,10 @@ class CompleteEpub(unittest.TestCase):
             source = subprocess.check_output(["node", ROOT / "scripts/build-readers.mjs", "--epub-body"])
             original = ET.fromstring(b"<article>" + source + b"</article>")
             def numbered_text(tree):
+                # Remove editorial scan controls before comparing the original endnote text.
+                for parent in tree.iter():
+                    for control in parent.findall("h:nav[@class='source-scan-links']", NS):
+                        parent.remove(control)
                 return [(el.get("id"), "".join(el.itertext())) for el in tree.iter()
                         if el.get("id") and el.tag.split("}")[-1] in ("p", "h1", "h2", "h3", "h4", "dt", "li")]
             published = [item for path in spine for item in numbered_text(pages[path]) if item[0] != "referenced-source-notes"]

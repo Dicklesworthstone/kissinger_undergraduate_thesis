@@ -13,6 +13,7 @@ import { collectSourceNotes, sourceNoteId } from './source-catalog.mjs';
 import { collateThesis } from './collate-thesis.mjs';
 import { addPageConcordance } from './page-concordance.mjs';
 import { readerSourceScans } from './reader-source-scans.mjs';
+import { sourceScanMatches } from './source-facsimile.mjs';
 import { addChapterFacsimiles } from './chapter-facsimile.mjs';
 import { addChapterSourceLinks } from './chapter-source-links.mjs';
 import { addStudyGuideLinks, collectStudyEntries } from './study-guide.mjs';
@@ -366,7 +367,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const { html, authorSelections, sourceNotes } = renderMarkdown(source, {
       xhtmlOut: true, readingRoute: epubData, pageConcordance: !facsimileSource && !sourceNotesOnly,
     });
-    process.stdout.write(sourceNotesOnly ? JSON.stringify(sourceNotes) : epubData ? JSON.stringify({ html, authorSelections }) : html);
+    if (epubData) {
+      const evidence = JSON.parse(await readFile(path.join(ROOT, 'content/facsimile-notes.json'), 'utf8'));
+      const noteScanMatches = sourceScanMatches(sourceNotes, evidence);
+      process.stdout.write(JSON.stringify({ html, authorSelections, noteScanMatches }));
+    } else {
+      process.stdout.write(sourceNotesOnly ? JSON.stringify(sourceNotes) : html);
+    }
   } else {
     const { stats } = await buildReaders({ check: process.argv.includes('--check') });
     for (const row of stats) console.log(`${row.document}: ${row.headings} headings; ${row.referencedNotes} referenced notes; ${row.unlinkedNotes} unlinked source notes preserved`);

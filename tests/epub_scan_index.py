@@ -1,7 +1,7 @@
 """Check that every ebook scan lookup stays tied to its verified text and image."""
 import json
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import unquote, urljoin
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 import unittest
@@ -13,6 +13,49 @@ SCAN = 'https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflection
 
 
 class ScanIndex(unittest.TestCase):
+    def test_source_notes_and_their_exact_witnesses_link_both_ways(self):
+        catalog = json.loads((ROOT / 'sources.json').read_text())
+        with ZipFile(BOOK) as archive:
+            pages = {name: ET.fromstring(archive.read(name)) for name in archive.namelist()
+                     if name.endswith('.xhtml')}
+        index = 'EPUB/scanned-pages.xhtml'
+        # Preserve distinct notes even where they share the same matching words.
+        index_matches = {}
+        for row in pages[index].iter(H + 'li'):
+            leaf = int(row[0].get('id').split('scan-leaf-n')[1])
+            for match in row.findall(H + "p[@class='matched-source-note']"):
+                link = match.find(H + 'a')
+                target = unquote(urljoin(index, link.attrib['href']))
+                self.assertNotIn((target, leaf), index_matches)
+                index_matches[target, leaf] = (link, match.findtext(H + 'q'))
+        notes = {}
+        for path, doc in pages.items():
+            for parent in doc.iter():
+                for i, note in enumerate(parent):
+                    if note.get('data-source-note') is None:
+                        continue
+                    if note.tag == H + 'dt':
+                        anchor, container = note.attrib['id'], parent[i + 1]
+                    else:
+                        anchor = note.find(H + "span[@class='source-note-meta']").attrib['id']
+                        container = note
+                    notes[anchor] = (path, container)
+        for record in catalog['notes']:
+            anchor = record['id']
+            path, container = notes[anchor]
+            links = container.findall(H + "nav[@class='source-scan-links']/" + H + 'a')
+            matches = catalog['scanMatches'].get(anchor, [])
+            self.assertEqual(len(links), len(matches), anchor)
+            for backlink, match in zip(links, matches):
+                leaf = match['leaf']
+                link, witness = index_matches.pop((path + '#' + anchor, leaf))
+                self.assertEqual(witness, match['witness'])
+                self.assertEqual(link.text, f"Source note [^{record['label']}]")
+                self.assertEqual('Unlinked in the transcription' in link.tail, not record['linked'])
+                self.assertEqual(backlink.text, f"{match['label']} · n{leaf}")
+                self.assertEqual(unquote(urljoin(path, backlink.attrib['href'])), index + '#' + link.attrib['id'])
+        self.assertFalse(index_matches)
+
     def test_all_verified_passages_work_offline_in_both_directions(self):
         rows = json.loads((ROOT / 'content/facsimile-index.json').read_text())['leaves']
         extra = json.loads((ROOT / 'content/facsimile-passages.json').read_text())
