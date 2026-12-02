@@ -92,11 +92,14 @@ test('actual storage-event handling retains failed writes and deletions without 
   values.set(key, 'Saved by another tab');
   let onStorage;
   const start = readerSource.indexOf("    window.addEventListener('storage', (event) => {");
-  const end = readerSource.indexOf('    const syncHeaderOffset', start);
+  const close = '\n    });';
+  const end = readerSource.indexOf(close, start);
+  const refreshed = [];
   assert.ok(start >= 0 && end > start);
-  vm.runInNewContext(readerSource.slice(start, end), {
+  vm.runInNewContext(readerSource.slice(start, end + close.length), {
     window: { addEventListener(_event, handler) { onStorage = handler; } },
     storage, bookmarkPrefix: 'reader:bookmark:', bookmarks: { dialog: { open: false } },
+    refreshPassageBookmarks() { refreshed.push(storage.get(key)); },
     preferences: {}, readPreferences, applyPreferences() {}, applyTheme() {}, updateProgress() {}
   });
   onStorage({ key, newValue: values.get(key) });
@@ -113,4 +116,6 @@ test('actual storage-event handling retains failed writes and deletions without 
   assert.equal(storage.get('reader:font'), '1.3', 'Durable values are read fresh even before an event arrives');
   onStorage({ key: 'reader:font', newValue: '1.3' });
   assert.equal(readPreferences(storage).font, 1.3);
+  assert.deepEqual(refreshed, ['Session-only save', 'Session-only save', null],
+    'Bookmark changes refresh passage markers using the current session state');
 });

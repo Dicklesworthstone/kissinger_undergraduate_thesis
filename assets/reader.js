@@ -230,8 +230,7 @@
 
 
   // Offsets in the scan index count normalized words; notebook selectors count
-  // UTF-16 characters. A page can cover the selection only if all its words
-  // fall inside one continuous, directly aligned span.
+  // UTF-16 characters. Distinguish scan leaves even if their printed labels repeat.
   function scanMatchesForSelection(pages, text, start, end) {
     // Non-ASCII letters and numerals are outside the index alphabet.
     if (/[\p{L}\p{N}]/u.test(text.slice(start, end).replace(/[A-Za-z0-9]/g, ''))) return [];
@@ -240,12 +239,26 @@
     if (first < 0) return [];
     let last = first;
     while (last + 1 < words.length && words[last + 1].index < end) last++;
-    return pages.filter(([, ...bounds]) => {
+    // A page break is verifiable when the clipped spans tile the selection
+    // exactly and advance one scan leaf at each boundary. Separate runs on
+    // the same leaf can skip OCR text and do not prove continuity.
+    const spans = [];
+    for (const [leaf, ...bounds] of pages) {
       for (let i = 0; i < bounds.length; i += 2) {
-        if (bounds[i] <= first && last < bounds[i + 1]) return true;
+        const from = Math.max(first, bounds[i]);
+        const to = Math.min(last + 1, bounds[i + 1]);
+        if (from < to) spans.push({ leaf, from, to });
       }
-      return false;
-    }).map(([leaf]) => leaf);
+    }
+    spans.sort((a, b) => a.from - b.from);
+    let cursor = first;
+    let previous;
+    for (const span of spans) {
+      if (span.from !== cursor || (previous !== undefined && span.leaf !== previous + 1)) return [];
+      cursor = span.to;
+      previous = span.leaf;
+    }
+    return cursor === last + 1 ? spans.map(span => span.leaf) : [];
   }
 
   const quoteExcluded = 'script,style,.footnote-ref,.footnote-backref,.heading-permalink,.related-reading,.outline-map-link,[data-reader-exclude]';
@@ -639,8 +652,8 @@
     }
     for (const part of resolved || []) {
       const hits = scanMatchesForSelection(verified.get(part.anchor) || [], part.block.text, part.start, part.end);
-      if (hits.length !== 1) { exact = false; break; }
-      matched.add(hits[0]);
+      if (!hits.length) { exact = false; break; }
+      for (const leaf of hits) matched.add(leaf);
     }
     const pages = exact ? [...matched].map(leaf => candidates.get(leaf)) : [...candidates.values()];
     return { state: pages.length ? 'matched' : 'unmatched', exact, pages,
@@ -655,7 +668,7 @@
     if (citation.state === 'changed') return 'The quotation could not be verified against this edition. Its link opens the saved passage.';
     if (citation.state === 'unavailable') return 'Original scan evidence could not be loaded.';
     if (citation.state === 'unmatched') return 'This passage has no verified scan match in this edition.';
-    if (citation.exact) return 'Each part of the selection falls inside a continuous word match with the scan OCR. Check the image for spelling and punctuation.';
+    if (citation.exact) return 'All selected words are covered by continuous word matches on the listed scan pages. Check the image for spelling and punctuation.';
     if (citation.kind === 'source-note') return quoted
       ? 'These pages contain matching words in the source notes. The complete selection could not be assigned to specific pages.'
       : 'These pages contain matching words in this source note. A note can continue onto other pages.';

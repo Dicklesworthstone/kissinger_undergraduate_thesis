@@ -265,7 +265,7 @@ test('scan evidence covers selected words, preserves holes, and rejects unsuppor
   }
   assert.deepEqual(leaves('wo three,'), [233]);
   assert.deepEqual(leaves('three, four five six seven'), []);
-  assert.deepEqual(leaves('eight nine'), []);
+  assert.deepEqual(leaves('eight nine'), [233, 234]);
   assert.deepEqual(leaves('nine ten'), [234]);
   assert.deepEqual(leaves(','), []);
   assert.deepEqual(leaves('two λόγος three', 'One two λόγος three, four'), []);
@@ -317,4 +317,40 @@ test('research citations retain duplicate printed labels, reject changed quotati
   assert.equal(scanCitation(gap, evidence, id => blocks.get(id), true).exact, false);
   assert.equal(scanCitation({ ...record, documentId: 'summary' }, evidence, id => blocks.get(id), true), null);
   assert.equal(scanCitation(record, null, id => blocks.get(id), true).state, 'unavailable');
+});
+
+test('an Argument quotation covering words on two printed pages cites both scan leaves', async () => {
+  const { scanMatchesForSelection, scanCitation, citationText } = commonJS.exports;
+  const { renderMarkdown } = await import('../scripts/build-readers.mjs');
+  const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+  const evidence = JSON.parse(read('kissinger_thesis.html').match(/id="reader-scan-evidence"[^>]*>(.*?)<\/script>/s)[1]);
+  const passageTexts = new Map();
+  renderMarkdown(read('docs/kissinger_thesis.md'), { pageConcordance: { passageTexts } });
+  const anchor = 'p-897f5cb97b54';
+  const text = passageTexts.get(anchor);
+  const words = [...text.matchAll(/[A-Za-z0-9]+/g)];
+  const start = words[60].index;
+  const end = words[67].index;
+  const part = { anchor, start, exact: text.slice(start, end), prefix: text.slice(start - 32, start),
+    suffix: text.slice(end, end + 32) };
+  const record = quotation();
+  record.anchor = anchor;
+  record.quote.parts = [part];
+  const citation = scanCitation(record, evidence, () => ({ text }), true);
+  assert.equal(citation.exact, true);
+  assert.deepEqual(Array.from(citation.pages, page => page.leaf), [9, 10]);
+  assert.match(citationText(record, citation), /Printed page 4 · scan leaf n9/);
+  assert.match(citationText(record, citation), /Printed page 5 · scan leaf n10/);
+  const markdown = notebookMarkdown([record], new Map([[bookmarkKey(record), citation]]));
+  assert.match(markdown, /Printed page 4 · scan leaf n9/);
+  assert.match(markdown, /Printed page 5 · scan leaf n10/);
+
+  const prose = 'one two three four five';
+  const matches = pages => [...scanMatchesForSelection(pages, prose, 0, prose.length)];
+  assert.deepEqual(matches([[12, 4, 5], [10, 0, 2], [11, 2, 4]]), [10, 11, 12]);
+  for (const pages of [
+    [[10, 0, 2], [11, 3, 5]], [[10, 0, 3], [11, 2, 5]],
+    [[10, 0, 2], [12, 2, 5]], [[11, 0, 2], [10, 2, 5]],
+    [[10, 0, 2, 2, 5]], [[10, 0, 5], [11, 0, 5]],
+  ]) assert.deepEqual(matches(pages), []);
 });
