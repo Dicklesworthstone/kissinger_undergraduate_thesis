@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { renderMarkdown } from '../scripts/build-readers.mjs';
 
+const { citationScans } = JSON.parse(await readFile(new URL('../sources.json', import.meta.url), 'utf8'));
 const source = await readFile(new URL('../docs/kissinger_thesis.md', import.meta.url), 'utf8');
 
 // Printed page, on-page note number, transcription label, marker and source.
@@ -39,6 +40,8 @@ test('the two opening Spengler sections cite the nineteen notes printed on their
     assert.ok(note.text.toLowerCase().includes(citation.toLowerCase().replace("'", '’')), where);
     assert.equal(note.references.length, 1, where);
     const reference = note.references[0];
+    const scan = citationScans[reference.id];
+    assert.deepEqual([scan.page, scan.number, scan.leaf], [page, number, page + 4], where);
     assert.ok(reference.section.includes('Spengler'), where);
     const oldId = 'fnref' + (18 + index);
     const newNumber = reference.id.slice('fnref'.length);

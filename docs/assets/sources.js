@@ -55,6 +55,13 @@
       if (new Set(note.references.map(reference => reference.id)).size !== note.references.length ||
           note.linked !== (note.references.length > 0)) throw catalogChanged();
       used.add(id);
+      const citationScan = reference => catalog.citationScans?.[reference.id];
+      for (const reference of note.references) {
+        const scan = citationScan(reference);
+        if (scan !== undefined && (!scan || !Number.isSafeInteger(scan.page) || scan.page < 1 ||
+          !Number.isSafeInteger(scan.number) || scan.number < 1 || !Number.isSafeInteger(scan.leaf) ||
+          scan.leaf < 0 || scan.leaf >= 400 || scan.url !== scanUrl + '/page/n' + scan.leaf + '/mode/1up')) throw catalogChanged();
+      }
       const scans = catalog.scanMatches?.[id] || [];
       if (!Array.isArray(scans) || new Set(scans.map(scan => scan?.leaf)).size !== scans.length ||
           scans.some(scan => !scan || !Number.isSafeInteger(scan.leaf) || scan.leaf < 0 || scan.leaf >= 400 ||
@@ -72,7 +79,8 @@
         const references = new Map(note.references.map(reference => [reference.id, reference]));
         if (selected.references.some(reference => {
           const actual = references.get(reference.id);
-          return !actual || actual.passageId !== reference.passageId || actual.section !== reference.section;
+          return !actual || actual.passageId !== reference.passageId || actual.section !== reference.section ||
+            ['leaf', 'page', 'number', 'url'].some(key => citationScan(actual)?.[key] !== reference.printedCitation?.[key]);
         })) throw catalogChanged();
       }
       const references = note.references.filter(reference => inSection(reference, filters.section));
@@ -85,6 +93,7 @@
         scanMatches: scans.map(({ leaf, label, witness, url }) => ({ leaf, label, witness, url })),
         totalReferences: note.references.length,
         references: references.map(reference => ({ ...reference,
+          ...(citationScan(reference) ? { printedCitation: citationScan(reference) } : {}),
           passageUrl: targetURL('kissinger_thesis.html', reference.passageId),
           referenceUrl: targetURL('kissinger_thesis.html', reference.id) })),
       };
@@ -144,7 +153,8 @@
         lines.push(link(reference.section, reference.passageUrl), '',
           ...reference.text.split('\n').map(line => '> ' + escape(line)), '',
           'References: ' + reference.occurrences.map((item, index) =>
-            link(String(index + 1), item.referenceUrl)).join(' · '), '');
+            link(String(index + 1), item.referenceUrl) + (item.printedCitation ?
+              ' (' + link('Printed page ' + item.printedCitation.page + ', note ' + item.printedCitation.number, item.printedCitation.url) + ')' : '')).join(' · '), '');
       }
       if (note.totalReferences > note.references.length) {
         lines.push(`${note.references.length} of ${note.totalReferences} explicit references are in the selected section.`, '');
@@ -257,9 +267,15 @@
       scanMatches: card.scanMatches.map(scan => ({ ...scan })),
       references: card.references.flatMap(reference => {
         const passageId = fragment(reference.node.querySelector('[data-source-passage]').getAttribute('href'));
-        return [...reference.node.querySelectorAll('[data-source-reference]')].map(link => ({
-          id: fragment(link.getAttribute('href')), passageId, section: reference.section,
-        }));
+        return [...reference.node.querySelectorAll('[data-source-reference]')].map(link => {
+          const scan = link.nextElementSibling;
+          const record = { id: fragment(link.getAttribute('href')), passageId, section: reference.section };
+          if (scan?.hasAttribute('data-printed-note')) {
+            record.printedCitation = { page: Number(scan.dataset.printedPage), number: Number(scan.dataset.printedNote),
+              leaf: Number(scan.dataset.scanLeaf), url: scan.getAttribute('href') };
+          }
+          return record;
+        });
       }),
     };
   }

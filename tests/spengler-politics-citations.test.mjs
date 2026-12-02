@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { renderMarkdown } from '../scripts/build-readers.mjs';
 
+const { citationScans } = JSON.parse(await readFile(new URL('../sources.json', import.meta.url), 'utf8'));
 const source = await readFile(new URL('../docs/kissinger_thesis.md', import.meta.url), 'utf8');
 
 // Printed page, on-page note number, source label, exact marker, citation text,
@@ -85,6 +86,8 @@ for (const xhtmlOut of [false, true]) {
       const references = note.references.filter(ref => ref.passageId === passageId);
       assert.equal(references.length, 1, where + ': original body paragraph');
       const reference = references[0];
+      const scan = citationScans[reference.id];
+      assert.deepEqual([scan.page, scan.number, scan.leaf], [page, number, page + 4], where);
       assert.ok(reference.section.startsWith('History-as-Intuition (Spengler)'), where);
       const numberedTarget = reference.id.replace('fnref', 'fn').split(':')[0];
       assert.ok(html.includes('href="#' + numberedTarget + '" id="' + reference.id + '"'), where + ': note target');

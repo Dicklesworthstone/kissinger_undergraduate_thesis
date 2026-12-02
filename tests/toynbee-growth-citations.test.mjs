@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { renderMarkdown } from '../scripts/build-readers.mjs';
 
+const { citationScans } = JSON.parse(await readFile(new URL('../sources.json', import.meta.url), 'utf8'));
 const source = await readFile(new URL('../docs/kissinger_thesis.md', import.meta.url), 'utf8');
 
 // Printed page, on-page note, marker, citation and published paragraph.
@@ -41,6 +42,8 @@ test('Growth cites its twenty printed notes instead of reusing Genesis citations
     const note = notes.get(label);
     assert.ok(note.text.includes(citation), where);
     assert.equal(note.references.length, 1, where);
+    const scan = citationScans[note.references[0].id];
+    assert.deepEqual([scan.page, scan.number, scan.leaf], [page, number, page + 5], where);
     assert.equal(note.references[0].passageId, passageId, where);
     assert.ok(note.references[0].section.endsWith(index ? 'The Growth of Civilizations' : 'Metaphysics'), where);
     const oldId = 'fnref' + (128 + index) + ':1';

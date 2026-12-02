@@ -1,3 +1,4 @@
+import { printedCitations } from './printed-citations.mjs';
 import { createHash } from 'node:crypto';
 import { exactScanPhrase, leafUrl, readConcordance, scanLabel } from './page-concordance.mjs';
 
@@ -25,4 +26,25 @@ export function sourceScanMatches(notes, evidence) {
   }
   if (remaining.size) throw new Error('Scan evidence names a missing source note ' + remaining.keys().next().value);
   return matches;
+}
+
+// A printed marker belongs to a particular occurrence. Another mention of
+// the same note, even in the same chapter, does not inherit its page.
+export function printedCitationScans(notes) {
+  const byLabel = new Map(notes.map(note => [note.label, note]));
+  const leaves = readConcordance().leaves;
+  const scans = {};
+  const positions = new Set();
+  for (const [page, number, label, passageId] of printedCitations) {
+    const references = byLabel.get(label)?.references.filter(ref => ref.passageId === passageId);
+    const pages = leaves.filter(entry => entry.label === String(page));
+    const position = page + ':' + number;
+    if (references?.length !== 1 || pages.length !== 1 || positions.has(position) || scans[references[0].id]) {
+      throw new Error('Review printed citation on page ' + page + ', note ' + number + ' (' + label + ')');
+    }
+    positions.add(position);
+    const leaf = pages[0].leaf;
+    scans[references[0].id] = { page, number, leaf, url: leafUrl(leaf) };
+  }
+  return scans;
 }
