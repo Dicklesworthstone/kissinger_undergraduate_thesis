@@ -230,6 +230,26 @@ class BrowserRegressionTests(unittest.TestCase):
                 expect(page.locator("#page-lookup-results")).to_contain_text("No matching page")
                 self.assertEqual(urlsplit(page.url).fragment, selected)
 
+    def test_lookup_printed_footnote_number(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                page.goto(self.urls[mode] + "facsimile.html")
+                search = page.locator("#page-number")
+                search.fill("p. 96, note 2")
+                search.press("Enter")
+                target = page.locator("li:target")
+                expect(target).to_have_attribute("id", "scan-n100-note-2")
+                expect(target).to_be_focused()
+                page.reload()
+                expect(target).to_be_visible()
+                search.fill("96, note 99")
+                search.press("Enter")
+                expect(page.locator("#page-lookup-results")).to_contain_text("No verified footnote")
+                link = target.get_by_role("link", name="Note 2 in the text")
+                marker = link.get_attribute("href").split("#")[1]
+                link.click()
+                expect(page.locator("sup.footnote-ref a:target")).to_have_attribute("id", marker)
+
     def test_find_note_wording_on_scan_pages(self):
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):

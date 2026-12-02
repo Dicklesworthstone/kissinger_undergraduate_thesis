@@ -125,3 +125,21 @@ test('each verified note match links its scan leaf to the corresponding source e
     }
   }
 });
+
+test('each collated printed number opens its exact citing occurrence and source definition', () => {
+  const { notes, citationScans } = JSON.parse(read('sources.json'));
+  const rows = new Map([...read('facsimile.html').matchAll(/<tr id="scan-n(\d+)"[^>]*>(.*?)<\/tr>/gu)]
+    .map(match => [Number(match[1]), match[2]]));
+  let count = 0;
+  for (const note of notes) {
+    for (const ref of note.references) {
+      const scan = citationScans[ref.id];
+      if (!scan) continue;
+      const { leaf, number } = scan;
+      assert.ok(rows.get(leaf).includes(`id="scan-n${leaf}-note-${number}" data-printed-note="${number}"><a href="kissinger_thesis.html#${encodeURIComponent(ref.id)}">Note ${number} in the text</a> · <a href="sources.html#${encodeURIComponent(note.id)}">`), ref.id);
+      count++;
+    }
+  }
+  assert.equal(count, Object.keys(citationScans).length);
+  assert.equal((read('facsimile.html').match(/ data-printed-note="/g) || []).length, count);
+});
