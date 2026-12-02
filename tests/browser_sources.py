@@ -46,6 +46,44 @@ class SourcesTests(unittest.TestCase):
                 details.locator('summary').click()
                 expect(details.locator('blockquote').first).to_have_text(match['witness'])
 
+    def test_search_full_citing_passages_and_export_exact_occurrences(self):
+        catalog = json.loads((smoke.ROOT / 'sources.json').read_text())
+        phrase = 'inward bliss'
+        matches = {note['id']: [ref for ref in note['references'] if phrase in ref['text'].lower()]
+                   for note in catalog['notes']}
+        matches = {key: refs for key, refs in matches.items() if refs}
+        self.assertTrue(any(ref['text'].lower().index(phrase) > 260
+                            for refs in matches.values() for ref in refs))
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode) as (page, _):
+                page.goto(self.urls[mode] + 'sources.html')
+                field = page.get_by_label('Words in the citing passage')
+                field.fill(phrase)
+                field.press('Enter')
+                cards = page.locator('.source-card:visible')
+                expect(cards).to_have_count(len(matches))
+                self.assertIn('passage=', page.url)
+                for note_id, refs in matches.items():
+                    group = page.locator('#' + note_id + ' .source-references')
+                    expect(group.locator('mark:visible').first).to_have_text(phrase)
+                    self.assertEqual(group.locator('li:visible [data-source-reference]').evaluate_all(
+                        '(links) => links.map(link => link.hash.slice(1))'), [ref['id'] for ref in refs])
+                with page.expect_download() as saved:
+                    page.locator('#sources-export-json').click()
+                packet = json.loads(Path(saved.value.path()).read_text())
+                self.assertEqual(packet['filters']['passage'], phrase)
+                self.assertEqual({note['id']: [r['id'] for r in note['references']] for note in packet['notes']},
+                                 {key: [r['id'] for r in refs] for key, refs in matches.items()})
+                page.reload()
+                expect(field).to_have_value(phrase)
+                page.locator('#sources-references').select_option('unlinked')
+                expect(page.locator('#sources-empty')).to_be_visible()
+                page.go_back()
+                expect(cards).to_have_count(len(matches))
+                page.locator('#sources-clear').click()
+                expect(field).to_have_value('')
+                expect(page.locator('.source-references[open]')).to_have_count(0)
+
     def test_chapter_filters_preserve_context_and_history(self):
         catalog = json.loads((smoke.ROOT / 'sources.json').read_text())
         chapter = 'History-as-Intuition (Spengler)'

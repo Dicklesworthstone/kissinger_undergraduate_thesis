@@ -9,7 +9,6 @@ import { printedCitationScans, sourceScanMatches } from './source-facsimile.mjs'
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const href = (id) => `kissinger_thesis.html#${encodeURIComponent(id)}`;
-const excerpt = (text) => text.length > 260 ? text.slice(0, 260).replace(/\s+\S*$/, '') + '…' : text;
 
 export function sourceHost(value) {
   try {
@@ -38,7 +37,7 @@ export function renderSources(notes, bibliography = [], scanMatches = {}, citati
       if (!scan) return link;
       return `${link} · <a href="${escapeHtml(scan.url)}" data-printed-page="${scan.page}" data-printed-note="${scan.number}" data-scan-leaf="${scan.leaf}">Printed page ${scan.page}, note ${scan.number}</a>`;
     }
-    const references = passages.size ? `<details class="source-references"><summary>${passages.size} citing ${passages.size === 1 ? 'passage' : 'passages'}${note.references.length > passages.size ? ` · ${note.references.length} references` : ''}</summary><ol>${[...passages].map(([id, ref]) => `<li><a href="${escapeHtml(href(id))}" data-source-passage>${escapeHtml(ref.section || 'Read the citing passage')}</a><p>${escapeHtml(excerpt(ref.text))}</p><span class="source-occurrences">${ref.occurrences.map(occurrenceLink).join(' · ')}</span></li>`).join('')}</ol></details>` : '<p class="source-unlinked">No matching in-text reference exists in the transcription. No passage association has been inferred.</p>';
+    const references = passages.size ? `<details class="source-references"><summary>${passages.size} citing ${passages.size === 1 ? 'passage' : 'passages'}${note.references.length > passages.size ? ` · ${note.references.length} references` : ''}</summary><ol>${[...passages].map(([id, ref]) => `<li><a href="${escapeHtml(href(id))}" data-source-passage>${escapeHtml(ref.section || 'Read the citing passage')}</a><p>${escapeHtml(ref.text)}</p><span class="source-occurrences">${ref.occurrences.map(occurrenceLink).join(' · ')}</span></li>`).join('')}</ol></details>` : '<p class="source-unlinked">No matching in-text reference exists in the transcription. No passage association has been inferred.</p>';
     return `<article class="source-card" id="${escapeHtml(note.id)}" tabindex="-1" data-source-label="${escapeHtml(note.label)}" data-source-linked="${note.linked}" data-source-hosts="${escapeHtml(JSON.stringify(websites))}" data-source-scans="${escapeHtml(JSON.stringify(scans))}">
   <header><h2><a href="#${escapeHtml(encodeURIComponent(note.id))}">Source note <code>[^${escapeHtml(note.label)}]</code></a></h2><span class="source-kind">${note.linked ? 'Referenced in the text' : 'Unlinked source note'}</span></header>
   <div class="source-body">${note.html}</div>
@@ -76,6 +75,7 @@ export function renderSources(notes, bibliography = [], scanMatches = {}, citati
     </section>
     <form id="sources-filter" class="sources-filter" role="search" hidden>
       <div class="source-query"><label for="sources-query">Search notes, labels, or source URLs</label><input id="sources-query" name="q" type="search" maxlength="200" placeholder="Try Kant, 2_13, Gutenberg, or a quoted phrase" autocomplete="off"></div>
+      <div><label for="sources-passage">Words in the citing passage</label><input id="sources-passage" name="passage" type="search" maxlength="200" placeholder="A phrase from the thesis" autocomplete="off"></div>
       <div><label for="sources-references">Reference status</label><select id="sources-references" name="references"><option value="all">All source notes</option><option value="linked">Referenced in the text</option><option value="unlinked">Unlinked notes</option></select></div>
       <div><label for="sources-host">Source website</label><select id="sources-host" name="host"><option value="">All websites</option>${hosts.map((host) => `<option value="${escapeHtml(host)}">${escapeHtml(host)}</option>`).join('')}</select></div>
       <div class="sources-filter-actions"><button type="submit">Search sources</button><button type="button" id="sources-clear">Clear filters</button></div>

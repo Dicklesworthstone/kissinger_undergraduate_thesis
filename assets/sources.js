@@ -31,6 +31,19 @@
   const targetURL = (page, id) => canonical + page + '#' + encodeURIComponent(id);
   const catalogChanged = () => new Error('The source catalog does not match this page. Reload before exporting.');
 
+  // Match a whole citing paragraph, keeping its section and all of its reference
+  // markers together. Preparing each distinct text once avoids reindexing a
+  // paragraph that cites several notes.
+  function passageMatcher(phrase, prepared = new Map()) {
+    if (!phrase) return null;
+    const search = globalThis.ReaderSearch;
+    const needle = search.prepareText(phrase);
+    return text => {
+      if (!prepared.has(text)) prepared.set(text, search.prepareText(text));
+      return search.findLiteralRange(text, needle, prepared.get(text));
+    };
+  }
+
   function createPacket(catalog, selection, filters = {}, exportedAt = new Date().toISOString()) {
     if (catalog?.version !== 1 || catalog.document !== 'thesis' || !Array.isArray(catalog.notes) ||
         !Array.isArray(selection) || !selection.length) throw catalogChanged();
@@ -39,6 +52,7 @@
       if (!note || typeof note.id !== 'string' || byId.has(note.id)) throw catalogChanged();
       byId.set(note.id, note);
     }
+    const matchPassage = passageMatcher(filters.passage);
     const used = new Set();
     const notes = selection.map(selected => {
       if (typeof selected !== 'string' && (!selected || typeof selected.id !== 'string' ||
@@ -80,11 +94,13 @@
         if (selected.references.some(reference => {
           const actual = references.get(reference.id);
           return !actual || actual.passageId !== reference.passageId || actual.section !== reference.section ||
+            (reference.text !== undefined && reference.text !== actual.text) ||
             ['leaf', 'page', 'number', 'url'].some(key => citationScan(actual)?.[key] !== reference.printedCitation?.[key]);
         })) throw catalogChanged();
       }
-      const references = note.references.filter(reference => inSection(reference, filters.section));
-      if (filters.section && !references.length) throw catalogChanged();
+      const references = note.references.filter(reference => inSection(reference, filters.section) &&
+        (!matchPassage || matchPassage(reference.text)));
+      if ((filters.section || matchPassage) && !references.length) throw catalogChanged();
       return {
         id: note.id, label: note.label, linked: note.linked, text: note.text,
         url: targetURL('kissinger_thesis.html', note.id),
@@ -102,7 +118,7 @@
       format: 'kissinger-source-research-packet', version: 1, document: 'thesis',
       title: 'The Meaning of History — Source research packet',
       canonical: canonical + 'kissinger_thesis.html', exportedAt,
-      filters: { q: filters.q || '', references: filters.references || 'all',
+      filters: { q: filters.q || '', passage: filters.passage || '', references: filters.references || 'all',
         host: filters.host || '', section: filters.section || '' },
       notes,
     };
@@ -114,10 +130,10 @@
     const link = (text, href) => `[${escape(text)}](<${url(href)}>)`;
     const lines = ['# ' + packet.title, '', `${packet.notes.length} complete source notes.`, '',
       'Original note labels, text, and supplied links are retained. Citing passages reflect explicit references; no work, edition, or missing citation has been inferred.', ''];
-    const labels = { q: 'Search', references: 'Reference status', host: 'Source website', section: 'Chapter or subsection' };
+    const labels = { q: 'Search', passage: 'Words in the citing passage', references: 'Reference status', host: 'Source website', section: 'Chapter or subsection' };
     for (const [key, label] of Object.entries(labels)) {
       const value = packet.filters[key];
-      if (value && value !== 'all') lines.push(`**${label}:** ${escape(value)}`, '');
+      if (value && (key !== 'references' || value !== 'all')) lines.push(`**${label}:** ${escape(value)}`, '');
     }
     lines.push('Exported: ' + escape(packet.exportedAt), '');
     for (const note of packet.notes) {
@@ -157,7 +173,7 @@
               ' (' + link('Printed page ' + item.printedCitation.page + ', note ' + item.printedCitation.number, item.printedCitation.url) + ')' : '')).join(' · '), '');
       }
       if (note.totalReferences > note.references.length) {
-        lines.push(`${note.references.length} of ${note.totalReferences} explicit references are in the selected section.`, '');
+        lines.push(`${note.references.length} of ${note.totalReferences} explicit references ${packet.filters.passage ? 'match the passage filters' : 'are in the selected section'}.`, '');
       }
     }
     return lines.join('\n');
@@ -172,6 +188,7 @@
   const core = globalThis.ReaderSearch;
   if (!form || !core) return;
   const query = document.getElementById('sources-query');
+  const passageQuery = document.getElementById('sources-passage');
   const references = document.getElementById('sources-references');
   const host = document.getElementById('sources-host');
   const status = document.getElementById('sources-status');
@@ -193,6 +210,8 @@
   let activeFilters = {};
   let exporting = false;
   let printState = null;
+  let openBeforePassageSearch = null;
+  const passageIndex = new Map();
   const cards = [...document.querySelectorAll('.source-card')].map((node) => {
     const body = node.querySelector('.source-body');
     const original = body.cloneNode(true);
@@ -209,7 +228,7 @@
     const urls = [...body.querySelectorAll('a[href]')].map((link) => link.getAttribute('href')).join(' ');
     const text = core.normalizeText(node.dataset.sourceLabel + ' ' + body.textContent + ' ' + urls);
     const references = [...node.querySelectorAll('.source-references li')].map(item => ({
-      node: item, section: item.querySelector('[data-source-passage]')?.textContent || '',
+      node: item, text: item.querySelector('p').textContent, section: item.querySelector('[data-source-passage]')?.textContent || '',
       occurrences: item.querySelectorAll('[data-source-reference]').length,
     }));
     return { node, text, prepared: core.prepareText(text), linked: node.dataset.sourceLinked === 'true',
@@ -230,7 +249,7 @@
   exportPanel.className = 'sources-export-controls';
   exportPanel.setAttribute('aria-label', 'Export source research');
   const exportDescription = document.createElement('p');
-  exportDescription.textContent = 'Export every matching source note and the complete citing passages for your selected section. Printing includes all matching notes and their citation previews.';
+  exportDescription.textContent = 'Export or print every matching source note with the complete citing passages that meet your filters.';
   const exportActions = document.createElement('div');
   exportActions.className = 'sources-export-actions';
   function action(id, label) {
@@ -269,7 +288,7 @@
         const passageId = fragment(reference.node.querySelector('[data-source-passage]').getAttribute('href'));
         return [...reference.node.querySelectorAll('[data-source-reference]')].map(link => {
           const scan = link.nextElementSibling;
-          const record = { id: fragment(link.getAttribute('href')), passageId, section: reference.section };
+          const record = { id: fragment(link.getAttribute('href')), passageId, section: reference.section, text: reference.text };
           if (scan?.hasAttribute('data-printed-note')) {
             record.printedCitation = { page: Number(scan.dataset.printedPage), number: Number(scan.dataset.printedNote),
               leaf: Number(scan.dataset.scanLeaf), url: scan.getAttribute('href') };
@@ -317,7 +336,8 @@
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
       exportStatus.textContent = `Exported all ${packet.notes.length} matching source notes` +
-        (filters.section ? ` with citing passages in ${filters.section}.` : ' with all explicit citing passages.');
+        (filters.passage ? ' with matching citing passages.' :
+          filters.section ? ` with citing passages in ${filters.section}.` : ' with all explicit citing passages.');
     } catch (error) {
       // A changed catalog must not silently mix complete text from one edition
       // with the excerpts and destinations visible in another.
@@ -347,6 +367,7 @@
     printSummary.textContent = `${matches.length} matching source notes.` +
       (activeFilters.section ? ' Cited in: ' + activeFilters.section + '.' : '') +
       (activeFilters.q ? ' Search: ' + activeFilters.q + '.' : '') +
+      (activeFilters.passage ? ' Words in the citing passage: ' + activeFilters.passage + '.' : '') +
       (activeFilters.host ? ' Source website: ' + activeFilters.host + '.' : '') +
       (activeFilters.references !== 'all' ? ' Reference status: ' + activeFilters.references + '.' : '');
   }
@@ -368,6 +389,8 @@
     const url = new URL(location.href);
     const text = core.normalizeText(query.value).slice(0, 200);
     if (text) url.searchParams.set('q', text); else url.searchParams.delete('q');
+    const phrase = core.normalizeText(passageQuery.value).slice(0, 200);
+    if (phrase) url.searchParams.set('passage', phrase); else url.searchParams.delete('passage');
     if (references.value !== 'all') url.searchParams.set('references', references.value); else url.searchParams.delete('references');
     if (host.value) url.searchParams.set('host', host.value); else url.searchParams.delete('host');
     if (section.value) url.searchParams.set('section', section.value); else url.searchParams.delete('section');
@@ -388,23 +411,43 @@
   function filter(writeHistory = false) {
     const text = core.normalizeText(query.value).slice(0, 200);
     const needle = core.prepareText(text);
-    activeFilters = { q: text, references: references.value, host: host.value, section: section.value };
-    matches = cards.filter((card) =>
-      (references.value === 'all' || card.linked === (references.value === 'linked')) &&
-      (!host.value || card.hosts.includes(host.value)) &&
-      (!section.value || card.references.some(reference => inSection(reference, section.value))) &&
-      (!text || core.findLiteralRange(card.text, needle, card.prepared)));
-    for (const card of cards) {
+    const phrase = core.normalizeText(passageQuery.value).slice(0, 200);
+    const matchPassage = passageMatcher(phrase, passageIndex);
+    activeFilters = { q: text, passage: phrase, references: references.value, host: host.value, section: section.value };
+    if (matchPassage && !openBeforePassageSearch) {
+      openBeforePassageSearch = new Set(cards.filter(card => card.summary?.parentElement.open));
+    } else if (!matchPassage && openBeforePassageSearch) {
+      for (const card of cards) {
+        if (card.summary) card.summary.parentElement.open = openBeforePassageSearch.has(card);
+      }
+      openBeforePassageSearch = null;
+    }
+    matches = cards.filter(card => {
+      if ((references.value !== 'all' && card.linked !== (references.value === 'linked')) ||
+          (host.value && !card.hosts.includes(host.value)) ||
+          (text && !core.findLiteralRange(card.text, needle, card.prepared))) return false;
       let passages = 0;
       let occurrences = 0;
       for (const reference of card.references) {
-        reference.node.hidden = !inSection(reference, section.value);
-        if (!reference.node.hidden) { passages++; occurrences += reference.occurrences; }
+        const inChapter = inSection(reference, section.value);
+        const range = inChapter && matchPassage && matchPassage(reference.text);
+        reference.node.hidden = !inChapter || Boolean(matchPassage && !range);
+        if (reference.node.hidden) continue;
+        passages++;
+        occurrences += reference.occurrences;
+        const paragraph = reference.node.querySelector('p');
+        if (range) {
+          const mark = document.createElement('mark');
+          mark.textContent = reference.text.slice(range.start, range.end);
+          paragraph.replaceChildren(reference.text.slice(0, range.start), mark, reference.text.slice(range.end));
+        } else if (paragraph.firstElementChild) paragraph.textContent = reference.text;
       }
       if (card.summary) card.summary.textContent = `${passages} citing ${passages === 1 ? 'passage' : 'passages'}` +
         (occurrences > passages ? ` · ${occurrences} references` : '') +
-        (section.value ? ' in this section' : '');
-    }
+        (phrase ? ' matching the phrase' : '') + (section.value ? ' in this section' : '');
+      if (matchPassage && passages) card.summary.parentElement.open = true;
+      return passages > 0 || (!matchPassage && !section.value);
+    });
     shown = batch;
     if (writeHistory) {
       const url = stateURL();
@@ -421,6 +464,7 @@
     if (!card) return;
     if (!matches.includes(card)) {
       query.value = '';
+      passageQuery.value = '';
       references.value = 'all';
       host.value = '';
       section.value = '';
@@ -438,6 +482,7 @@
   function restore() {
     const url = new URL(location.href);
     query.value = core.normalizeText(url.searchParams.get('q')).slice(0, 200);
+    passageQuery.value = core.normalizeText(url.searchParams.get('passage')).slice(0, 200);
     const selected = url.searchParams.get('references');
     references.value = ['linked', 'unlinked'].includes(selected) ? selected : 'all';
     const website = url.searchParams.get('host') || '';
@@ -451,7 +496,7 @@
   form.addEventListener('submit', (event) => { event.preventDefault(); filter(true); });
   for (const control of [references, host, section]) control.addEventListener('change', () => filter(true));
   document.getElementById('sources-clear').addEventListener('click', () => {
-    query.value = ''; references.value = 'all'; host.value = ''; section.value = ''; filter(true); query.focus();
+    query.value = ''; passageQuery.value = ''; references.value = 'all'; host.value = ''; section.value = ''; filter(true); query.focus();
   });
   more.addEventListener('click', () => {
     const next = shown;

@@ -4,7 +4,10 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const commonJS = { exports: {} };
-vm.runInNewContext(readFileSync(new URL('../assets/sources.js', import.meta.url), 'utf8'), { module: commonJS });
+const context = vm.createContext({ module: commonJS });
+for (const file of ['search-core.js', 'sources.js']) {
+  vm.runInContext(readFileSync(new URL('../assets/' + file, import.meta.url), 'utf8'), context);
+}
 const { sectionPaths, inSection, listSections, createPacket, packetMarkdown } = commonJS.exports;
 const plain = value => JSON.parse(JSON.stringify(value));
 const ref = section => ({ section });
@@ -178,4 +181,29 @@ test('a research packet keeps the printed page and note number on the checked oc
   const markdown = packetMarkdown(packet);
   assert.match(markdown, /Printed page 104, note 3/);
   assert.equal(markdown.split(evidence.printedCitation.url).length - 1, 1);
+});
+
+test('passage search exports only matching paragraphs and every explicit occurrence in the chosen section', () => {
+  const note = sourceNote('shared', ['Chapter A', 'Chapter A', 'Chapter B', 'Chapter A']);
+  const phrase = "Man’s choice";
+  const text = 'A complete passage. '.repeat(20) + phrase;
+  for (const i of [0, 1, 2]) note.references[i].text = text;
+  note.references[1].passageId = note.references[0].passageId;
+  const filters = { passage: "man's choice", section: 'Chapter A' };
+  const packet = createPacket(sourceCatalog([note]), [note.id], filters, exportedAt);
+  assert.equal(packet.notes[0].totalReferences, 4);
+  assert.deepEqual(plain(packet.notes[0].references.map(r => r.id)), note.references.slice(0, 2).map(r => r.id));
+  const markdown = packetMarkdown(packet);
+  assert.ok(markdown.includes(text));
+  assert.ok(markdown.includes(filters.passage));
+  for (const r of note.references.slice(0, 2)) assert.ok(markdown.includes('#' + r.id));
+  assert.doesNotMatch(markdown, /Chapter B/);
+  assert.throws(() => createPacket(sourceCatalog([note]), [note.id],
+    { ...filters, section: 'Chapter C' }), /does not match/);
+  const unlinked = sourceNote('unlinked');
+  unlinked.text = text;
+  assert.throws(() => createPacket(sourceCatalog([unlinked]), [unlinked.id], filters), /does not match/);
+  const stale = snapshot(note);
+  stale.references[0].text = 'Earlier edition';
+  assert.throws(() => createPacket(sourceCatalog([note]), [stale], filters), /does not match/);
 });
