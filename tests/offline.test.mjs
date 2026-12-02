@@ -151,7 +151,7 @@ test('offline saves are atomic, query-independent, scoped, and retain the previo
   const bibliography = await worker.request('bibliography.html?q=Kant');
   assert.match(await bibliography.text(), /Explore the bibliography/);
   const catalog = await worker.request('sources.json');
-  assert.equal((await catalog.json()).notes.length, 534);
+  assert.equal((await catalog.json()).notes.length, 537);
   const epub = await worker.request('kissinger_thesis_complete.epub');
   assert.equal((await epub.arrayBuffer()).byteLength, saved.result.saved.paths.includes('kissinger_thesis_complete.epub')
     ? (await readFile(new URL('kissinger_thesis_complete.epub', root))).length : 0);

@@ -2792,13 +2792,13 @@ Conclusions
 
 The theory of systems then contains an examination of a certain unity in nature. The unity is no longer given by self-evident propositions, but by studying all the implications and consequences of a conjunct of originally undefined assumptions or code-ascriptives which derive their validity from the appropriate criterion.
 
-Yet this unity allows for a variability of metaphysical assumptions and a multiplicity of valid criteria. Its only necessary postulate is an inner consistency, which in turn recognizes its epistemological limitations. Meaning is recognized as an emanation of a philosophical point of view. This also applies to a philosophy of history. Historical data by itself is neutral. Its significance constitutes a function of the resolve of a soul. This does not imply that all metaphysical constructions are equivalent, that an unlimited choice exists in the selection of hypothesis, or that historical data may be ignored. A hypothesis must always be in terms of some data and its relevance to this framework constitutes a test for its efficacy.[^sr-1] The wider the range of events that a philosophy of history seeks to explain, the more profound its approach. Events by themselves testify only to a fact of occurrence. Phenomenal appearances contain no moral sanction, and can be apprehended only as a category of necessity. Their inner meaning must always remain a metaphysical creation.
+Yet this unity allows for a variability of metaphysical assumptions and a multiplicity of valid criteria. Its only necessary postulate is an inner consistency, which in turn recognizes its epistemological limitations. Meaning is recognized as an emanation of a philosophical point of view. This also applies to a philosophy of history. Historical data by itself is neutral. Its significance constitutes a function of the resolve of a soul. This does not imply that all metaphysical constructions are equivalent, that an unlimited choice exists in the selection of hypothesis, or that historical data may be ignored. A hypothesis must always be in terms of some data and its relevance to this framework constitutes a test for its efficacy. The wider the range of events that a philosophy of history seeks to explain, the more profound its approach.[^ap-p381-1] Events by themselves testify only to a fact of occurrence. Phenomenal appearances contain no moral sanction, and can be apprehended only as a category of necessity. Their inner meaning must always remain a metaphysical creation.
 
 Progress and freedom, purpose and meaning, are not attributes of reality, but the revelation of an inward experience.
 
-Gibbon ([Decline and Fall of the Roman Empire at Project Gutenberg](https://www.gutenberg.org/ebooks/25717)) thought that he saw in Rome's collapse the triumph of barbarism and religion. Yet an excellent case has been made for dating the period of decline from Alexander's conquests.[^sr-2]
+Gibbon ([Decline and Fall of the Roman Empire at Project Gutenberg](https://www.gutenberg.org/ebooks/25717)) thought that he saw in Rome's collapse the triumph of barbarism and religion. Yet an excellent case has been made for dating the period of decline from Alexander's conquests.[^ap-p382-1]
 
-Toynbee again considers the Peloponnesian war the beginning of Hellenic disintegration.[^sr-3]
+Toynbee again considers the Peloponnesian war the beginning of Hellenic disintegration.[^ap-p382-2]
 
 Similarly what caused Hitler's downfall? Was it the invasion of Russia, the declaration of war in 1939, the seizure of Prague or the Anschluss? Or perhaps was the fact of collapse immanent in a personality to whom the recognition of limits constituted an admission of defeat? An answer to these questions is not contained merely in empirical data but in its interpretation which depends on the predispositions of its author. Hume's constant conjunction must ever represent a philosophical resolution.
 
@@ -2816,6 +2816,12 @@ Kant's ethical philosophy testifies to this solution, the ultimate reality of wh
 [^sr-10]: See post.
 [^sr-13]: This section is based on the articles by Veblen and Huntington in Young - Monographs on Modern Mathematics. [Available](https://archive.org/details/monographsontopi0000jway_s6c8 "Internet Archive · Longmans, 1915")
 [^sr-14]: See Ante.
+
+[^ap-p381-1]: See example of [Newton under the apple tree](#p-697e4d554a45) ante Ch. 1. Introduction.
+
+[^ap-p382-1]: See Ante - Ch. - [Spengler](#history-as-intuition-spengler).
+
+[^ap-p382-2]: See Ante - Ch. [Toynbee](#history-as-an-empirical-science-toynbee)
 
 ## Bibliography
 ### Basic Texts:

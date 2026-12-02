@@ -7826,12 +7826,6 @@
           "passageId": "p-b4f75b16f2b1",
           "section": "III. Pre-Assertional Logic",
           "text": "The school of pre-assertional logic develops a different approach to the problem of meaning. Where propositional logic passes judgments about aspects of reality, or establishes the relation between sentences and facts through an elaborate system of metaphysical and probability theory, pre-assertional logic admits the flexibility of the philosophical assumptions determining meaning. It refuses to consider such questions as the existential import of propositions as falling outside the realm of pure logic. It maintains that before one can assert something, one has to know what it is that one wishes to assert. This distinguishes the eventual validity of the assertion from the inherent linguistic and logical structure of the statement."
-        },
-        {
-          "id": "fnref337:1",
-          "passageId": "p-6a7f6158ca04",
-          "section": "Generalization of the Notion of a Code",
-          "text": "Yet this unity allows for a variability of metaphysical assumptions and a multiplicity of valid criteria. Its only necessary postulate is an inner consistency, which in turn recognizes its epistemological limitations. Meaning is recognized as an emanation of a philosophical point of view. This also applies to a philosophy of history. Historical data by itself is neutral. Its significance constitutes a function of the resolve of a soul. This does not imply that all metaphysical constructions are equivalent, that an unlimited choice exists in the selection of hypothesis, or that historical data may be ignored. A hypothesis must always be in terms of some data and its relevance to this framework constitutes a test for its efficacy. The wider the range of events that a philosophy of history seeks to explain, the more profound its approach. Events by themselves testify only to a fact of occurrence. Phenomenal appearances contain no moral sanction, and can be apprehended only as a category of necessity. Their inner meaning must always remain a metaphysical creation."
         }
       ]
     },
@@ -7852,12 +7846,6 @@
           "passageId": "p-3f07d17f8d2f",
           "section": "III. Pre-Assertional Logic",
           "text": "If logic can be defined as the critical analysis of inherent structure apart from the relation to other fields, then the pre-assertional school has offered the best solution. It does not rely on epistemological presuppositions but attempts to analyze the implications of the hypothesis before its final judgment of validity."
-        },
-        {
-          "id": "fnref338:1",
-          "passageId": "p-16eef35c7a3c",
-          "section": "Generalization of the Notion of a Code",
-          "text": "Gibbon (Decline and Fall of the Roman Empire at Project Gutenberg) thought that he saw in Rome’s collapse the triumph of barbarism and religion. Yet an excellent case has been made for dating the period of decline from Alexander’s conquests."
         }
       ]
     },
@@ -7878,12 +7866,6 @@
           "passageId": "p-f16cef62f10e",
           "section": "The Theory of Systems",
           "text": "A system has been defined as any body of propositions arranged according to a sequence of logical deductions, so that every proposition, after a certain one, is a logical consequence of some, or all, of the preceding propositions. This body of propositions that implies the rest, has been defined the code by Prof. Scheffer."
-        },
-        {
-          "id": "fnref339:1",
-          "passageId": "p-3871d6e492e3",
-          "section": "Generalization of the Notion of a Code",
-          "text": "Toynbee again considers the Peloponnesian war the beginning of Hellenic disintegration."
         }
       ]
     },
@@ -8050,6 +8032,51 @@
           "passageId": "p-f0690f3c821e",
           "section": "Generalization of the Notion of a Code",
           "text": "What is the meaning of consistency in relation to pre-code and what criteria does it offer? Two considerations must be discussed. Propositional logic asserts that an attribution of consistency to a judgment is equivalent to its affirmation. The fallacy of this becomes particularly apparent when applied to pre-codes. If a consistent pre-code is instantiated by an empirical code, this code must also be consistent. But consistency does not guarantee physical existence. (An ascriptive about the existence of a 500 year old man, would be consistent, but also FN)."
+        }
+      ]
+    },
+    {
+      "label": "ap-p381-1",
+      "id": "source-note-ap-p381-1",
+      "linked": true,
+      "text": "See example of Newton under the apple tree ante Ch. 1. Introduction.",
+      "links": [],
+      "references": [
+        {
+          "id": "fnref446",
+          "passageId": "p-6a7f6158ca04",
+          "section": "Generalization of the Notion of a Code",
+          "text": "Yet this unity allows for a variability of metaphysical assumptions and a multiplicity of valid criteria. Its only necessary postulate is an inner consistency, which in turn recognizes its epistemological limitations. Meaning is recognized as an emanation of a philosophical point of view. This also applies to a philosophy of history. Historical data by itself is neutral. Its significance constitutes a function of the resolve of a soul. This does not imply that all metaphysical constructions are equivalent, that an unlimited choice exists in the selection of hypothesis, or that historical data may be ignored. A hypothesis must always be in terms of some data and its relevance to this framework constitutes a test for its efficacy. The wider the range of events that a philosophy of history seeks to explain, the more profound its approach. Events by themselves testify only to a fact of occurrence. Phenomenal appearances contain no moral sanction, and can be apprehended only as a category of necessity. Their inner meaning must always remain a metaphysical creation."
+        }
+      ]
+    },
+    {
+      "label": "ap-p382-1",
+      "id": "source-note-ap-p382-1",
+      "linked": true,
+      "text": "See Ante - Ch. - Spengler.",
+      "links": [],
+      "references": [
+        {
+          "id": "fnref447",
+          "passageId": "p-16eef35c7a3c",
+          "section": "Generalization of the Notion of a Code",
+          "text": "Gibbon (Decline and Fall of the Roman Empire at Project Gutenberg) thought that he saw in Rome’s collapse the triumph of barbarism and religion. Yet an excellent case has been made for dating the period of decline from Alexander’s conquests."
+        }
+      ]
+    },
+    {
+      "label": "ap-p382-2",
+      "id": "source-note-ap-p382-2",
+      "linked": true,
+      "text": "See Ante - Ch. Toynbee",
+      "links": [],
+      "references": [
+        {
+          "id": "fnref448",
+          "passageId": "p-3871d6e492e3",
+          "section": "Generalization of the Notion of a Code",
+          "text": "Toynbee again considers the Peloponnesian war the beginning of Hellenic disintegration."
         }
       ]
     }
