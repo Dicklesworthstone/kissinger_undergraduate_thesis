@@ -94,6 +94,22 @@
   const previous = practicePane.querySelector('#study-practice-previous');
   const next = practicePane.querySelector('#study-practice-next');
 
+  addEventListener('offline-edition-change', event => {
+    if (event.detail?.scope !== new URL('./', document.baseURI).href) return;
+    for (const request of summaries.values()) request.controller.abort();
+    summaries.clear();
+    // Neither a revealed answer nor a response already in flight belongs to
+    // the newly selected offline edition. Keep the current question and place.
+    if (!practice.length) return;
+    practiceVersion++;
+    practiceAnswer.hidden = true;
+    practicePane.querySelector('#study-practice-answer-text').replaceChildren();
+    reveal.disabled = false;
+    reveal.textContent = 'Reveal generated answer';
+    reveal.setAttribute('aria-expanded', 'false');
+    practiceStatus.textContent = 'The offline edition changed. Reveal the answer again to check the current text.';
+  });
+
   function questionDetails(entry) {
     const links = entry.element.querySelectorAll('.study-actions a');
     const source = new URL(links[0].getAttribute('href'), location.href);
@@ -221,15 +237,23 @@
   async function sourceAnswer(expected) {
     const url = new URL(expected.source); url.hash = '';
     if (url.origin !== location.origin || expected.answer.origin !== url.origin || expected.answer.pathname !== url.pathname) throw new Error('The question and answer do not belong to the same local summary.');
-    if (!summaries.has(url.href)) {
-      summaries.set(url.href, (async () => {
-        const response = await fetch(url.href, { credentials: 'same-origin' });
-        if (!response.ok) throw new Error('The summary could not be loaded. If you are offline, save the edition when connected, then retry.');
-        return new DOMParser().parseFromString(await response.text(), 'text/html');
-      })());
+    let request = summaries.get(url.href);
+    if (!request) {
+      const controller = new AbortController();
+      request = { controller, promise: (async () => {
+        const timeout = setTimeout(() => controller.abort(), 15000);
+        try {
+          const response = await fetch(url.href, { credentials: 'same-origin', signal: controller.signal });
+          if (!response.ok) throw new Error('The summary could not be loaded. If you are offline, save the edition when connected, then retry.');
+          return new DOMParser().parseFromString(await response.text(), 'text/html');
+        } finally {
+          clearTimeout(timeout);
+        }
+      })() };
+      summaries.set(url.href, request);
     }
     try {
-      const summary = await summaries.get(url.href);
+      const summary = await request.promise;
       const reader = summary.querySelector('#reader');
       const question = summary.getElementById(expected.questionId);
       const answer = summary.getElementById(expected.answerId);
@@ -255,7 +279,8 @@
         answerId: answer.id, answerTitle: answer.textContent, answerLevel: Number(answer.tagName[1]), blocks,
       });
     } catch (error) {
-      summaries.delete(url.href);
+      // A late failure from an older edition cannot evict a replacement load.
+      if (summaries.get(url.href) === request) summaries.delete(url.href);
       throw error;
     }
   }
@@ -319,7 +344,9 @@
       practicePane.querySelector('#study-practice-answer-title').focus();
     } catch (error) {
       if (!practice.length || version !== practiceVersion) return;
-      practiceStatus.textContent = error instanceof TypeError ? 'The summary is unavailable. Reconnect or use a saved offline edition, then retry.' : error.message;
+      practiceStatus.textContent = error?.name === 'AbortError'
+        ? 'Loading the generated answer timed out. Try again when the edition is available.'
+        : error instanceof TypeError ? 'The summary is unavailable. Reconnect or use a saved offline edition, then retry.' : error.message;
       reveal.disabled = false; reveal.textContent = 'Retry generated answer';
     }
   });

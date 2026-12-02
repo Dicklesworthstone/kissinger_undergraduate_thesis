@@ -1,5 +1,6 @@
 """Study guide navigation, filters, original destinations, and static fallback."""
 import json
+import re
 import unittest
 from urllib.parse import quote, urlencode
 from playwright.sync_api import expect
@@ -238,6 +239,75 @@ class StudyGuideTests(unittest.TestCase):
                 section.dispatchEvent(new Event('change'));""")
             expect(page.locator('#study-practice')).to_be_hidden()
             expect(page.locator('#study-practice-answer-text')).to_be_empty()
+
+
+    def test_practice_times_out_stalled_summary_and_retries_the_same_question(self):
+        summary = (smoke.ROOT / smoke.READERS['summary']).read_text()
+        faster_deadline = """const originalTimeout = window.setTimeout;
+          window.setTimeout = (callback, delay, ...args) => originalTimeout(callback, delay === 15000 ? 200 : delay, ...args);"""
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, init=faster_deadline, service_workers='block') as (page, _):
+                attempts = []
+
+                def response(route):
+                    attempts.append(route)
+                    if len(attempts) > 1:
+                        route.fulfill(status=200, content_type='text/html', body=summary)
+
+                page.route('**/' + smoke.READERS['summary'], response)
+                page.goto(self.urls[mode] + 'study-guide.html')
+                page.locator('#study-practice-start').click()
+                page.locator('#study-practice-reveal').click()
+                expect(page.locator('#study-practice-status')).to_contain_text('timed out')
+                expect(page.locator('#study-practice-reveal')).to_be_enabled()
+                expect(page.locator('#study-practice-answer')).to_be_hidden()
+                expect(page.locator('#study-practice-position')).to_contain_text('1 of 448')
+                page.locator('#study-practice-reveal').click()
+                expect(page.locator('#study-practice-answer')).to_be_visible()
+                self.assertEqual(len(attempts), 2)
+
+    def test_practice_refreshes_cached_answers_when_its_offline_edition_changes(self):
+        summary = (smoke.ROOT / smoke.READERS['summary']).read_text()
+        catalog = json.loads((smoke.ROOT / 'study-guide.json').read_text())
+        first = next(entry for entry in catalog['entries'] if entry['type'] == 'question')
+        answer_id = first['answer'].split('#')[1]
+        marker = 'Answer text from the replacement offline edition.'
+        revised, changed = re.subn(r'(<h[1-6]\b[^>]*\bid="' + re.escape(answer_id) + r'"[^>]*>.*?</h[1-6]>)',
+                                  lambda match: match[0] + '<p>' + marker + '</p>', summary, count=1, flags=re.S)
+        self.assertEqual(changed, 1)
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, service_workers='block') as (page, _):
+                attempts = []
+
+                def response(route):
+                    attempts.append(route)
+                    route.fulfill(status=200, content_type='text/html', body=summary if len(attempts) == 1 else revised)
+
+                page.route('**/' + smoke.READERS['summary'], response)
+                page.goto(self.urls[mode] + 'study-guide.html')
+                page.locator('#study-practice-start').click()
+                page.locator('#study-practice-reveal').click()
+                expect(page.locator('#study-practice-answer')).to_be_visible()
+                expect(page.locator('#study-practice-answer-text')).not_to_contain_text(marker)
+                saved = page.evaluate("localStorage.getItem('kissinger:study-practice:v1:' + location.pathname)")
+                page.evaluate("""dispatchEvent(new CustomEvent('offline-edition-change', {
+                  detail: { scope: new URL('../unrelated/', document.baseURI).href }
+                }))""")
+                expect(page.locator('#study-practice-answer')).to_be_visible()
+                page.evaluate("""dispatchEvent(new CustomEvent('offline-edition-change', {
+                  detail: { scope: new URL('./', document.baseURI).href }
+                }))""")
+                expect(page.locator('#study-practice-answer')).to_be_hidden()
+                expect(page.locator('#study-practice-answer-text')).to_be_empty()
+                expect(page.locator('#study-practice-status')).to_contain_text('offline edition changed')
+                expect(page.locator('#study-practice-reveal')).to_be_enabled()
+                self.assertEqual(page.evaluate("localStorage.getItem('kissinger:study-practice:v1:' + location.pathname)"), saved)
+                page.locator('#study-practice-reveal').click()
+                expect(page.locator('#study-practice-answer-text')).to_contain_text(marker)
+                page.locator('#study-practice-next').click()
+                page.locator('#study-practice-reveal').click()
+                expect(page.locator('#study-practice-answer')).to_be_visible()
+                self.assertEqual(len(attempts), 2, 'The refreshed summary remains available to the next question')
 
 
 if __name__ == '__main__':
