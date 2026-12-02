@@ -71,10 +71,11 @@ test('correcting the second occurrences preserves first and later published refe
     assert.ok(html.includes('href="#fnref' + number + '" class="footnote-backref"'), label);
     assert.ok(!notes.get(label).references.some(reference => reference.section.endsWith('The Growth of Civilizations')), label);
   }
-  for (const [label, number, passageId] of [['to-2', 128, 'p-df4058abdf05'], ['to-3', 129, 'p-e83066af9f60']]) {
-    const id = 'fnref' + number + ':2';
-    assert.equal(notes.get(label).references.find(reference => reference.id === id)?.passageId, passageId);
-    assert.ok(html.includes('href="#' + id + '" class="footnote-backref"'));
+  for (const [label, old, passageId] of [['to-2_3', 'fnref128:2', 'p-df4058abdf05'], ['to-3_3', 'fnref129:2', 'p-e83066af9f60']]) {
+    const ref = notes.get(label).references[0];
+    assert.equal(ref.passageId, passageId);
+    assert.ok(html.includes('id="' + old + '" aria-hidden="true"></span><sup class="footnote-ref">'));
+    assert.ok(html.includes('href="#' + ref.id + '" class="footnote-backref"'));
   }
   for (const id of ['p-1e4ed5e72363', 'p-d1ff472fbf82']) assert.ok(html.includes('id="' + id + '"'));
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(match => match[1]);

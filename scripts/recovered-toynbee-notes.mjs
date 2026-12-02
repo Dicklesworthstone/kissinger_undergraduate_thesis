@@ -145,6 +145,17 @@ const spenglerSoulLabels = new Map([
   ['sp-4_3', 'sp-4'], ['sp-5_3', 'sp-5'], ['sp-6_3', 'sp-6'], ['sp-7_2', 'sp-7'],
 ]);
 
+// Printed pp. 184–204 restore nine dropped Breakdown notes and four
+// Disintegration references that led to other parts of Toynbee's argument.
+const toynbeeBreakdownNotes = new Set([
+  'to-p184-1', 'to-p184-2', 'to-p184-3', 'to-p185-1', 'to-p185-2', 'to-p186-1',
+  'to-p194-1', 'to-p194-2', 'to-p195-1', 'to-p198-1', 'to-2_3', 'to-3_3', 'to-11_4',
+]);
+const disintegrationAliases = new Map([
+  ['to-p198-1', 'fnref162:1'], ['to-2_3', 'fnref128:2'],
+  ['to-3_3', 'fnref129:2'], ['to-11_4', 'fnref174'],
+]);
+
 export function preserveRecoveredNoteLinks(md) {
   md.core.ruler.before('footnote_tail', 'published_note_coordinates', (state) => {
     const notes = state.env.footnotes;
@@ -156,6 +167,7 @@ export function preserveRecoveredNoteLinks(md) {
     const appendix = new Map([...appendixConclusionLabels].filter(([label]) => notes.refs[':' + label] >= 0));
     const souls = new Map([...spenglerSoulLabels].filter(([label]) => notes.refs[':' + label] >= 0));
     const reassigned = new Map([...spengler, ...kant]);
+    const breakdown = notes.refs[':to-p184-1'] >= 0;
     const slots = new Set();
     for (const {label} of notes.list) {
       // On p. 359 the printed Stebbing citations reverse two published
@@ -163,6 +175,11 @@ export function preserveRecoveredNoteLinks(md) {
       // number after all previously published definitions.
       if (label === 'ka-11_3') continue;
       if (label === 'ka-9_3' && notes.refs[':ka-8_3'] >= 0) slots.add('ka-8_3');
+      if (breakdown && toynbeeBreakdownNotes.has(label)) {
+        // Reserve the formerly linked Vol. V p. 42 definition's number.
+        if (label === 'to-11_4') slots.add('to-11_3');
+        continue;
+      }
       if (politics && spenglerPoliticsAdded.has(label)) continue;
       if (politics && spenglerPoliticsSlots.has(label)) {
         for (const previous of spenglerPoliticsSlots) slots.add(previous);
@@ -177,14 +194,15 @@ export function preserveRecoveredNoteLinks(md) {
     for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes, ...kant.keys(), ...growth.keys(), ...growthAddedNotes, ...continuationReferences.keys(), ...(politics ? spenglerPoliticsAdded : []), ...appendix.keys(), ...souls.keys(), 'ka-11_3']) {
       if (notes.refs[':' + label] >= 0) slots.add(label);
     }
+    if (breakdown) for (const label of toynbeeBreakdownNotes) slots.add(label);
     const positions = new Map([...slots].map((label, index) => [label, index]));
     const ordered = [...notes.list].sort((a, b) => positions.get(a.label) - positions.get(b.label));
-    const aliases = new Map([...previousReferences, ...continuationReferences]);
+    const aliases = new Map([...previousReferences, ...continuationReferences, ...(breakdown ? disintegrationAliases : [])]);
     for (const [newLabel, oldLabel] of reassigned) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1));
     for (const [newLabel, oldLabel] of growth) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
     for (const [newLabel, oldLabel] of appendix) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
     for (const [newLabel, oldLabel] of souls) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
-    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set([...growth.values(), ...appendix.values(), ...souls.values()]), politics };
+    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set([...growth.values(), ...appendix.values(), ...souls.values(), ...(breakdown ? ['to-1_2'] : [])]), politics };
     notes.list = ordered;
     for (const [index, note] of ordered.entries()) notes.refs[':' + note.label] = index;
     for (const definition of state.env.sourceNoteDefinitions) {

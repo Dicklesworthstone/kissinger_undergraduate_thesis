@@ -96,7 +96,7 @@ test('the actual bibliography preserves 70 entries in 10 categories and links on
   const index = buildBibliographyIndex(source);
   assert.equal(index.bibliography.length, 70);
   assert.equal(index.categories.length, 10);
-  assert.equal(index.notes.length, 537);
+  assert.equal(index.notes.length, 547);
   const labels = [...source.matchAll(/^\[\^([^\]]+)\]:/gm)].map(match => match[1]);
   assert.deepEqual(index.notes.map(note => note.label).sort(), labels.sort());
   const thesis = await readFile(path.join(root, 'kissinger_thesis.html'), 'utf8');
