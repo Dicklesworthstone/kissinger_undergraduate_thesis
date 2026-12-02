@@ -58,7 +58,7 @@ for (const xhtmlOut of [false, true]) {
     const {sourceNotes} = renderMarkdown(source, {xhtmlOut});
     const notes = new Map(sourceNotes.map(note => [note.label, note]));
     const scans = printedCitationScans(sourceNotes);
-    assert.equal(Object.keys(scans).length, 144, '102 existing citations, 39 culture citations and three Appendix citations');
+    assert.equal(Object.keys(scans).length, 157, '102 existing citations, 39 culture citations and sixteen Appendix citations');
     for (const [page, number, label] of culturePositions) {
       const note = notes.get(label);
       assert.equal(note.references.length, 1, label + ': one verified occurrence');
@@ -100,7 +100,7 @@ test('the source catalog links each recovered occurrence to its printed page and
   const notes = new Map(sourceNotes.map(note => [note.label, note]));
   const scans = printedCitationScans(sourceNotes);
   const catalog = renderSources(sourceNotes, [], {}, scans);
-  assert.equal([...catalog.matchAll(/ data-printed-page="/g)].length, 144);
+  assert.equal([...catalog.matchAll(/ data-printed-page="/g)].length, 157);
   for (const [page, number, label] of culturePositions) {
     const note = notes.get(label);
     const [reference] = note.references;

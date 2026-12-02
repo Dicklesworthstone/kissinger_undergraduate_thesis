@@ -61,6 +61,6 @@ test('every chapter evidence link in the complete thesis selects real catalog re
     assert.ok(rendered.html.includes('sources.html?' + new URLSearchParams({ section: section.path })));
   }
   assert.equal(rendered.sourceNotes.length, 537);
-  assert.equal(rendered.referencedNotes, 451);
-  assert.equal(rendered.unlinkedNotes.length, 86);
+  assert.equal(rendered.referencedNotes, 452);
+  assert.equal(rendered.unlinkedNotes.length, 85);
 });

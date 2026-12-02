@@ -26,7 +26,7 @@ class ScanIndex(unittest.TestCase):
             for parent in document.iter():
                 passage = None
                 for block in parent:
-                    if block.get('data-passage') is not None:
+                    if block.get('data-passage') is not None or block.tag in {H + tag for tag in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6')}:
                         passage = block.get('id')
                         for marker in block.findall(".//" + H + "sup[@class='footnote-ref']/" + H + 'a'):
                             markers[marker.attrib['id']] = (path, passage, marker)

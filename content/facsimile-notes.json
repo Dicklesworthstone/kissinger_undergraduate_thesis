@@ -98,9 +98,5 @@
 "source-note-ka-23": {"sha256":"a17ae16ed1cb64dabc594c1ceac65248ed5f49867a50478af54b65759691c883","pages":[{"leaf":321,"witness":"i am not arguing against a specific purpose but against","runs":[[15,38,255]]}]},
 "source-note-ka-24": {"sha256":"9927ca0817f9a70f5b4c32ffda4ad281d39975c6eeec63bed1e808e09637848f","pages":[{"leaf":322,"witness":"is one of interpretation which can only be resolved by","runs":[[19,37,271]]}]},
 "source-note-ka-27": {"sha256":"3c4f95bd9202832bfe2f3cbe715cc32b0409923b229e9bd57f65393a2640a45d","pages":[{"leaf":325,"witness":"can be regarded as an external natural purpose only under","runs":[[29,50,127],[57,72,155],[73,87,172],[88,178,188],[179,198,279],[198,221,299],[227,256,329]]}]},
-"source-note-ka-38": {"sha256":"19dd3f2debf25f5f05e60499a50f010fbc89286925afb21ac6f18564fc5d7bec","pages":[{"leaf":335,"witness":"see ante ch history and man s experience of morality","runs":[[0,10,255]]}]},
-"source-note-ap-2": {"sha256":"ebfe9d6884838662682471954b77a39d7c21f7a90dc469488910728ad41605cf","pages":[{"leaf":362,"witness":"it tries to achieve a formulation that will allow the","runs":[[5,16,0],[17,27,11]]}]},
-"source-note-ka-2_2": {"sha256":"dff3faaac95c5ee2b15b6cfd5ab7b51eee8243490fd548ab62b6829e28cb544f","pages":[{"leaf":364,"witness":"of the existence of the whole matter of fact asserted","runs":[[8,20,1]]}]},
-"source-note-ka-3_3": {"sha256":"17bf012fe6d94f8ccb133756bc2ea853205e96351b2dabb1c8b31927dda6bf0e","pages":[{"leaf":365,"witness":"predicate terms joined by a copula becomes meaningless and instead","runs":[[8,26,3]]}]},
-"source-note-ka-4_4": {"sha256":"70e994ffd0b1ae5544f61e4ca5a9f2a5b5f235e90ff3303858eb9946709efaee","pages":[{"leaf":366,"witness":"merely referring the matter to the concept of french ministry","runs":[[6,16,1],[34,44,29]]}]}
+"source-note-ka-38": {"sha256":"19dd3f2debf25f5f05e60499a50f010fbc89286925afb21ac6f18564fc5d7bec","pages":[{"leaf":335,"witness":"see ante ch history and man s experience of morality","runs":[[0,10,255]]}]}
 }

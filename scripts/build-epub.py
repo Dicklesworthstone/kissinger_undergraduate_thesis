@@ -133,7 +133,7 @@ def link_printed_citations(chapters, scans):
         for parent in chapter.iter():
             # Insert from the end so original sibling positions remain valid.
             for i, passage in reversed(list(enumerate(parent))):
-                if passage.get("data-passage") is None:
+                if passage.get("data-passage") is None and passage.tag not in ("h1", "h2", "h3", "h4", "h5", "h6"):
                     continue
                 nav = ET.Element("nav", {"class": "citation-scans", "aria-label": "Printed citations"})
                 for marker in passage.findall(".//sup[@class='footnote-ref']/a"):

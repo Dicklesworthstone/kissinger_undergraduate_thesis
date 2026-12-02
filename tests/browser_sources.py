@@ -129,7 +129,7 @@ class SourcesTests(unittest.TestCase):
                     page.locator('#sources-export-json').click()
                 packet = json.loads(Path(downloaded.value.path()).read_text())
                 self.assertEqual(len(packet['notes']), 537)
-                self.assertEqual(sum(len(note['references']) for note in packet['notes']), 523)
+                self.assertEqual(sum(len(note['references']) for note in packet['notes']), 524)
                 for actual, original in zip(packet['notes'], catalog['notes']):
                     self.assertEqual(actual['text'], original['text'])
                     self.assertEqual([ref['text'] for ref in actual['references']],
@@ -192,7 +192,7 @@ class SourcesTests(unittest.TestCase):
                 self.assertEqual(before, after)
                 page.locator('#sources-references').select_option('unlinked')
                 page.evaluate('dispatchEvent(new Event("beforeprint"))')
-                expect(page.locator('.source-card:visible')).to_have_count(86)
+                expect(page.locator('.source-card:visible')).to_have_count(85)
                 self.assertTrue(page.locator('.source-card:visible').evaluate_all(
                     '(cards) => cards.every(card => card.dataset.sourceLinked === "false")'))
                 page.evaluate('dispatchEvent(new Event("afterprint"))')
@@ -205,7 +205,7 @@ class SourcesTests(unittest.TestCase):
                 page.goto(self.urls[mode] + 'sources.html')
                 expect(page.locator('.source-card:visible')).to_have_count(40)
                 page.locator('#sources-references').select_option('unlinked')
-                expect(page.locator('#sources-status')).to_contain_text('86 source notes match')
+                expect(page.locator('#sources-status')).to_contain_text('85 source notes match')
                 self.assertIn('references=unlinked', page.url)
                 page.locator('#sources-query').fill('a deliberately nonexistent source phrase')
                 page.get_by_role('button', name='Search sources', exact=True).click()

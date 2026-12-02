@@ -2517,24 +2517,25 @@ knowledge, at the same time widening the scope of the possibility
 of ascribing meaning.
 
 [^ap-2]: Developed largely by Prof. Scheffer.
+
 It tries to achieve a formulation that will allow the analysis of the internal structure of the statement, to examine all its implications prior to committing itself to an evaluation. This, however, implies the metaphysical flexibility of meaning and the psychological element inherent in judgments.
-Assertional Schools of Logic
-a. Propositional Logic
 
-The theory of existential import forms the metaphysical basis of propositional logic, expressed in a judgment as a logical[^ka-1_2] primitive. A judgment consists of the act of distinguishing a particular element, the predicate, in the being of a subject, which could not be thought of unless it contained some other than the predicated character. The judgment contains two elements called terms. The subject-term and the predicate-term are joined by a copula always expressed by the word 'is.' 'Dogs bark' becomes 'Dogs are things that bark.' This results from the definition of judgment as a condition in the 'being' of a subject postulated by the theory of existence.
+### Assertional Schools of Logic
 
-The distinguishing characteristic of a judgment is its truth or falsity.[^ka-2_2] As a point of fact only true judgments matter, for unless a man says what he does not really think, he declares the truth of his assertion. All judgments therefore besides affirming or denying a predicate of a subject imply existence. This does not mean implication of the reality of the grammatical subject, but
+#### a. Propositional Logic[^ka-1_2]
+
+The theory of existential import forms the metaphysical basis of propositional logic, expressed in a judgment as a logical primitive. A judgment consists of the act of distinguishing a particular element, the predicate, in the being of a subject, which could not be thought of unless it contained some other than the predicated character. The judgment contains two elements called terms. The subject-term and the predicate-term are joined by a copula always expressed by the word 'is.' 'Dogs bark' becomes 'Dogs are things that bark.' This results from the definition of judgment as a condition in the 'being' of a subject postulated by the theory of existence.
+
+The distinguishing characteristic of a judgment is its truth or falsity.[^ka-2_2] As a point of fact only true judgments matter, for unless a man says what he does not really think, he declares the truth of his assertion. All judgments therefore besides affirming or denying a predicate of a subject imply existence. This does not mean implication of the reality of the grammatical subject, but of the existence of the whole matter of fact asserted in it.
 
 [^ka-1_2]: Primarily based on Joseph, An Introduction to Logic.
 [^ka-2_2]: Joseph - An Introduction to Logic, p.166. [Available](https://archive.org/details/introductiontolo00jose "Archive.org")
-of the existence of the whole matter of fact asserted in it.
 
 The statement 'Griffins are fabulous monsters' does not affirm the existence of griffins. It does, however, imply the existence of a mass of fables in which griffins play a considerable role. If these fables did not exist, a judgment about griffins would be an impossibility. Every statement consequently makes a claim about some portion of the total reality. This explains the use of the existential verb 'to be', as the copula.
 
-Bradley carries this view to its ultimate conclusion.[^ka-3_3] Reality is not only implied by every judgment, but represents the ultimate subject of every proposition. The distinction between grammatical, logical and ultimate subject can be illustrated by the proposition. 'Morphine stimulates the heart.' The grammatical subject is 'Morphine.' The logical subject can be obtained only through a series of interrogatories. 'What dilates the heart?' makes 'dilates the heart' the logical subject. 'What do you know about morphine?' results in 'Morphine' as the logical subject. But neither 'Morphine' nor 'dilates the heart' represents the ultimate subject. Things can not be understood by themselves or even as a portion of reality. There can exist only one real system to which all judgments refer. A particular object must have a place in this system as a requisite for its existence. The Spinoziatic view leads Bradley to deny the possibility of predicating a particular element in a subject and thus implying its existence or the existence of the system to which this subject refers. The division of a judgment into subject -
+Bradley carries this view to its ultimate conclusion.[^ka-3_3] Reality is not only implied by every judgment, but represents the ultimate subject of every proposition. The distinction between grammatical, logical and ultimate subject can be illustrated by the proposition. 'Morphine stimulates the heart.' The grammatical subject is 'Morphine.' The logical subject can be obtained only through a series of interrogatories. 'What dilates the heart?' makes 'dilates the heart' the logical subject. 'What do you know about morphine?' results in 'Morphine' as the logical subject. But neither 'Morphine' nor 'dilates the heart' represents the ultimate subject. Things can not be understood by themselves or even as a portion of reality. There can exist only one real system to which all judgments refer. A particular object must have a place in this system as a requisite for its existence. The Spinoziatic view leads Bradley to deny the possibility of predicating a particular element in a subject and thus implying its existence or the existence of the system to which this subject refers. The division of a judgment into subject - predicate - terms joined by a copula becomes meaningless and instead the judgment as a whole predicates ultimate reality. Thus reality is implied by, not requisite for meaningful statement.
 
 [^ka-3_3]: Bradley - Principles of Logic, p.42-60. [Available](https://archive.org/details/theprinciplesofl01braduoft "Archive.org")
-predicate - terms joined by a copula becomes meaningless and instead the judgment as a whole predicates ultimate reality. Thus reality is implied by, not requisite for meaningful statement.
 
 This raises certain difficulties. If a judgment implies
 existence, what about predicate-terms implying a quality such
@@ -2550,12 +2551,11 @@ becomes apparent, however, that many of these subdivisions are in
 turn metaphysical. Whether a judgment is universal or enumerative
 depends less on the inherent structure of the proposition than on
 the individual's theory of knowledge. Empiricists would deny any
-universal judgment, Platonists would adhere to the possibility of universality even in such statement as 'French ministries are short-lived,'
+universal judgment, Platonists would adhere to the possibility of universality even in such statement as[^ka-4_4] 'French ministries are short-lived,' merely referring the matter to the concept of 'French ministry.'
+The same applies to apodeitic judgments. The necessity or self-evidence of a proposition constitutes a problem for epistemology,
+to which logic can supply no better clue than internal consistency.[^ka-5_3]
 
 [^ka-4_4]: Joseph, op.cit., p. 178. [Available](https://archive.org/details/introductiontolo00jose "Archive.org")
-merely referring the matter to the concept of 'French ministry.'
-The same applies to apodeitic judgments. The necessity or selfevidence of a proposition constitutes a problem for epistemology,
-to which logic can supply no better clue than internal consistency.[^ka-4_4]
 
 The existential import of propositions involves other philosophical
 problems. While judgments about griffins can be defended as
@@ -2575,9 +2575,9 @@ that though one can imagine a square and a circle, a square circle
 can not be conceived and therefore one would make a judgment known
 to be false. But on the other hand as existence is postulated as
 being implied by judgments instead of a requisite for judgment this
-constitutes no reply. Russell attempted to resolve this problem by
+constitutes no reply. Russell[^ka-6_3] attempted to resolve this problem by
 calling such objects as square circles logical constructions that
-have a mode of being as contrasted with real existence.[^ka-5_3][^ka-6_3]
+have a mode of being as contrasted with real existence.
 
 The existential theory of propositions expresses the philosophical assumptions conditioning propositional logic. It structures
 the statement a priori and determines the nature of the analysis.
@@ -2587,14 +2587,15 @@ a subjective implication, and reality as the emanation of a
 psychological state ( expressed in the conviction of truth). Yet
 its inner contradictions proved too great and subsequent logicians
 attempted to provide a firmer metaphysical basis, without however succeeding in developing an objective criterion for meaning.
-Modified Propositional Logic
 
-L. S. Stebbing sought to resolve the metaphysical difficulties
-of traditional logic.[^ka-7_3] She denied the necessity of the subject-term-copula-predicate-term relation, emphasizing instead the
+#### Modified Propositional Logic
+
+L. S. Stebbing[^ka-7_3] sought to resolve the metaphysical difficulties
+of traditional logic. She denied the necessity of the subject-term-copula-predicate-term relation, emphasizing instead the
 internal structure of the statement. 'Brutus killed Caesar' involves a different relation between its terms than 'this paper is
 white' and any attempt to achieve uniformity can only distort the
 meaning of the proposition. The existential import theory is
-completely abandoned by Stebbing. To begin with, a judgment implies
+completely abandoned by Stebbing.[^ka-9_3] To begin with, a judgment implies
 no truth-value but only expresses merely the subjective relation of
 the individual to the proposition.[^ka-8_3] Since the copula 'is' plays no
 necessary role, a semantic implication from the verb of existence
@@ -2605,13 +2606,13 @@ seem that from the statement 'I am thinking of griffins' one could
 deduce their existence. This however, according to Stebbing mistakenly assumes that similar grammatical form implies identical
 logical construction. In the first statement the property of being
 a lion and being hunted belong to the same object. In the second, the properties of being a griffin and being thought of do not express interrelated attributes and 'being thought of' is not really
-a property at all. Thus one can not think of a lion being hunted without a lion's existence, but a griffin can be conceived even without existence.[^ka-9_3]
+a property at all. Thus one can not think of a lion being hunted without a lion's existence, but a griffin can be conceived even without existence.
 
 This doctrine is interesting but presents certain difficulties. It leaves the question of what constitutes a property unanswered. Moreover by taking two entities the existence and non-existence of which is clear, it makes the argument relatively facile. Supposing a proposition is made about a subject not obviously non-existent as griffins, and a relation predicated that could constitute a property, does the proposition then imply existence? According to Stebbing this would have to be answered affirmatively. The best conclusion to be drawn from Stebbing is that propositions do not necessarily imply existence, which suffices to negate Joseph's and Bradley's theory.
 
 Thus Stebbing discards the philosophical assumptions of propositional logic but only at the cost of making meaning the psychological attribute of the speaker. If a statement merely expresses a subjective attitude then the metaphysical aspect of the judgment is simply shifted from the analysis to its formulation.[^ka-10_3]
 
-The more important aspect of Stebbing's work is the concept of descriptions derived from Russell, which constitutes a further step in the direction of making meaning the consequences of a metaphysical and psychological context. This shows that phrases such as a 'square circle' can be used significantly even if they apply to nothing, and that the analysis of propositions to which such phrases apply is identical whether they describe something or nothing. Two examples will illustrate. The proposition 'Scott is the author of Waverley' can be analyzed into three assertions:
+The more important aspect of Stebbing's[^ka-11_3] work is the concept of descriptions derived from Russell, which constitutes a further step in the direction of making meaning the consequences of a metaphysical and psychological context. This shows that phrases such as a 'square circle' can be used significantly even if they apply to nothing, and that the analysis of propositions to which such phrases apply is identical whether they describe something or nothing. Two examples will illustrate. The proposition 'Scott is the author of Waverley' can be analyzed into three assertions:
 
 (1) At least One Man wrote Waverley
 (2) Only One Man wrote Waverley.
@@ -2635,7 +2636,8 @@ only achieved by widening the range of meaningful statements,
 by realizing the implications of the psychological element in
 assertions, by transferring the epistemological element from
 the analysis to the judgment.
-Sentential Logic[^ka-12_3] (Logical Positivism)
+
+#### Sentential Logic[^ka-12_3] (Logical Positivism)
 
 Sentential logic completed the disintegration of the concept of existential import. Its logical primitive is the sentence which merely constitutes a grouping together of symbols or words not differing in their general characteristics from other physical objects. These symbols strung together in linear arrangement have a property which transforms them into propositions. By being brought into relations with other physical objects-facts- they acquire meaning.
 

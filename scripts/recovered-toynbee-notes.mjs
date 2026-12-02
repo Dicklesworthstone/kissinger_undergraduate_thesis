@@ -158,6 +158,11 @@ export function preserveRecoveredNoteLinks(md) {
     const reassigned = new Map([...spengler, ...kant]);
     const slots = new Set();
     for (const {label} of notes.list) {
+      // On p. 359 the printed Stebbing citations reverse two published
+      // note numbers. The restored p. 360 reference uses the next free
+      // number after all previously published definitions.
+      if (label === 'ka-11_3') continue;
+      if (label === 'ka-9_3' && notes.refs[':ka-8_3'] >= 0) slots.add('ka-8_3');
       if (politics && spenglerPoliticsAdded.has(label)) continue;
       if (politics && spenglerPoliticsSlots.has(label)) {
         for (const previous of spenglerPoliticsSlots) slots.add(previous);
@@ -169,7 +174,7 @@ export function preserveRecoveredNoteLinks(md) {
     }
     // Retain gaps for definitions whose only former reference was incorrect.
     // New note numbers follow the order the corrections were published.
-    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes, ...kant.keys(), ...growth.keys(), ...growthAddedNotes, ...continuationReferences.keys(), ...(politics ? spenglerPoliticsAdded : []), ...appendix.keys(), ...souls.keys()]) {
+    for (const label of [...previousReferences.keys(), ...addedNotes, ...spengler.keys(), ...laterNotes, ...kant.keys(), ...growth.keys(), ...growthAddedNotes, ...continuationReferences.keys(), ...(politics ? spenglerPoliticsAdded : []), ...appendix.keys(), ...souls.keys(), 'ka-11_3']) {
       if (notes.refs[':' + label] >= 0) slots.add(label);
     }
     const positions = new Map([...slots].map((label, index) => [label, index]));

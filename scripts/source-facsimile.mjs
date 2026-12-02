@@ -35,9 +35,11 @@ export function printedCitationScans(notes) {
   const leaves = readConcordance().leaves;
   const scans = {};
   const positions = new Set();
-  for (const [page, number, label, passageId] of printedCitations) {
+  for (const [page, number, label, passageId, specificLeaf] of printedCitations) {
     const references = byLabel.get(label)?.references.filter(ref => ref.passageId === passageId);
-    const pages = leaves.filter(entry => entry.label === String(page));
+    // Repeated printed numbers (e.g. p. 363) require an explicit scan leaf.
+    const pages = leaves.filter(entry => entry.label === String(page) &&
+      (specificLeaf === undefined || entry.leaf === specificLeaf));
     const position = page + ':' + number;
     if (references?.length !== 1 || pages.length !== 1 || positions.has(position) || scans[references[0].id]) {
       throw new Error('Review printed citation on page ' + page + ', note ' + number + ' (' + label + ')');

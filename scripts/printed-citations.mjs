@@ -1,8 +1,8 @@
 // References collated against the original page images in the opening Spengler
 // sections (pp. 32–44), culture and soul images (pp. 54–75), politics and
-// conclusions (pp. 96–132), Toynbee (pp. 162–181), and Appendix (pp. 381–382).
+// conclusions (pp. 96–132), Toynbee (pp. 162–181), and Appendix (pp. 352–363 and 381–382).
 // Page, printed note number, label, citing paragraph. The page and number come
-// from the printed marker, independently of the transcription's source label.
+// from the printed marker. A fifth field identifies the leaf for a repeated printed page.
 export const printedCitations = [
   [32, 1, 'sp-1_2', 'p-e0bd2554d9b6'],
   [33, 1, 'sp-2_2', 'p-6f98c55e35be'],
@@ -145,6 +145,20 @@ export const printedCitations = [
   [180, 1, 'to-20_2', 'p-f54f02d0f608'],
   [181, 1, 'to-21_2', 'p-ddcc2b694f59'],
   [181, 2, 'to-p181-2', 'p-0a265c6a3b80'],
+  [352, 1, 'ap-2', 'p-fa33ef26495e'],
+  [354, 1, 'ka-1_2', 'a-propositional-logic'],
+  [354, 2, 'ka-2_2', 'p-385901efbede'],
+  [355, 1, 'ka-3_3', 'p-13d5f5d61c85'],
+  [356, 1, 'ka-4_4', 'p-629701b09c1c'],
+  [357, 1, 'ka-5_3', 'p-629701b09c1c'],
+  [357, 2, 'ka-6_3', 'p-6b45cb3c68a7'],
+  [359, 1, 'ka-7_3', 'p-cb286b0b86da'],
+  [359, 2, 'ka-9_3', 'p-cb286b0b86da'],
+  [359, 3, 'ka-8_3', 'p-cb286b0b86da'],
+  [360, 1, 'ka-10_3', 'p-3b7c49294fa4'],
+  [360, 2, 'ka-11_3', 'p-2d1f50181ae7'],
+  // The scan contains two copies of printed p. 363. Use the first copy (n372).
+  [363, 1, 'ka-12_3', 'sentential-logic-logical-positivism', 372],
   [381, 1, 'ap-p381-1', 'p-6a7f6158ca04'],
   [382, 1, 'ap-p382-1', 'p-16eef35c7a3c'],
   [382, 2, 'ap-p382-2', 'p-3871d6e492e3'],
