@@ -216,6 +216,55 @@ class NotebookTests(unittest.TestCase):
             "name": "notebook.json", "mimeType": "application/json", "buffer": content
         })
 
+    def test_saved_source_text_survives_exports_and_annotation_edits(self):
+        anchor = "p-ad00fb47b3ce"
+        saved = entry(anchor=anchor, name="Historical source", section="Earlier chapter title",
+                      excerpt="Historical source wording retained from an earlier edition.")
+        quoted = entry(anchor=anchor, name="Historical quotation", section="Earlier chapter title",
+                       quote=dict(id="quote-historical-source-0001", parts=[dict(anchor=anchor, start=0,
+                           exact="Historical quotation kept word for word.", prefix="", suffix=" Earlier surrounding text.")]))
+        backup = json.dumps(dict(format="kissinger-reading-notebook", version=2, bookmarks=[saved, quoted])).encode()
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, service_workers="block") as (page, _):
+                self.visit(page, mode, fragment="#" + anchor)
+                page.locator("#readerBookmarksToggle").click()
+                self.upload(page, backup)
+                expect(page.locator("#readerNotebookStatus")).to_contain_text("2 imported")
+                page.get_by_role("button", name="Edit bookmark: Historical source", exact=True).click()
+                expect(page.locator("#readerBookmarksDialog .reader-dialog-body > .reader-bookmark-excerpt")).to_have_text(saved["excerpt"])
+                expect(page.locator(".reader-bookmark-scan")).to_be_hidden()
+                page.locator("#readerBookmarkNote").fill("Annotations updated after the transcription correction.")
+                page.locator("#readerBookmarkSave").click()
+                expect(page.locator("#readerBookmarksDialog .reader-dialog-body > [role=status]")).to_contain_text("saved in this browser")
+                for document in ["thesis", "summary"]:
+                    page.keyboard.press("Escape")
+                    self.visit(page, mode, document=document)
+                    page.locator("#readerNotebookToggle").click()
+                    with page.expect_download() as downloaded:
+                        page.get_by_role("button", name="Export Markdown", exact=True).click()
+                    markdown = Path(downloaded.value.path()).read_text()
+                    self.assertIn(saved["excerpt"], markdown)
+                    self.assertIn("Section: " + saved["section"], markdown)
+                    self.assertIn(quoted["quote"]["parts"][0]["exact"], markdown)
+                    self.assertIn("Annotations updated after the transcription correction.", markdown)
+                    self.assertIn("saved passage excerpt could not be verified", markdown)
+                    self.assertIn("quotation could not be verified", markdown)
+                    self.assertNotIn("/page/n2/", markdown, "Current scan evidence cannot certify historical saved words")
+                    page.get_by_label("Search your notebook").fill("Historical source")
+                    with page.expect_download() as downloaded:
+                        page.get_by_role("button", name="Export matching Markdown", exact=True).click()
+                    filtered = Path(downloaded.value.path()).read_text()
+                    self.assertIn(saved["excerpt"], filtered)
+                    self.assertIn("Section: " + saved["section"], filtered)
+                    self.assertNotIn(quoted["quote"]["parts"][0]["exact"], filtered)
+                    with page.expect_download() as downloaded:
+                        page.get_by_role("button", name="Export backup", exact=True).click()
+                    records = json.loads(Path(downloaded.value.path()).read_text())["bookmarks"]
+                    historical = next(record for record in records if not record.get("quote"))
+                    self.assertEqual(historical["section"], saved["section"])
+                    self.assertEqual(historical["excerpt"], saved["excerpt"])
+                    self.assertEqual(next(record["quote"] for record in records if record.get("quote")), quoted["quote"])
+
     def test_legacy_bookmark_can_gain_notes_and_survive_reload(self):
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):

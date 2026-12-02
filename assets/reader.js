@@ -614,6 +614,15 @@
     if (record.documentId !== 'thesis') return null;
     if (!evidence) return { state: 'unavailable', exact: false, pages: [] };
     if (record.quote && !verifiedQuotation) return { state: 'changed', exact: false, pages: [] };
+    if (!record.quote && record.excerpt) {
+      const source = lookup(record.anchor);
+      // A stable anchor can survive a transcription correction. Evidence for
+      // today's paragraph must not be attached to different, previously saved
+      // words. Legacy name-only bookmarks have no excerpt to verify.
+      if (!source || normalizeText(normalizeText(source.text).slice(0, 1000)) !== normalizeText(record.excerpt)) {
+        return { state: 'changed', exact: false, pages: [] };
+      }
+    }
     const candidates = new Map(), verified = new Map(), matched = new Set(), notes = new Map();
     let bodyMatches = false;
     const resolved = record.quote && resolveQuoteParts(record.quote, lookup);
@@ -665,7 +674,9 @@
   }
 
   function scanCitationDescription(citation, quoted) {
-    if (citation.state === 'changed') return 'The quotation could not be verified against this edition. Its link opens the saved passage.';
+    if (citation.state === 'changed') return quoted
+      ? 'The quotation could not be verified against this edition. Its link opens the saved passage.'
+      : 'The saved passage excerpt could not be verified against this edition. Its saved text is retained; the link identifies the original passage.';
     if (citation.state === 'unavailable') return 'Original scan evidence could not be loaded.';
     if (citation.state === 'unmatched') return 'This passage has no verified scan match in this edition.';
     if (citation.exact) return 'All selected words are covered by continuous word matches on the listed scan pages. Check the image for spelling and punctuation.';
@@ -1748,6 +1759,13 @@
         updatedAt: Date.now()
       };
       if (currentPassage.quote) record.quote = currentPassage.quote;
+      const saved = storedBookmark(storage, record);
+      if (saved) {
+        // Editing a name or personal note does not replace the source material
+        // captured when the entry was saved, even if its stable anchor remains.
+        record.section = saved.section || record.section;
+        record.excerpt = saved.excerpt || record.excerpt;
+      }
       return record;
     }
 
@@ -1789,8 +1807,8 @@
       const draft = bookmarkDrafts.get(bookmarkKey(record));
       bookmarkBase = draft ? draft.base : saved;
       clearBookmarkConflict();
-      bookmarkSection.textContent = notebookDocuments[record.documentId].label + (passage.section ? ' · ' + passage.section : '');
-      bookmarkExcerpt.textContent = (record.quote ? quoteText(record.quote) : previewText(passage.text)) || 'This passage is not available in the current document. Its saved notes are retained.';
+      bookmarkSection.textContent = notebookDocuments[record.documentId].label + (record.section ? ' · ' + record.section : '');
+      bookmarkExcerpt.textContent = (record.quote ? quoteText(record.quote) : previewText(record.excerpt)) || 'This passage is not available in the current document. Its saved notes are retained.';
       bookmarkExcerpt.classList.toggle('reader-bookmark-quotation', !!record.quote);
       const snapshot = record.quote && record.documentId === documentId ? quotationBlocks(reader, blockSelector) : null;
       const verifiedQuotation = snapshot && quotationRanges(reader, record.quote, blockSelector, snapshot);
@@ -2327,7 +2345,9 @@
     function exportRecords(enrich = false) {
       return collectBookmarks(storage).map(record => {
         const passage = !record.quote && enrich && record.documentId === documentId && passageById.get(record.anchor);
-        return passage ? { ...record, section: passage.section.slice(0, 500), excerpt: passage.text.slice(0, 1000) } : record;
+        return passage ? { ...record,
+          section: record.section || passage.section.slice(0, 500),
+          excerpt: record.excerpt || passage.text.slice(0, 1000) } : record;
       });
     }
     function downloadNotebook(contents, filename, type) {

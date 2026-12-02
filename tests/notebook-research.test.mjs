@@ -6,7 +6,8 @@ import vm from 'node:vm';
 const module = { exports: {} }, context = { module };
 vm.runInNewContext(readFileSync(new URL('../assets/search-core.js', import.meta.url), 'utf8'), context);
 vm.runInNewContext(readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8'), context);
-const { indexNotebook, queryNotebook, indexPassageBookmarks, bookmarkKey, quoteText, notebookMarkdown, serializeNotebook, parseNotebook } = module.exports;
+const { indexNotebook, queryNotebook, indexPassageBookmarks, bookmarkKey, quoteText, notebookMarkdown,
+  serializeNotebook, parseNotebook, createStorage, writeBookmark, collectBookmarks, storedBookmark } = module.exports;
 
 function entry(anchor, fields = {}) {
   return { documentId: 'thesis', anchor, name: '', note: '', section: 'The argument', excerpt: 'A saved passage.', updatedAt: 100, ...fields };
@@ -159,4 +160,64 @@ test('an in-flight research export keeps its selected records and warning after 
   assert.equal(state.exportBackup.disabled, false);
   assert.equal(state.exportMarkdown.disabled, false);
   assert.equal(state.exportMatching.disabled, true);
+});
+
+test('actual full and filtered export paths preserve saved source text while enriching only empty legacy fields', async () => {
+  const readerSource = readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8');
+  const original = entry('p-saved', { name: 'Historical source', section: 'Original section', excerpt: 'Original saved wording.' });
+  const quotation = quoted('p-quote', 'Original selected words.', { name: 'Historical quotation' });
+  const legacy = entry('p-legacy', { name: 'Legacy name', section: '', excerpt: '' });
+  const storage = createStorage(() => { throw Error('Storage denied'); });
+  for (const record of [original, quotation, legacy]) writeBookmark(storage, record);
+  const before = serializeNotebook(collectBookmarks(storage));
+  const passageById = new Map([original, quotation, legacy].map(record =>
+    [record.anchor, { section: 'Current section', text: 'Current edition wording.' }]));
+  const exported = [];
+  const state = {
+    storage, collectBookmarks, documentId: 'thesis', passageById,
+    exportingNotebook: false, refreshBookmarkList() {},
+    notebookMatches: indexNotebook([original, quotation], () => passageById.get(original.anchor)),
+    bookmarkDrafts: new Map(), exportBackup: {}, exportMarkdown: {}, exportMatching: {}, notebookStatus: {},
+    notebookCitations: async () => new Map(), notebookMarkdown, serializeNotebook,
+    downloadNotebook: (text, name) => exported.push({ text, name }), announce() {},
+  };
+  const recordsStart = readerSource.indexOf('    function exportRecords(');
+  const recordsEnd = readerSource.indexOf('    function downloadNotebook(', recordsStart);
+  const exportStart = readerSource.indexOf('    async function exportNotebook(');
+  const exportEnd = readerSource.indexOf('    exportBackup.addEventListener', exportStart);
+  vm.runInNewContext(readerSource.slice(recordsStart, recordsEnd) + readerSource.slice(exportStart, exportEnd), state);
+  await state.exportNotebook(true);
+  await state.exportNotebook(true, true);
+  for (const { text } of exported) {
+    assert.ok(text.includes('Original saved wording.'));
+    assert.ok(text.includes('Section: Original section'));
+    assert.ok(text.includes('Original selected words.'));
+  }
+  assert.ok(exported[0].text.includes('Current edition wording.'), 'An empty legacy excerpt borrows available context');
+  assert.ok(!exported[1].text.includes('Current edition wording.'), 'Existing saved excerpts are never replaced');
+  await state.exportNotebook(false);
+  assert.equal(exported[2].text, before, 'JSON backup contains the original stored records without enrichment');
+  assert.equal(serializeNotebook(collectBookmarks(storage)), before, 'Neither export rewrites storage');
+});
+
+test('editing personal annotations retains the source snapshot captured by the bookmark', () => {
+  const readerSource = readFileSync(new URL('../assets/reader.js', import.meta.url), 'utf8');
+  const storage = createStorage(() => { throw Error('Storage denied'); });
+  const saved = entry('p-saved', { section: 'Old section', excerpt: 'Words saved before an edition correction.' });
+  writeBookmark(storage, saved);
+  const state = { storage, storedBookmark, documentId: 'thesis',
+    currentPassage: { anchor: saved.anchor, section: 'Corrected section', text: 'Corrected source words.' },
+    bookmarkName: { value: 'Edited name' }, bookmarkNote: { value: 'An updated personal note.' } };
+  const start = readerSource.indexOf('    function currentBookmark()');
+  const end = readerSource.indexOf('    let scanEvidence;', start);
+  vm.runInNewContext(readerSource.slice(start, end), state);
+  const edit = state.currentBookmark();
+  assert.equal(edit.name, 'Edited name');
+  assert.equal(edit.note, 'An updated personal note.');
+  assert.equal(edit.section, saved.section);
+  assert.equal(edit.excerpt, saved.excerpt);
+  state.currentPassage.anchor = 'p-new';
+  const fresh = state.currentBookmark();
+  assert.equal(fresh.section, 'Corrected section');
+  assert.equal(fresh.excerpt, 'Corrected source words.', 'New bookmarks still capture the current edition');
 });

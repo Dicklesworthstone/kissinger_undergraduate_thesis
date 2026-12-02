@@ -308,10 +308,19 @@ test('research citations retain duplicate printed labels, reject changed quotati
   assert.equal(changed.pages.length, 0);
   assert.match(notebookMarkdown([record], new Map([[bookmarkKey(record), changed]])), /could not be verified/);
   assert.ok(!citationText(record, changed).includes('/page/n'));
-  const whole = scanCitation(plain(), evidence, id => blocks.get(id), false);
+  const wholeRecord = { ...plain(), excerpt: text };
+  const whole = scanCitation(wholeRecord, evidence, id => blocks.get(id), false);
   assert.equal(whole.exact, false);
   assert.equal(whole.pages[0].leaf, 233);
-  assert.match(citationText(plain(), whole), /paragraph can continue/);
+  assert.match(citationText(wholeRecord, whole), /paragraph can continue/);
+  const oldPassage = { ...wholeRecord, excerpt: 'The earlier wording saved under this stable anchor.' };
+  const oldEvidence = scanCitation(oldPassage, evidence, id => blocks.get(id), false);
+  assert.equal(oldEvidence.state, 'changed');
+  assert.equal(oldEvidence.pages.length, 0, 'Current paragraph evidence must not certify a different saved excerpt');
+  assert.match(citationText(oldPassage, oldEvidence), /saved passage excerpt could not be verified/);
+  assert.ok(!citationText(oldPassage, oldEvidence).includes('/page/n'));
+  assert.equal(scanCitation({ ...wholeRecord, excerpt: '' }, evidence, id => blocks.get(id), false).state, 'matched',
+    'Legacy name-only bookmarks may use current paragraph evidence');
   const gap = { ...record, quote: { ...record.quote, parts: [{ anchor: 'p-one', start: 0,
     exact: text, prefix: '', suffix: '' }] } };
   assert.equal(scanCitation(gap, evidence, id => blocks.get(id), true).exact, false);
