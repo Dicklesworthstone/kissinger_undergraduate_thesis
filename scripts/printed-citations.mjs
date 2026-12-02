@@ -1,5 +1,5 @@
 // References collated against the original page images in the opening Spengler
-// sections (pp. 32–44), culture and soul images (pp. 54–75), politics and
+// sections (pp. 32–44), culture and soul images (pp. 54–80), politics and
 // conclusions (pp. 96–132), Toynbee (pp. 162–181), and Appendix (pp. 352–363 and 381–382).
 // Page, printed note number, label, citing paragraph. The page and number come
 // from the printed marker. A fifth field identifies the leaf for a repeated printed page.
@@ -62,6 +62,13 @@ export const printedCitations = [
   [74, 2, 'sp-5_3', 'p-df000f97fa7a'],
   [74, 3, 'sp-6_3', 'p-94af35ef8990'],
   [75, 1, 'sp-7_2', 'p-53b084855311'],
+  [76, 1, 'sp-8', 'p-117913333145'],
+  [78, 1, 'sp-p78-1', 'p-e3490369669e'],
+  [79, 1, 'sp-10', 'p-9e5215f41c70'],
+  [79, 2, 'sp-11', 'p-9e5215f41c70'],
+  [80, 1, 'sp-p80-1', 'p-f2ca6cddb8db'],
+  [80, 2, 'sp-p80-2', 'p-97eda66cbc83'],
+  [80, 3, 'sp-p80-3', 'p-97eda66cbc83'],
   [96, 1, 'sp-41', 'p-d4b2aaadbfaa'],
   [96, 2, 'sp-42', 'p-a66f0fc0d8e5'],
   [96, 3, 'sp-43', 'p-a66f0fc0d8e5'],

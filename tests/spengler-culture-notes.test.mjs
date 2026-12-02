@@ -127,3 +127,29 @@ for (const xhtmlOut of [false, true]) {
     assert.equal(ids.length, new Set(ids).size, 'published aliases remain unique');
   });
 }
+
+// Printed pp. 76–80. The later political citations retain their own note
+// numbers and the older bookmarks still land on the original quoted words.
+const russianNotes = [
+  ['sp-p78-1', 'Pseudomorphosis".', 'Spengler op. cit. Vol II. p. 189.', 26, 'sp-9', 2],
+  ['sp-p80-1', 'a new form of the Pseudo-morphosis.', 'Spengler op. cit. Vol. II. p. 195.', 29, 'sp-12', 2],
+  ['sp-p80-2', 'the agony of the soul?', 'Spengler op. cit. Vol. II. p. 217.', 30, 'sp-13', 2],
+  ['sp-p80-3', 'actualizing of the Russian soul.',
+    'Attention is drawn to the description by Bedell Smith of Christmas mass in Moscow. - B. Smith - My Three Years in Moscow.', 31, 'sp-14', 3],
+];
+
+test('the Pseudo-Morphosis citations preserve the printed sources and earlier bookmarks', () => {
+  const {html, sourceNotes} = renderMarkdown(source);
+  const notes = new Map(sourceNotes.map(note => [note.label, note]));
+  for (const [label, quote, definition, number, laterLabel, occurrence] of russianNotes) {
+    const note = notes.get(label);
+    assert.ok(source.includes(quote + '[^' + label + ']'), label);
+    assert.equal(straight(note.text), definition);
+    assert.equal(note.references.length, 1);
+    const [{id}] = note.references;
+    const alias = 'fnref' + number + ':1';
+    assert.ok(html.includes('id="' + alias + '" aria-hidden="true"></span><sup class="footnote-ref"><a href="#' +
+      id.replace('fnref', 'fn') + '" id="' + id + '"'), label + ': earlier bookmark');
+    assert.deepEqual(notes.get(laterLabel).references.map(ref => ref.id), ['fnref' + number + ':' + occurrence]);
+  }
+});

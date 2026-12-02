@@ -11,7 +11,7 @@ test('published source catalog retains every original note, citation, and valid 
   const { outputs, notes, references } = await buildSources({ check: true });
   const source = await readFile(new URL('docs/kissinger_thesis.md', root), 'utf8');
   const original = renderMarkdown(source).sourceNotes;
-  assert.equal(notes, 547);
+  assert.equal(notes, 551);
   assert.equal(references, original.reduce((total, note) => total + note.references.length, 0));
   for (const directory of ['', 'docs/']) {
     const html = outputs.get(directory + 'sources.html');
@@ -24,7 +24,7 @@ test('published source catalog retains every original note, citation, and valid 
     assert.equal((html.match(/data-source-reference>/g) || []).length, references);
     assert.equal((html.match(/class="source-unlinked"/g) || []).length, original.filter((note) => !note.linked).length);
     assert.doesNotMatch(html, /class="source-card"[^>]*\bhidden\b/, 'Every note remains readable without JavaScript');
-    assert.equal(Object.keys(catalog.citationScans).length, 171);
+    assert.equal(Object.keys(catalog.citationScans).length, 178);
     for (const [id, scan] of Object.entries(catalog.citationScans)) {
       assert.ok(html.includes(`href="kissinger_thesis.html#${encodeURIComponent(id)}" data-source-reference>Open reference</a> · <a href="${scan.url}"`));
     }

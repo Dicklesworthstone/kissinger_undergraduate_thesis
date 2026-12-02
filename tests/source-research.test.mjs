@@ -148,7 +148,7 @@ test('Markdown packets escape source text and retain encoded canonical destinati
   assert.match(markdown, /No matching in-text reference/);
 });
 
-test('full-corpus packets preserve all 547 notes and 533 explicit reference texts', () => {
+test('full-corpus packets preserve all 551 notes and 533 explicit reference texts', () => {
   const catalog = JSON.parse(readFileSync(new URL('../sources.json', import.meta.url), 'utf8'));
   const selection = catalog.notes.map(note => {
     const selected = snapshot(note);
@@ -156,7 +156,7 @@ test('full-corpus packets preserve all 547 notes and 533 explicit reference text
     return { ...selected, scanMatches: catalog.scanMatches?.[note.id] || [] };
   });
   const packet = createPacket(catalog, selection, {}, exportedAt);
-  assert.equal(packet.notes.length, 547);
+  assert.equal(packet.notes.length, 551);
   assert.equal(packet.notes.reduce((count, note) => count + note.references.length, 0), 533);
   for (const [index, note] of packet.notes.entries()) {
     assert.equal(note.text, catalog.notes[index].text);
@@ -167,7 +167,7 @@ test('full-corpus packets preserve all 547 notes and 533 explicit reference text
 
 test('a research packet keeps the printed page and note number on the checked occurrence', () => {
   const catalog = JSON.parse(readFileSync(new URL('../sources.json', import.meta.url), 'utf8'));
-  const note = catalog.notes.find(note => note.label === 'sp-13');
+  const note = catalog.notes.find(note => note.label === 'sp-16');
   const checked = note.references.find(ref => catalog.citationScans[ref.id]);
   const selected = { ...snapshot(note), scanMatches: catalog.scanMatches[note.id] || [] };
   assert.throws(() => createPacket(catalog, [selected]), /catalog does not match/);
@@ -175,11 +175,11 @@ test('a research packet keeps the printed page and note number on the checked oc
   const packet = createPacket(catalog, [selected]);
   const [evidence] = packet.notes[0].references.filter(ref => ref.printedCitation);
   assert.equal(evidence.id, checked.id);
-  assert.equal(evidence.printedCitation.page, 104);
+  assert.equal(evidence.printedCitation.page, 105);
   assert.equal(evidence.printedCitation.number, 3);
   assert.ok(packet.notes[0].references.some(ref => !ref.printedCitation));
   const markdown = packetMarkdown(packet);
-  assert.match(markdown, /Printed page 104, note 3/);
+  assert.match(markdown, /Printed page 105, note 3/);
   assert.equal(markdown.split(evidence.printedCitation.url).length - 1, 1);
 });
 

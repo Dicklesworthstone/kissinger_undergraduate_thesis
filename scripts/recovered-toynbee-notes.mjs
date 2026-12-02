@@ -156,6 +156,13 @@ const disintegrationAliases = new Map([
   ['to-3_3', 'fnref129:2'], ['to-11_4', 'fnref174'],
 ]);
 
+// On pp. 78 and 80 the crystal metaphor and the discussion of Russia
+// shared labels with four later political notes. Keep each published link
+// at the passage or definition it identified before the correction.
+const pseudoMorphosisLabels = new Map([
+  ['sp-p78-1', 'sp-9'], ['sp-p80-1', 'sp-12'], ['sp-p80-2', 'sp-13'], ['sp-p80-3', 'sp-14'],
+]);
+
 export function preserveRecoveredNoteLinks(md) {
   md.core.ruler.before('footnote_tail', 'published_note_coordinates', (state) => {
     const notes = state.env.footnotes;
@@ -166,6 +173,8 @@ export function preserveRecoveredNoteLinks(md) {
     const politics = notes.refs[':sp-p132-1'] >= 0;
     const appendix = new Map([...appendixConclusionLabels].filter(([label]) => notes.refs[':' + label] >= 0));
     const souls = new Map([...spenglerSoulLabels].filter(([label]) => notes.refs[':' + label] >= 0));
+    const pseudoMorphosis = new Map([...pseudoMorphosisLabels].filter(([label]) => notes.refs[':' + label] >= 0));
+    const displacedSecond = new Map([...souls, ...pseudoMorphosis]);
     const reassigned = new Map([...spengler, ...kant]);
     const breakdown = notes.refs[':to-p184-1'] >= 0;
     const slots = new Set();
@@ -186,7 +195,7 @@ export function preserveRecoveredNoteLinks(md) {
         continue;
       }
       if (!previousReferences.has(label) && !addedNotes.has(label) && !laterNotes.has(label) && !growthAddedNotes.has(label) && !continuationReferences.has(label) && !appendix.has(label)) {
-        slots.add(souls.get(label) || growth.get(label) || reassigned.get(label) || label);
+        slots.add(displacedSecond.get(label) || growth.get(label) || reassigned.get(label) || label);
       }
     }
     // Retain gaps for definitions whose only former reference was incorrect.
@@ -195,14 +204,15 @@ export function preserveRecoveredNoteLinks(md) {
       if (notes.refs[':' + label] >= 0) slots.add(label);
     }
     if (breakdown) for (const label of toynbeeBreakdownNotes) slots.add(label);
+    for (const label of pseudoMorphosis.keys()) slots.add(label);
     const positions = new Map([...slots].map((label, index) => [label, index]));
     const ordered = [...notes.list].sort((a, b) => positions.get(a.label) - positions.get(b.label));
     const aliases = new Map([...previousReferences, ...continuationReferences, ...(breakdown ? disintegrationAliases : [])]);
     for (const [newLabel, oldLabel] of reassigned) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1));
     for (const [newLabel, oldLabel] of growth) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
     for (const [newLabel, oldLabel] of appendix) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
-    for (const [newLabel, oldLabel] of souls) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
-    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set([...growth.values(), ...appendix.values(), ...souls.values(), ...(breakdown ? ['to-1_2'] : [])]), politics };
+    for (const [newLabel, oldLabel] of displacedSecond) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
+    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set([...growth.values(), ...appendix.values(), ...displacedSecond.values(), ...(breakdown ? ['to-1_2'] : [])]), politics };
     notes.list = ordered;
     for (const [index, note] of ordered.entries()) notes.refs[':' + note.label] = index;
     for (const definition of state.env.sourceNoteDefinitions) {

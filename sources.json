@@ -336,6 +336,21 @@
       ]
     },
     {
+      "label": "sp-p78-1",
+      "id": "source-note-sp-p78-1",
+      "linked": true,
+      "text": "Spengler op. cit. Vol II. p. 189.",
+      "links": [],
+      "references": [
+        {
+          "id": "fnref467",
+          "passageId": "p-e3490369669e",
+          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
+          "text": "“In a rock-stratum are embedded crystals of a mineral. Clefts and cracks occur, water filters in and the crystals are gradually washed out so that in due course only their hollow mould remains. Then come vulcanic outbursts which explode the mountain; molten masses pour in, stiffen and crystallize out in their turn. But these are not free to do so in their own special form. They must fill up the spaces that they find available. Thus there arise distorted forms, crystals whose inner structure contradicts their external shape, stones of one kind, presenting the appearance of another kind. The mineralogists call this phenomenon Pseudomorphosis”."
+        }
+      ]
+    },
+    {
       "label": "sp-10",
       "id": "source-note-sp-10",
       "linked": true,
@@ -362,6 +377,51 @@
           "passageId": "p-9e5215f41c70",
           "section": "History-as-Intuition (Spengler) › The Development of the Culture",
           "text": "Such - for Spengler - was the case of Petrine Russia which accepted a dynastic form of government in imitation of a Culture from which it was inwardly remote. Only the formless power of the early Romanovs could have succeeded in guiding this young soul, which felt the large cities as effervescent illusions and which remained a peasantry longing for the soil no matter how large the cosmopolis. Thus there developed no aristocracy that embodied a destiny, only a senseless aping of alien practices. The intelligentsia grew up as an adjunct to the Court, ever bent on discovering problems that were not felt against the background of a peasantry that mixed a hatred for the alien form that was stifling the culture, with a disgust with its own overgrowth. Dostojevski, the peasent, and Tolstoi, the man of Western society represent this opposition. “The one could never in his soul get away from the land, the other, in spite of his desperate efforts, could never get near it”. Tolstoi is the spokesman of Petrinism - even in his denial. His rejection of society is intellectual, his hatred of property based on economics. The very inability to shake off the West leads to his hatred of all existing forms and he therefore becomes the true precursor of Bolshevism. For Bolshevism is merely the rebellion of the lowest strata of the Petrine society, that has ever talked about Christ, but in its heart, meant Marx (Communist Manifesto). It represents the final debasing of the metaphysical"
+        }
+      ]
+    },
+    {
+      "label": "sp-p80-1",
+      "id": "source-note-sp-p80-1",
+      "linked": true,
+      "text": "Spengler op. cit. Vol. II. p. 195.",
+      "links": [],
+      "references": [
+        {
+          "id": "fnref468",
+          "passageId": "p-f2ca6cddb8db",
+          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
+          "text": "by the social and becomes thereby a new form of the Pseudo-morphosis."
+        }
+      ]
+    },
+    {
+      "label": "sp-p80-2",
+      "id": "source-note-sp-p80-2",
+      "linked": true,
+      "text": "Spengler op. cit. Vol. II. p. 217.",
+      "links": [],
+      "references": [
+        {
+          "id": "fnref469",
+          "passageId": "p-97eda66cbc83",
+          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
+          "text": "Dostojevski is the true enemy of this upheaval representing in his soul the future of Russia. All agitation about social reform, all technical schemes for world betterment remain equally meaningless to him. Just as Christ, he would have felt no difference between working for one’s own material benefit or the mere social betterment of others. For how can Communism aid the agony of the soul? Thus Dostojevski embodies the destiny of Russia, the victim now of the last stages of its Pseudomorphosis, the forms of which are ever filled with the deep spirituality of the boundless plain and which will be swept away just as its predecessor, without hatred, by the inner logic of the actualizing of the Russian soul."
+        }
+      ]
+    },
+    {
+      "label": "sp-p80-3",
+      "id": "source-note-sp-p80-3",
+      "linked": true,
+      "text": "Attention is drawn to the description by Bedell Smith of Christmas mass in Moscow. - B. Smith - My Three Years in Moscow.",
+      "links": [],
+      "references": [
+        {
+          "id": "fnref470",
+          "passageId": "p-97eda66cbc83",
+          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
+          "text": "Dostojevski is the true enemy of this upheaval representing in his soul the future of Russia. All agitation about social reform, all technical schemes for world betterment remain equally meaningless to him. Just as Christ, he would have felt no difference between working for one’s own material benefit or the mere social betterment of others. For how can Communism aid the agony of the soul? Thus Dostojevski embodies the destiny of Russia, the victim now of the last stages of its Pseudomorphosis, the forms of which are ever filled with the deep spirituality of the boundless plain and which will be swept away just as its predecessor, without hatred, by the inner logic of the actualizing of the Russian soul."
         }
       ]
     },
@@ -917,12 +977,6 @@
       "links": [],
       "references": [
         {
-          "id": "fnref26:1",
-          "passageId": "p-e3490369669e",
-          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
-          "text": "“In a rock-stratum are embedded crystals of a mineral. Clefts and cracks occur, water filters in and the crystals are gradually washed out so that in due course only their hollow mould remains. Then come vulcanic outbursts which explode the mountain; molten masses pour in, stiffen and crystallize out in their turn. But these are not free to do so in their own special form. They must fill up the spaces that they find available. Thus there arise distorted forms, crystals whose inner structure contradicts their external shape, stones of one kind, presenting the appearance of another kind. The mineralogists call this phenomenon Pseudomorphosis”."
-        },
-        {
           "id": "fnref26:2",
           "passageId": "p-60d0d7b81b68",
           "section": "History-as-Intuition (Spengler) › The Development of the Culture",
@@ -968,12 +1022,6 @@
       "links": [],
       "references": [
         {
-          "id": "fnref29:1",
-          "passageId": "p-f2ca6cddb8db",
-          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
-          "text": "by the social and becomes thereby a new form of the Pseudo-morphosis."
-        },
-        {
           "id": "fnref29:2",
           "passageId": "p-6164f39e6e9f",
           "section": "History-as-Intuition (Spengler) › The Development of the Culture",
@@ -989,12 +1037,6 @@
       "links": [],
       "references": [
         {
-          "id": "fnref30:1",
-          "passageId": "p-97eda66cbc83",
-          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
-          "text": "Dostojevski is the true enemy of this upheaval representing in his soul the future of Russia. All agitation about social reform, all technical schemes for world betterment remain equally meaningless to him. Just as Christ, he would have felt no difference between working for one’s own material benefit or the mere social betterment of others. For how can Communism aid the agony of the soul? Thus Dostojevski embodies the destiny of Russia, the victim now of the last stages of its Pseudomorphosis, the forms of which are ever filled with the deep spirituality of the boundless plain and which will be swept away just as its predecessor, without hatred, by the inner logic of the actualizing of the Russian soul."
-        },
-        {
           "id": "fnref30:2",
           "passageId": "p-bdb4892220f0",
           "section": "History-as-Intuition (Spengler) › The Development of the Culture",
@@ -1009,12 +1051,6 @@
       "text": "Spengler op. cit. Vol. II. p. 430.",
       "links": [],
       "references": [
-        {
-          "id": "fnref31:1",
-          "passageId": "p-97eda66cbc83",
-          "section": "History-as-Intuition (Spengler) › The Development of the Culture",
-          "text": "Dostojevski is the true enemy of this upheaval representing in his soul the future of Russia. All agitation about social reform, all technical schemes for world betterment remain equally meaningless to him. Just as Christ, he would have felt no difference between working for one’s own material benefit or the mere social betterment of others. For how can Communism aid the agony of the soul? Thus Dostojevski embodies the destiny of Russia, the victim now of the last stages of its Pseudomorphosis, the forms of which are ever filled with the deep spirituality of the boundless plain and which will be swept away just as its predecessor, without hatred, by the inner logic of the actualizing of the Russian soul."
-        },
         {
           "id": "fnref31:3",
           "passageId": "p-bdb4892220f0",
@@ -8271,6 +8307,14 @@
         "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n16/mode/1up"
       }
     ],
+    "source-note-sp-p80-3": [
+      {
+        "leaf": 84,
+        "label": "Printed page 80",
+        "witness": "Attention is drawn to the description by Bedell Smith of",
+        "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n84/mode/1up"
+      }
+    ],
     "source-note-sp-25": [
       {
         "leaf": 91,
@@ -9424,6 +9468,48 @@
       "number": 1,
       "leaf": 79,
       "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n79/mode/1up"
+    },
+    "fnref25:1": {
+      "page": 76,
+      "number": 1,
+      "leaf": 80,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n80/mode/1up"
+    },
+    "fnref467": {
+      "page": 78,
+      "number": 1,
+      "leaf": 82,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n82/mode/1up"
+    },
+    "fnref27:1": {
+      "page": 79,
+      "number": 1,
+      "leaf": 83,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n83/mode/1up"
+    },
+    "fnref28:1": {
+      "page": 79,
+      "number": 2,
+      "leaf": 83,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n83/mode/1up"
+    },
+    "fnref468": {
+      "page": 80,
+      "number": 1,
+      "leaf": 84,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n84/mode/1up"
+    },
+    "fnref469": {
+      "page": 80,
+      "number": 2,
+      "leaf": 84,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n84/mode/1up"
+    },
+    "fnref470": {
+      "page": 80,
+      "number": 3,
+      "leaf": 84,
+      "url": "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant/page/n84/mode/1up"
     },
     "fnref416": {
       "page": 96,
