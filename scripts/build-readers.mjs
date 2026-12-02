@@ -12,7 +12,7 @@ import { addRelatedReading } from './related-reading.mjs';
 import { collectSourceNotes, sourceNoteId } from './source-catalog.mjs';
 import { collateThesis } from './collate-thesis.mjs';
 import { addPageConcordance } from './page-concordance.mjs';
-import { readerSourceScans } from './reader-source-scans.mjs';
+import { addPrintedCitationLinks, readerSourceScans } from './reader-source-scans.mjs';
 import { printedCitationScans, sourceScanMatches } from './source-facsimile.mjs';
 import { addChapterFacsimiles } from './chapter-facsimile.mjs';
 import { addChapterSourceLinks } from './chapter-source-links.mjs';
@@ -276,6 +276,7 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
   }
   if (documentId === 'thesis') {
     readingTokens = addChapterFacsimiles(readingTokens);
+    if (pageConcordance && !xhtmlOut) addPrintedCitationLinks(md, sourceNotes);
     if (pageConcordance) readingTokens = addPageConcordance(readingTokens, {
       xhtmlOut, ...pageConcordance,
       noteScans: xhtmlOut ? {} : readerSourceScans(env.sourceNoteDefinitions || [], sourceNotes),

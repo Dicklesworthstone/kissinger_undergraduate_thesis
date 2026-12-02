@@ -101,3 +101,14 @@ test('changed note context and unrelated blocks cannot inherit a valid note witn
   const legacy = { ...evidence }; delete legacy.notes;
   assert.equal(scanCitation(record, legacy, () => ({ text: note.text, sourceNote: note }), true).state, 'unmatched');
 });
+
+test('printed citations in the full reader belong to individual backlinks and open the exact index entry', () => {
+  const entries = Object.entries(catalog.citationScans);
+  const index = read('facsimile.html');
+  for (const [ref, { page, number, leaf, url }] of entries) {
+    const target = `scan-n${leaf}-note-${number}`;
+    assert.ok(web.includes(`href="#${ref}" class="footnote-backref">↩︎</a><span data-printed-citation="${ref}" data-reader-exclude=""> · <a href="${url}">Printed page ${page}, note ${number}</a> (<a href="facsimile.html#${target}">`), ref);
+    assert.ok(index.includes(`id="${target}" data-printed-note="${number}"><a href="kissinger_thesis.html#${encodeURIComponent(ref)}"`), target);
+  }
+  assert.equal((web.match(/ data-printed-citation="/g) || []).length, entries.length);
+});

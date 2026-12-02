@@ -4,6 +4,8 @@
 
 export const sourceNoteId = (label) => `source-note-${encodeURIComponent(label)}`;
 
+export const sourceReferenceId = ({ id, subId }) => `fnref${id + 1}${subId > 0 ? ':' + subId : ''}`;
+
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[character]));
@@ -137,7 +139,7 @@ export function collectSourceNotes(md, tokens, env, { documentFile = 'kissinger_
     for (const reference of references) {
       const note = notes.get(reference.meta.label);
       if (!note) continue;
-      const id = `fnref${reference.meta.id + 1}${reference.meta.subId > 0 ? ':' + reference.meta.subId : ''}`;
+      const id = sourceReferenceId(reference.meta);
       note.references.push({ id, passageId: passage?.token.attrGet('id') || id,
         section, text: passage ? passageText(passage) : compact(inlineText(token.children)) });
       note.linked = true;

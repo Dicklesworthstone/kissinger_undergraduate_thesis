@@ -303,7 +303,7 @@ class BrowserRegressionTests(unittest.TestCase):
                 controls.locator(f'a[href="facsimile.html#{row_id}"]').click()
                 expect(page.locator("tr:target")).to_have_attribute("id", row_id)
 
-                notes = page.locator('details:has(a[href^="sources.html#"])').first
+                notes = page.locator('details:has([data-note-label])').first
                 notes.locator("summary").click()
                 note = notes.locator('a[href^="kissinger_thesis.html#source-note-"]').first
                 anchor = urlsplit(note.get_attribute("href")).fragment
@@ -326,6 +326,37 @@ class BrowserRegressionTests(unittest.TestCase):
                 page.keyboard.press("Escape")
                 expect(reference).to_be_focused()
                 self.assertLess(abs(before - page.evaluate("scrollY")), 5)
+
+    def test_preview_shows_only_the_clicked_printed_citation(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                self.visit(page, mode)
+                dialog = page.locator("#readerNoteDialog")
+                # Find two actual occurrences of one note so the test also
+                # works when subsequent collations repair a reused label.
+                pair = page.evaluate("""() => {
+                    for (const note of document.querySelectorAll('.footnote-item')) {
+                        const printed = note.querySelector('[data-printed-citation]');
+                        if (!printed) continue;
+                        const first = printed.dataset.printedCitation;
+                        const other = [...note.querySelectorAll('.footnote-backref')].map(a => a.hash.slice(1))
+                            .find(id => id !== first);
+                        if (other) return [first, other, printed.querySelector('a[href^="facsimile.html"]').hash.slice(1)];
+                    }
+                }""")
+                self.assertIsNotNone(pair)
+                first, other, index_id = pair
+                page.locator(f'sup.footnote-ref a[id="{first}"]').click()
+                printed = dialog.locator("[data-printed-citation]")
+                expect(printed).to_have_count(1)
+                expect(printed).to_have_attribute("data-printed-citation", first)
+                printed.get_by_role("link", name="index").click()
+                expect(page.locator("li:target")).to_have_attribute("id", index_id)
+                page.locator('li:target a[href^="kissinger_thesis.html#"]').click()
+                expect(page.locator("sup.footnote-ref a:target")).to_have_attribute("id", first)
+                page.locator(f'sup.footnote-ref a[id="{other}"]').click()
+                expect(dialog).to_be_visible()
+                expect(dialog.locator(f'[data-printed-citation="{first}"]')).to_have_count(0)
 
     def test_follow_named_chapter_from_footnote_preview(self):
         target = "history-and-mans-experience-of-morality-kant"

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { scanChecksum } from './page-concordance.mjs';
-import { sourceScanMatches } from './source-facsimile.mjs';
+import { sourceReferenceId } from './source-catalog.mjs';
+import { printedCitationScans, sourceScanMatches } from './source-facsimile.mjs';
 
 // The reader already has the complete note text. Publish its original identity,
 // allowed block anchors and checksum alongside the same witnesses as Sources.
@@ -27,4 +28,18 @@ export function readerSourceScans(definitions, notes, evidence = JSON.parse(read
     };
   }
   return result;
+}
+
+// Put the printed location beside the backlink for the occurrence it documents.
+// Exclude editorial navigation from searchable text and saved quotation offsets.
+export function addPrintedCitationLinks(md, notes) {
+  const locations = printedCitationScans(notes);
+  const backlink = md.renderer.rules.footnote_anchor;
+  md.renderer.rules.footnote_anchor = (tokens, index, options, env, renderer) => {
+    const html = backlink(tokens, index, options, env, renderer);
+    const ref = sourceReferenceId(tokens[index].meta);
+    const scan = locations[ref];
+    if (!scan) return html;
+    return html + `<span data-printed-citation="${ref}" data-reader-exclude=""> · <a href="${scan.url}">Printed page ${scan.page}, note ${scan.number}</a> (<a href="facsimile.html#scan-n${scan.leaf}-note-${scan.number}">index</a>)</span>`;
+  };
 }

@@ -1405,6 +1405,11 @@
       // Notebook controls belong to the live reading passage; cloned buttons
       // have no event handlers and must not appear in a footnote preview.
       clone.querySelectorAll('.footnote-backref, .reader-saved-passage').forEach((node) => node.remove());
+      // One source note can be cited from several places. Show only the
+      // printed marker belonging to the reference that opened this preview.
+      for (const location of clone.querySelectorAll('[data-printed-citation]')) {
+        if (location.dataset.printedCitation !== link.id) location.remove();
+      }
       clone.removeAttribute('id');
       clone.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
       noteContent.replaceChildren(...clone.childNodes);
