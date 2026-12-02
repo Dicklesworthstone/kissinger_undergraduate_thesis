@@ -24,24 +24,34 @@ test('scan rows preserve repeated and reversed page labels, including leaves wit
       assert.ok(row.includes('#' + entry.passage + '"'));
     } else {
       assert.ok(row.includes('No verified prose match'));
-      assert.ok(!row.includes('kissinger_thesis.html'));
+      assert.ok(!row.includes('kissinger_thesis.html?'));
     }
   }
 });
 
-test('the reader exposes each verified scan beside its passage and keeps links outside the text', () => {
+test('the reader exposes every verified scan beside its passage and keeps links outside the text', () => {
   const web = read('kissinger_thesis.html');
-  const matched = readConcordance().leaves.filter(entry => entry.passage);
-  assert.ok(matched.length >= 380);
-  assert.equal((web.match(/<p class="related-reading scan-passage"/g) || []).length,
-    new Set(matched.map(entry => entry.passage)).size);
-  for (const entry of matched) {
-    const start = web.indexOf('id="' + entry.passage + '"');
+  const matched = new Map();
+  const include = (id, leaf) => {
+    if (!matched.has(id)) matched.set(id, new Set());
+    matched.get(id).add(leaf);
+  };
+  for (const entry of readConcordance().leaves) {
+    if (entry.passage) include(entry.passage, entry.leaf);
+  }
+  for (const [id, record] of Object.entries(passageEvidence())) {
+    for (const page of record.pages) include(id, page.leaf);
+  }
+  assert.ok(matched.size >= 742);
+  assert.equal((web.match(/<p class="related-reading scan-passage"/g) || []).length, matched.size);
+  for (const [id, leaves] of matched) {
+    const start = web.indexOf('id="' + id + '"');
     assert.ok(start > 0);
     const end = web.indexOf('</p>', start);
     const control = web.slice(end + 4, web.indexOf('</p>', end + 4));
-    assert.ok(control.includes('href="' + leafUrl(entry.leaf) + '"'), entry.passage);
-    assert.ok(control.includes('href="facsimile.html#scan-n' + entry.leaf + '"'));
+    const links = [...control.matchAll(/href="facsimile.html#scan-n(\d+)"/g)].map(match => Number(match[1]));
+    assert.deepEqual(links, [...leaves].sort((a, b) => a - b), id);
+    for (const leaf of leaves) assert.ok(control.includes('href="' + leafUrl(leaf) + '"'), id);
     assert.ok(control.includes('data-reader-exclude'));
   }
   assert.throws(() => addPageConcordance([]), /Missing facsimile passage/);
@@ -81,7 +91,7 @@ test('scan links preserve reader punctuation and identify one occurrence within 
       const page = pages.find(p => p.leaf === Number(number));
       if (page && !witnesses.has(id)) witnesses.set(id, page.witness);
     }
-    const links = [...row.matchAll(/href="(kissinger_thesis\.html[^"]*)"/g)];
+    const links = [...row.matchAll(/href="(kissinger_thesis\.html\?[^"]*)"/g)];
     assert.equal(links.length, witnesses.size, number);
     for (const [, href] of links) {
       const url = new URL(href, 'https://example.org');
@@ -111,6 +121,7 @@ test('each verified note match links its scan leaf to the corresponding source e
       assert.equal(label, note.label);
       assert.equal(witness, phrase.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'));
       assert.equal(status.includes('Unlinked'), !note.linked);
+      assert.ok(status.includes('href="kissinger_thesis.html#' + encodeURIComponent(note.id) + '"'));
     }
   }
 });

@@ -52,10 +52,27 @@ export function addPageConcordance(tokens, { xhtmlOut = false, passageTexts, not
   const byPassage = new Map();
   const evidence = new Map(Object.entries(passageEvidence()));
   const client = {};
-  for (const entry of readConcordance().leaves) {
-    if (!entry.passage) continue;
-    if (!byPassage.has(entry.passage)) byPassage.set(entry.passage, []);
-    byPassage.get(entry.passage).push(entry);
+  const leaves = readConcordance().leaves;
+  const addMatch = (id, entry) => {
+    if (!byPassage.has(id)) byPassage.set(id, new Map());
+    // A primary index destination may also occur in the passage evidence.
+    // Keep one navigation link per leaf without changing either witness.
+    if (!byPassage.get(id).has(entry.leaf)) byPassage.get(id).set(entry.leaf, entry);
+  };
+  for (const entry of leaves) {
+    if (entry.passage) addMatch(entry.passage, entry);
+  }
+  // Every additional matched paragraph needs a way back to its scan, including
+  // paragraphs that no leaf selected as its primary index destination.
+  for (const [id, record] of evidence) {
+    for (const { leaf, witness } of record.pages) {
+      const entry = leaves[leaf];
+      if (!entry || entry.leaf !== leaf) throw new Error('Invalid facsimile leaf for ' + id);
+      addMatch(id, { ...entry, witness });
+    }
+  }
+  for (const [id, matches] of byPassage) {
+    byPassage.set(id, [...matches.values()].sort((a, b) => a.leaf - b.leaf));
   }
   const result = [];
   for (let i = 0; i < tokens.length; i++) {

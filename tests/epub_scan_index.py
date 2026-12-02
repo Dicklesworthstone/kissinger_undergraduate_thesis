@@ -79,8 +79,9 @@ class ScanIndex(unittest.TestCase):
                     self.assertGreater(i, 0)
                     for a in node.iter(H + 'a'):
                         if (a.text or '').startswith('Index n'):
-                            self.assertNotIn(a.text, backlinks)
-                            backlinks[a.text] = (parent[i - 1].get('id'), urljoin(path, a.get('href')))
+                            key = (parent[i - 1].get('id'), a.text)
+                            self.assertNotIn(key, backlinks)
+                            backlinks[key] = urljoin(path, a.get('href'))
         for pid, evidence in extra.items():
             for match in evidence['pages']:
                 n = match['leaf']
@@ -89,6 +90,7 @@ class ScanIndex(unittest.TestCase):
                 item = entries[f'scan-leaf-n{n}']
                 self.assertIn((passages[pid] + '#' + pid, match['witness']),
                               [(urljoin(index, a.get('href')), a.text) for a in item.iter(H + 'a')])
+                self.assertEqual(backlinks[(pid, f'Index n{n}')], index + f'#scan-leaf-n{n}')
         for row in rows:
             n = row['leaf']
             anchor = f'scan-leaf-n{n}'
@@ -101,11 +103,13 @@ class ScanIndex(unittest.TestCase):
             if 'passage' in row:
                 pid = row['passage']
                 self.assertEqual(urljoin(index, links['Read passage']), passages[pid] + '#' + pid)
-                self.assertEqual(backlinks[f'Index n{n}'], (pid, index + '#' + anchor))
+                self.assertEqual(backlinks[(pid, f'Index n{n}')], index + '#' + anchor)
                 self.assertIn(row['witness'], ''.join(item.itertext()))
             else:
                 self.assertNotIn('Read passage', links)
-                self.assertNotIn(f'Index n{n}', backlinks)
+                self.assertEqual({pid for pid, text in backlinks if text == f'Index n{n}'},
+                                 {pid for pid, record in extra.items()
+                                  if any(page['leaf'] == n for page in record['pages'])})
 
 
 if __name__ == '__main__':

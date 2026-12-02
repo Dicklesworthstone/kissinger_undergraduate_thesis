@@ -150,7 +150,7 @@ def add_scan_index(chapters, note_matches):
             if "scan-passage" not in node.get("class", "").split():
                 continue
             for link in node.findall("a"):
-                markers[link.get("href")] = (node, link)
+                markers.setdefault(link.get("href"), []).append((node, link))
     # The source scan URL is already verified in each matched paragraph. Use
     # the Archive item's stable viewer path for all leaves, including dividers.
     scan = "https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant"
@@ -175,7 +175,13 @@ def add_scan_index(chapters, note_matches):
             if "passage" in entry:
                 ET.SubElement(item, "a", href="#" + entry["passage"]).text = "Read passage"
                 item[-1].tail = " · "
-                marker, image_link = markers.pop(url)
+            linked_passages = {passage for passage, _ in by_leaf.get(leaf, [])}
+            if "passage" in entry:
+                linked_passages.add(entry["passage"])
+            passage_markers = markers.pop(url, [])
+            if len(passage_markers) != len(linked_passages):
+                raise ValueError(f"EPUB scan markers disagree with the passages for n{leaf}")
+            for marker, image_link in passage_markers:
                 # Insert immediately after this image when several leaves share a paragraph.
                 back = ET.Element("a", href="#" + anchor)
                 back.text = f"Index n{leaf}"

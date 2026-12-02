@@ -238,7 +238,7 @@ class BrowserRegressionTests(unittest.TestCase):
                 search.fill("[^arg-7]")
                 search.press("Enter")
                 expect(page.locator("li:target")).to_be_focused()
-                expect(page.locator("li:target a")).to_have_attribute("href", "sources.html#source-note-arg-7")
+                expect(page.locator('li:target a[href^="sources.html#"]')).to_have_attribute("href", "sources.html#source-note-arg-7")
                 search.fill("[^2_7]")
                 search.press("Enter")
                 choices = page.locator("#page-lookup-results a")
@@ -247,7 +247,7 @@ class BrowserRegressionTests(unittest.TestCase):
                 expect(page.locator("li:target")).to_have_attribute("id", "scan-n286-source-note-2_7")
                 page.reload()
                 expect(page.locator("li:target")).to_be_visible()
-                page.locator("li:target a").click()
+                page.locator('li:target a[href^="sources.html#"]').click()
                 expect(page.locator("article:target")).to_have_attribute("id", "source-note-2_7")
                 expect(page.locator("article:target")).to_be_visible()
 
@@ -266,6 +266,30 @@ class BrowserRegressionTests(unittest.TestCase):
                 expect(links.locator('a[href*="/page/n267/"]')).to_have_count(1)
                 links.locator('a[href="facsimile.html#scan-n267"]').click()
                 expect(page.locator("tr:target")).to_have_attribute("id", "scan-n267")
+                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 391)
+
+    def test_additional_passage_and_source_note_routes_without_javascript(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, javascript=False, mobile=True) as (page, _):
+                page.goto(self.urls[mode] + "facsimile.html")
+                extra = page.locator('details:has(a[href^="kissinger_thesis.html?"])').first
+                row_id = extra.evaluate("node => node.closest('tr').id")
+                extra.locator("summary").click()
+                passage = extra.locator('a[href^="kissinger_thesis.html?"]').first
+                anchor = urlsplit(passage.get_attribute("href")).fragment
+                passage.click()
+                expect(page.locator(":target")).to_have_attribute("id", anchor)
+                controls = page.locator(f'[id="{anchor}"] + .scan-passage')
+                controls.locator(f'a[href="facsimile.html#{row_id}"]').click()
+                expect(page.locator("tr:target")).to_have_attribute("id", row_id)
+
+                notes = page.locator('details:has(a[href^="sources.html#"])').first
+                notes.locator("summary").click()
+                note = notes.locator('a[href^="kissinger_thesis.html#source-note-"]').first
+                anchor = urlsplit(note.get_attribute("href")).fragment
+                note.click()
+                expect(page.locator(":target")).to_have_attribute("id", anchor)
+                expect(page.locator(":target")).to_be_visible()
                 self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 391)
 
     def test_footnote_preview_does_not_move_the_reader(self):
