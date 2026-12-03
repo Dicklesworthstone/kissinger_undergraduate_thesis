@@ -28,7 +28,7 @@ h1 { font-family:Georgia,serif; font-weight:600; font-size:clamp(2rem,4vw,3.5rem
 .study-explanation { color:var(--muted); font-size:.9rem; border-left:3px solid var(--border); padding-left:1rem; }
 .study-filters { padding:1.25rem; margin-top:2rem; border:1px solid var(--border); border-radius:.8rem; background:var(--surface); }
 label { display:block; font-size:.85rem; font-weight:700; margin-bottom:.4rem; }
-.study-filter-fields { display:grid; grid-template-columns:minmax(12rem,2fr) minmax(9rem,1fr) auto auto; gap:1rem; align-items:end; margin-top:1rem; }
+.study-filter-fields { display:grid; grid-template-columns:minmax(12rem,2fr) minmax(9rem,1fr) minmax(10rem,1fr) auto auto; gap:1rem; align-items:end; margin-top:1rem; }
 #study-search-help { color:var(--muted); font-size:.8rem; margin:.8rem 0 0; }
 .study-section-links { display:flex; flex-wrap:wrap; gap:.6rem; margin:1.2rem 0; font-size:.82rem; }
 .study-section-links a[aria-current=true],.study-overview a[aria-current=true] { border-color:var(--accent); background:var(--soft); }
@@ -63,8 +63,24 @@ label { display:block; font-size:.85rem; font-weight:700; margin-bottom:.4rem; }
 #study-practice-answer { border-top:1px solid var(--border); margin-top:1.25rem; padding-top:.5rem; }
 #study-practice-answer-text { white-space:pre-wrap; overflow-wrap:anywhere; }
 .study-practice-controls { display:flex; flex-wrap:wrap; gap:.7rem; border-top:1px solid var(--border); padding-top:1.2rem; margin-top:1.5rem; }
+.study-progress-panel { margin:1.4rem 0; padding:1.1rem 1.25rem; background:var(--surface); border:1px solid var(--border); border-radius:.75rem; }
+.study-progress-panel h2 { margin:0 0 .65rem; font-size:1.15rem; }
+.study-progress-panel p { max-width:80ch; font-size:.9rem; }
+.study-progress-counts { font-weight:650; }
+.study-progress-help,.study-progress-message,#study-practice-progress-saving { color:var(--muted); font-size:.85rem; }
+.study-progress-actions,.study-review-choices,.study-card-review { display:flex; flex-wrap:wrap; gap:.55rem .8rem; align-items:center; }
+.study-progress-actions button,.study-card-review button { font-size:.85rem; }
+.study-card-review { margin:.9rem 0; }
+.study-review-badge { margin:0; padding:.2rem .55rem; border:1px solid var(--border); border-radius:.35rem; font-size:.8rem; }
+.study-review-badge[data-review-state=understood] { color:var(--accent); border-color:var(--accent); background:var(--soft); }
+.study-review-badge[data-review-state=review] { border-style:dashed; font-weight:650; }
+.study-practice-review { border-top:1px solid var(--border); margin-top:1.4rem; padding-top:.6rem; }
+.study-practice-review h3 { margin:.5rem 0; }
+.study-practice-review p { font-size:.9rem; }
+.study-review-choices button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); background:var(--soft); box-shadow:inset 0 0 0 1px var(--accent); }
 button:disabled { cursor:default; opacity:.6; }
 footer { border-top:1px solid var(--border); padding:1.5rem; text-align:center; font-size:.88rem; }
-@media (max-width:48rem) { .study-filter-fields { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .study-grid { grid-template-columns:1fr; } }
+@media (max-width:65rem) { .study-filter-fields { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+@media (max-width:48rem) { .study-grid { grid-template-columns:1fr; } }
 @media (max-width:30rem) { .study-filter-fields { grid-template-columns:1fr; } main { padding:1.6rem 1rem; } .study-filters,.study-card { padding:1rem; } }
-@media print { body { color:#000; background:#fff; } .study-header,.study-filters,.study-section-links,.study-more,[data-offline-panel],footer { display:none!important; } .study-grid { display:block; } .study-card { break-inside:avoid; margin-bottom:1rem; } }
+@media print { body { color:#000; background:#fff; } .study-header,.study-filters,.study-section-links,.study-more,.study-progress-panel,.study-card-review,.study-review-choices,#study-practice-progress-retry,[data-offline-panel],footer { display:none!important; } .study-grid { display:block; } .study-card { break-inside:avoid; margin-bottom:1rem; } }

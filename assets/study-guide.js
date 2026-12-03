@@ -42,12 +42,24 @@
   }));
   const sections = new Set([...section.options].map(option => option.value));
   const types = new Set([...type.options].map(option => option.value));
+  const progressCore = globalThis.StudyProgress;
+  const progressPanel = document.querySelector('#study-progress-panel');
+  const progressFilter = document.querySelector('#study-progress-filter');
+  const reviewModes = new Set(['all', 'unfinished', 'unreviewed', 'review', 'understood']);
+  const progressPrefix = 'kissinger:study-progress:v1:' + location.pathname + ':';
+  const questionEntries = entries.filter(entry => entry.type === 'question');
+  for (const entry of questionEntries) entry.question = questionDetails(entry);
+  const progress = progressCore?.createStore({ prefix: progressPrefix, storage: () => localStorage,
+    questions: questionEntries.map(entry => entry.question) });
+  let reviewMode = 'all';
+  let progressNotice = '';
   const PAGE = 30;
   let visibleLimit = PAGE;
   let matching = [];
   let active = { q: '', section: 'all', type: 'all' };
   let practice = [];
   let practiceIndex = 0;
+  let practiceReviewMode = 'all';
   let practiceVersion = 0;
   const summaries = new Map();
   const placeKey = 'kissinger:study-practice:v1:' + location.pathname;
@@ -76,6 +88,13 @@
     <button id="study-practice-reveal" type="button" aria-controls="study-practice-answer" aria-expanded="false">Reveal generated answer</button>
     <p id="study-practice-status" role="status" aria-live="polite"></p>
     <section id="study-practice-answer" hidden aria-labelledby="study-practice-answer-title"><h3 id="study-practice-answer-title" tabindex="-1">Generated answer</h3><div id="study-practice-answer-text"></div></section>
+    <section id="study-practice-review" class="study-practice-review" aria-labelledby="study-practice-review-title" hidden>
+      <h3 id="study-practice-review-title">Your assessment</h3>
+      <p>Choose how you want to revisit this question. This is a personal assessment, not an automatic grade.</p>
+      <div class="study-review-choices" role="group" aria-label="Review this question"><button type="button" data-review-state="unreviewed" aria-pressed="false">Unreviewed</button><button type="button" data-review-state="review" aria-pressed="false">Review again</button><button type="button" data-review-state="understood" aria-pressed="false">Understood</button></div>
+      <p id="study-practice-review-state" role="status"></p><p id="study-practice-set-progress"></p>
+      <p id="study-practice-progress-saving" role="status"></p><button id="study-practice-progress-retry" type="button" hidden>Retry saving my choices</button>
+    </section>
     <p id="study-practice-saving" role="status"></p>
     <nav class="study-practice-controls" aria-label="Practice questions"><button id="study-practice-previous" type="button">← Previous question</button><button id="study-practice-next" type="button">Next question →</button><button id="study-practice-close" type="button">Return to materials</button></nav>`;
   launch.after(practicePane);
@@ -93,6 +112,29 @@
   const reveal = practicePane.querySelector('#study-practice-reveal');
   const previous = practicePane.querySelector('#study-practice-previous');
   const next = practicePane.querySelector('#study-practice-next');
+
+  if (progress) {
+    document.querySelector('#study-progress-field').hidden = false;
+    progressPanel.hidden = false;
+    for (const entry of questionEntries) {
+      const row = document.createElement('div');
+      row.className = 'study-card-review';
+      const badge = document.createElement('p');
+      badge.className = 'study-review-badge';
+      badge.id = entry.element.id + '-review';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Practice from this question';
+      button.setAttribute('aria-describedby', badge.id);
+      button.addEventListener('click', () => {
+        const questions = matching.filter(candidate => candidate.type === 'question');
+        openPractice(questions, questions.indexOf(entry));
+      });
+      row.append(badge, button);
+      entry.element.querySelector('.study-actions').before(row);
+      entry.reviewBadge = badge;
+    }
+  }
 
   addEventListener('offline-edition-change', event => {
     if (event.detail?.scope !== new URL('./', document.baseURI).href) return;
@@ -132,13 +174,24 @@
   // filters so a renumbered or removed question never resumes a different card.
   function savedSession() {
     try {
-      const { version, filters, id, prompt } = JSON.parse(savedPlace);
+      const { version, filters, id, prompt, queue, review = 'all' } = JSON.parse(savedPlace);
       if (version !== 1 || typeof filters.q !== 'string' || filters.q.length > 200 ||
-          !sections.has(filters.section) || !types.has(filters.type)) return null;
-      const questions = matchingEntries(filters).filter(entry => entry.type === 'question');
+          !sections.has(filters.section) || !types.has(filters.type) || !reviewModes.has(review)) return null;
+      let questions = matchingEntries(filters).filter(entry => entry.type === 'question');
+      if (queue !== undefined) {
+        if (!Array.isArray(queue) || !queue.length || queue.length > questionEntries.length) return null;
+        const candidates = new Map(questions.map(entry => [entry.element.id, entry]));
+        const seen = new Set();
+        questions = queue.map(item => {
+          const entry = candidates.get(item?.id);
+          if (!entry || seen.has(item.id) || entry.question.prompt !== item.prompt) throw new Error('Changed practice queue');
+          seen.add(item.id);
+          return entry;
+        });
+      }
       const index = questions.findIndex(entry => entry.element.id === id);
       if (index < 0 || questionDetails(questions[index]).prompt !== prompt) return null;
-      return { filters, questions, index };
+      return { filters, questions, index, review };
     } catch { return null; }
   }
 
@@ -152,11 +205,12 @@
       return;
     }
     const title = questionDetails(saved.questions[saved.index]).title;
-    savedLabel.textContent = `${sessionOnly ? 'Place in this tab' : 'Saved place'}: ${title} (${saved.index + 1} of ${saved.questions.length}). Starting a new set replaces this place.`;
+    savedLabel.textContent = `${sessionOnly ? 'Place in this tab' : 'Saved place'}: ${title} (${saved.index + 1} of ${saved.questions.length}). Starting a new set replaces this place; your question review is kept.`;
   }
 
   function rememberQuestion(entry, prompt) {
-    activePlace = JSON.stringify({ version: 1, filters: active, id: entry.element.id, prompt });
+    activePlace = JSON.stringify({ version: 1, filters: active, id: entry.element.id, prompt,
+      review: practiceReviewMode, queue: practice.map(question => ({ id: question.element.id, prompt: question.question.prompt })) });
     savedPlace = activePlace;
     try { localStorage.setItem(placeKey, activePlace); sessionOnly = false; }
     catch { sessionOnly = true; }
@@ -183,6 +237,7 @@
     practicePane.hidden = !open;
     for (const element of [form, launch, status, document.querySelector('.study-section-links'), document.querySelector('#study-results')]) element.hidden = open;
     if (open) more.hidden = true;
+    if (progressPanel) progressPanel.hidden = open || !progress;
   }
 
   function closePractice({ focus = false } = {}) {
@@ -232,6 +287,19 @@
       routes.append(list);
     }
     practiceTitle.focus();
+    renderProgress();
+  }
+
+  function openPractice(questions, index = 0, mode = reviewMode) {
+    if (!questions.length || index < 0 || index >= questions.length) return;
+    // Freeze the set. A mark, import, or another tab must not advance a question
+    // or remove its revealed answer while the reader is considering it.
+    practice = [...questions];
+    practiceIndex = index;
+    practiceReviewMode = mode;
+    notice.hidden = true;
+    practiceVisibility(true);
+    renderPracticeQuestion();
   }
 
   async function sourceAnswer(expected) {
@@ -286,20 +354,17 @@
   }
 
   startPractice.addEventListener('click', () => {
-    practice = matching.filter(entry => entry.type === 'question');
-    if (!practice.length) return;
-    practiceIndex = 0; notice.hidden = true;
-    practiceVisibility(true); renderPracticeQuestion();
+    openPractice(matching.filter(entry => entry.type === 'question'));
   });
   resume.addEventListener('click', () => {
     if (!sessionOnly) readSavedPlace();
     const saved = savedSession();
     if (!saved) { showSavedPlace(); return; }
     active = saved.filters;
+    reviewMode = progress ? saved.review : 'all';
     showControls(); applyFilters(); writeLocation('pushState');
     visibleLimit = Math.max(PAGE, Math.ceil((matching.indexOf(saved.questions[saved.index]) + 1) / PAGE) * PAGE);
-    practice = saved.questions; practiceIndex = saved.index; notice.hidden = true;
-    practiceVisibility(true); renderPracticeQuestion();
+    openPractice(saved.questions, saved.index, saved.review);
   });
   forget.addEventListener('click', () => {
     if (!clearPlace(savedPlace)) {
@@ -364,6 +429,7 @@
     query.value = active.q;
     section.value = active.section;
     type.value = active.type;
+    if (progressFilter) progressFilter.value = reviewMode;
   }
 
   function writeLocation(method, keepHash = false) {
@@ -378,15 +444,16 @@
     }
   }
 
-  function matchingEntries(filters) {
+  function matchingEntries(filters, review = 'all') {
     const expression = search.prepareQuery(filters.q, 'all');
     return entries.filter(entry =>
       (filters.type === 'all' || entry.type === filters.type) &&
+      (review === 'all' || (entry.type === 'question' && progressCore.matches(progress.state(entry.question), review))) &&
       (filters.section === 'all' || (filters.section === 'unassigned' ? !entry.sections.length : entry.sections.includes(filters.section))) &&
       expression.terms.every(term => entry.text.includes(term)));
   }
 
-  function applyFilters() { matching = matchingEntries(active); }
+  function applyFilters() { matching = matchingEntries(active, reviewMode); }
 
   function render() {
     showSavedPlace();
@@ -403,7 +470,7 @@
     if (active.section !== 'all') status.textContent += ' Section: ' + section.selectedOptions[0].textContent + '.';
     if (active.q) status.textContent += ` Search: “${active.q}”.`;
     empty.hidden = matching.length > 0;
-    more.hidden = count >= matching.length;
+    more.hidden = practice.length > 0 || count >= matching.length;
     more.textContent = `Show next ${Math.min(PAGE, matching.length - count)} materials`;
     for (const link of document.querySelectorAll('[data-study-section]')) {
       if (link.dataset.studySection === active.section) link.setAttribute('aria-current', 'true');
@@ -413,6 +480,118 @@
       if (link.dataset.studyKind === active.type) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     }
+    renderProgress();
+  }
+
+  function countDescription(count) {
+    return `${count.understood} understood · ${count.review} review again · ${count.unreviewed} unreviewed`;
+  }
+
+  function progressStorageMessage(info) {
+    let message = info.pending
+      ? `${info.pending} ${info.pending === 1 ? 'choice is' : 'choices are'} only in this tab. Export a backup or retry saving.`
+      : info.readable ? 'Your review choices are saved on this device.'
+        : 'Browser storage is unavailable. Review choices made here stay in this tab; export a backup before leaving.';
+    if (info.conflicts) message += ` Saved progress changed elsewhere for ${info.conflicts} ${info.conflicts === 1 ? 'question' : 'questions'}. Choose Save my current choices to replace those saved assessments with the choices held in this tab.`;
+    if (info.unreadable) message += ` ${info.unreadable} unreadable saved ${info.unreadable === 1 ? 'record was' : 'records were'} left untouched and cannot be included in a backup.`;
+    if (info.unavailable) message += ` ${info.unavailable} saved question ${info.unavailable === 1 ? 'version does' : 'versions do'} not match the current prompts; those records are retained in backups but do not mark current questions.`;
+    return message;
+  }
+
+  function renderProgress() {
+    if (!progress) return;
+    const total = progress.counts();
+    const candidates = matchingEntries(active).filter(entry => entry.type === 'question');
+    const filtered = progress.counts(candidates.map(entry => entry.question));
+    document.querySelector('#study-progress-total').textContent = `All ${total.total} questions: ${countDescription(total)}.`;
+    document.querySelector('#study-progress-matching').textContent = `In your search and section filters: ${filtered.total} questions — ${countDescription(filtered)}.`;
+    for (const entry of questionEntries) {
+      const state = progress.state(entry.question);
+      entry.reviewBadge.textContent = 'Your review: ' + progressCore.LABELS[state];
+      entry.reviewBadge.dataset.reviewState = state;
+    }
+    const info = progress.information();
+    const message = progressStorageMessage(info);
+    document.querySelector('#study-progress-message').textContent = [progressNotice, message].filter(Boolean).join(' ');
+    const retry = document.querySelector('#study-progress-retry');
+    retry.hidden = !info.pending && info.readable;
+    retry.textContent = info.conflicts ? 'Save my current choices' : 'Retry saving my choices';
+    const review = practicePane.querySelector('#study-practice-review');
+    review.hidden = !practice.length;
+    if (!practice.length) return;
+    const state = progress.state(practice[practiceIndex].question);
+    for (const button of review.querySelectorAll('[data-review-state]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.reviewState === state));
+    }
+    practicePane.querySelector('#study-practice-review-state').textContent = 'Your assessment: ' + progressCore.LABELS[state] + '.';
+    const set = progress.counts(practice.map(entry => entry.question));
+    practicePane.querySelector('#study-practice-set-progress').textContent = `This practice set: ${countDescription(set)}. Its question order stays fixed until you return to materials.`;
+    practicePane.querySelector('#study-practice-progress-saving').textContent = [progressNotice, message].filter(Boolean).join(' ');
+    const practiceRetry = practicePane.querySelector('#study-practice-progress-retry');
+    practiceRetry.hidden = !info.pending && info.readable;
+    practiceRetry.textContent = retry.textContent;
+  }
+
+  function updateProgress(message = '') {
+    progressNotice = message;
+    applyFilters();
+    render();
+  }
+
+  if (progress) {
+    for (const button of practicePane.querySelectorAll('[data-review-state]')) {
+      button.addEventListener('click', () => {
+        if (!practice.length) return;
+        try {
+          progress.mark(practice[practiceIndex].question, button.dataset.reviewState);
+          updateProgress();
+        } catch (error) { updateProgress(error.message); }
+      });
+    }
+    function retryProgress() {
+      progress.retry({ keepLocal: progress.information().conflicts > 0 });
+      updateProgress();
+    }
+    document.querySelector('#study-progress-retry').addEventListener('click', retryProgress);
+    practicePane.querySelector('#study-practice-progress-retry').addEventListener('click', retryProgress);
+    document.querySelector('#study-progress-export').addEventListener('click', () => {
+      try {
+        progress.refresh();
+        const backup = progress.exportBackup();
+        const blob = new Blob([progressCore.serializeBackup(backup)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = 'kissinger-study-progress.json';
+        document.body.append(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        updateProgress(`Exported ${backup.records.length} question ${backup.records.length === 1 ? 'record' : 'records'}, including any choices held only in this tab.`);
+      } catch (error) { updateProgress('Export failed. ' + error.message); }
+    });
+    const file = document.querySelector('#study-progress-file');
+    const importButton = document.querySelector('#study-progress-import');
+    importButton.addEventListener('click', () => file.click());
+    file.addEventListener('change', async () => {
+      const selected = file.files[0];
+      if (!selected) return;
+      importButton.disabled = true;
+      try {
+        if (selected.size > progressCore.MAX_FILE_SIZE) throw new Error('The progress file exceeds the 2 MB limit. No progress was imported.');
+        const result = progress.importBackup(await selected.text());
+        updateProgress(`Imported ${result.imported} newer question ${result.imported === 1 ? 'record' : 'records'}; kept ${result.kept} newer, equal, or unsaved local ${result.kept === 1 ? 'choice' : 'choices'}.`);
+      } catch (error) { updateProgress(error.message); }
+      finally { importButton.disabled = false; file.value = ''; }
+    });
+    progressFilter.addEventListener('change', () => {
+      reviewMode = reviewModes.has(progressFilter.value) ? progressFilter.value : 'all';
+      if (reviewMode !== 'all') type.value = 'question';
+      commit();
+    });
+    addEventListener('storage', event => {
+      if (event.key !== null && !event.key?.startsWith(progressPrefix)) return;
+      progress.refresh();
+      updateProgress('Review progress refreshed from this browser.');
+    });
+    addEventListener('pageshow', () => { progress.refresh(); updateProgress(); });
   }
 
   function revealHash({ focus = false } = {}) {
@@ -421,6 +600,7 @@
     const collection = collections.find(item => item.id === id);
     if (collection) {
       active.type = collection.dataset.studyCollection;
+      reviewMode = 'all';
       showControls(); applyFilters();
       if (!matching.length) {
         active.q = ''; active.section = 'all';
@@ -437,6 +617,7 @@
     let index = matching.indexOf(entry);
     if (index < 0) {
       active = { q: '', section: 'all', type: 'all' };
+      reviewMode = 'all';
       showControls();
       applyFilters();
       index = matching.indexOf(entry);
@@ -455,6 +636,7 @@
   function commit() {
     closePractice();
     active = { q: query.value.slice(0, 200).trim(), section: section.value, type: type.value };
+    if (!['all', 'question'].includes(active.type)) reviewMode = 'all';
     visibleLimit = PAGE;
     notice.hidden = true;
     showControls();
@@ -467,6 +649,7 @@
   section.addEventListener('change', commit);
   type.addEventListener('change', commit);
   document.querySelector('#study-clear').addEventListener('click', () => {
+    reviewMode = 'all';
     query.value = ''; section.value = 'all'; type.value = 'all'; commit(); query.focus();
   });
   more.addEventListener('click', () => {
@@ -487,6 +670,7 @@
   }
   addEventListener('popstate', () => {
     closePractice({ focus: true });
+    reviewMode = 'all';
     active = readLocation(); visibleLimit = PAGE; notice.hidden = true;
     showControls(); applyFilters(); render(); revealHash({ focus: Boolean(location.hash) });
   });

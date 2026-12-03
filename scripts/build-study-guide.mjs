@@ -58,7 +58,7 @@ export async function buildStudyGuide({ root = ROOT, check = false } = {}) {
   const json = JSON.stringify(catalog, null, 2) + '\n';
   const outputs = new Map([['study-guide.html', html], ['docs/study-guide.html', html],
     ['study-guide.json', json], ['docs/study-guide.json', json]]);
-  for (const name of ['study-guide.js', 'study-guide.css']) outputs.set('docs/assets/' + name, await readFile(path.join(root, 'assets', name), 'utf8'));
+  for (const name of ['study-progress.js', 'study-guide.js', 'study-guide.css']) outputs.set('docs/assets/' + name, await readFile(path.join(root, 'assets', name), 'utf8'));
   const stale = [];
   for (const [name, contents] of outputs) {
     const target = path.join(root, name);

@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="assets/study-guide.css">
   <link rel="stylesheet" href="assets/offline.css">
   <script src="assets/search-core.js" defer></script>
+  <script src="assets/study-progress.js" defer></script>
   <script src="assets/study-guide.js" defer></script>
   <script src="assets/offline.js" defer></script>
 </head>
@@ -35,10 +36,21 @@
       <div class="study-filter-fields">
         <div><label for="study-section">Topical thesis section</label><select id="study-section"><option value="all">All materials</option><option value="unassigned">No supplied thesis route</option><option value="the-argument">The Argument (2)</option><option value="history-as-intuition-spengler">History-as-Intuition (Spengler) (54)</option><option value="the-development-of-the-culture">History-as-Intuition (Spengler) › The Development of the Culture (5)</option><option value="history-as-an-empirical-science-toynbee">History-as-an-Empirical-Science (Toynbee) (76)</option><option value="the-disintegration-of-civilizations---schism-in-the-soul">History-as-an-Empirical-Science (Toynbee) › The Disintegration of Civilizations - Schism in the Soul (1)</option><option value="history-and-mans-experience-of-morality-kant">History and Man’s Experience of Morality (Kant) (77)</option><option value="the-philosophy-of-history---derived-from-the-categorical-imperative">History and Man’s Experience of Morality (Kant) › The Philosophy of History - Derived from the Categorical Imperative (10)</option><option value="the-philosophy-of-history-conceived-as-a-teleological-system">History and Man’s Experience of Morality (Kant) › The Philosophy of History Conceived as a Teleological System (1)</option><option value="the-sense-of-responsibility">The Sense of Responsibility (2)</option><option value="iii-pre-assertional-logic">III. Pre-Assertional Logic (2)</option></select></div>
         <div><label for="study-type">Study material</label><select id="study-type"><option value="all">All types</option><option value="question">Questions</option><option value="synthesis">Synthesis</option><option value="outline">Outline &amp; map</option></select></div>
+        <div id="study-progress-field" hidden><label for="study-progress-filter">Question review</label><select id="study-progress-filter"><option value="all">All review states</option><option value="unfinished">Not yet understood</option><option value="unreviewed">Unreviewed</option><option value="review">Review again</option><option value="understood">Understood</option></select></div>
         <button type="submit">Find materials</button><button type="button" id="study-clear">Clear filters</button>
       </div>
       <p id="study-search-help">Matches every space-separated term, in any order. A section includes its subsections. Generated answer text is available through each question’s answer link.</p>
     </form>
+    <section id="study-progress-panel" class="study-progress-panel" aria-labelledby="study-progress-title" hidden>
+      <h2 id="study-progress-title">Your question review</h2>
+      <p>Mark a question <strong>Review again</strong> or <strong>Understood</strong> after considering it. These are your own assessments of the generated study questions, not grades. Moving to another question does not mark it as reviewed.</p>
+      <p id="study-progress-total" class="study-progress-counts"></p>
+      <p id="study-progress-matching" class="study-progress-counts"></p>
+      <p class="study-progress-help">Progress stays on this device and is separate from the saved practice place. Review filters stay in this tab; shared study links keep their ordinary search and section filters.</p>
+      <div class="study-progress-actions"><button id="study-progress-export" type="button">Export progress backup</button><button id="study-progress-import" type="button">Import progress backup</button><button id="study-progress-retry" type="button" hidden>Retry saving my choices</button></div>
+      <input id="study-progress-file" type="file" accept="application/json,.json" hidden>
+      <p id="study-progress-message" class="study-progress-message" role="status" aria-live="polite"></p>
+    </section>
     <nav class="study-section-links" aria-label="Browse topical thesis sections" hidden><a href="study-guide.html?section=the-argument" data-study-section="the-argument">The Argument <span>2</span></a>
 <a href="study-guide.html?section=history-as-intuition-spengler" data-study-section="history-as-intuition-spengler">History-as-Intuition (Spengler) <span>54</span></a>
 <a href="study-guide.html?section=history-as-an-empirical-science-toynbee" data-study-section="history-as-an-empirical-science-toynbee">History-as-an-Empirical-Science (Toynbee) <span>76</span></a>

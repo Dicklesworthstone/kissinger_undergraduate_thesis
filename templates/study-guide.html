@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="assets/study-guide.css">
   <link rel="stylesheet" href="assets/offline.css">
   <script src="assets/search-core.js" defer></script>
+  <script src="assets/study-progress.js" defer></script>
   <script src="assets/study-guide.js" defer></script>
   <script src="assets/offline.js" defer></script>
 </head>
@@ -35,10 +36,21 @@
       <div class="study-filter-fields">
         <div><label for="study-section">Topical thesis section</label><select id="study-section"><option value="all">All materials</option><option value="unassigned">No supplied thesis route</option>{{sectionOptions}}</select></div>
         <div><label for="study-type">Study material</label><select id="study-type"><option value="all">All types</option><option value="question">Questions</option><option value="synthesis">Synthesis</option><option value="outline">Outline &amp; map</option></select></div>
+        <div id="study-progress-field" hidden><label for="study-progress-filter">Question review</label><select id="study-progress-filter"><option value="all">All review states</option><option value="unfinished">Not yet understood</option><option value="unreviewed">Unreviewed</option><option value="review">Review again</option><option value="understood">Understood</option></select></div>
         <button type="submit">Find materials</button><button type="button" id="study-clear">Clear filters</button>
       </div>
       <p id="study-search-help">Matches every space-separated term, in any order. A section includes its subsections. Generated answer text is available through each question’s answer link.</p>
     </form>
+    <section id="study-progress-panel" class="study-progress-panel" aria-labelledby="study-progress-title" hidden>
+      <h2 id="study-progress-title">Your question review</h2>
+      <p>Mark a question <strong>Review again</strong> or <strong>Understood</strong> after considering it. These are your own assessments of the generated study questions, not grades. Moving to another question does not mark it as reviewed.</p>
+      <p id="study-progress-total" class="study-progress-counts"></p>
+      <p id="study-progress-matching" class="study-progress-counts"></p>
+      <p class="study-progress-help">Progress stays on this device and is separate from the saved practice place. Review filters stay in this tab; shared study links keep their ordinary search and section filters.</p>
+      <div class="study-progress-actions"><button id="study-progress-export" type="button">Export progress backup</button><button id="study-progress-import" type="button">Import progress backup</button><button id="study-progress-retry" type="button" hidden>Retry saving my choices</button></div>
+      <input id="study-progress-file" type="file" accept="application/json,.json" hidden>
+      <p id="study-progress-message" class="study-progress-message" role="status" aria-live="polite"></p>
+    </section>
     <nav class="study-section-links" aria-label="Browse topical thesis sections" hidden>{{sectionLinks}}</nav>
     <p id="study-status" class="study-status" role="status" aria-live="polite">{{entryCount}} study materials: {{questionCount}} questions, {{synthesisCount}} synthesis sections, and {{outlineCount}} connected outline/map entries.</p>
     <p id="study-location-notice" class="study-notice" role="status" hidden></p>
