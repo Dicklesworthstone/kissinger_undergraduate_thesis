@@ -1,3 +1,5 @@
+import { THESIS_SECTIONS } from './thesis-sections.mjs';
+
 const scan = 'https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant';
 
 // BookReader addresses zero-based scan leaves. The labels are transcribed from
@@ -18,6 +20,8 @@ const openings = new Map([
   ['the-theory-of-systems', [381, 'printed page 371']],
   ['generalization-of-the-notion-of-a-code', [388, 'printed page 378']],
   ['bibliography', [395, 'printed page 384']],
+  ...THESIS_SECTIONS.filter(section => Number.isSafeInteger(section.leaf))
+    .map(({ id, leaf, page }) => [id, [leaf, 'printed page ' + page]]),
 ]);
 
 export function addChapterFacsimiles(tokens) {

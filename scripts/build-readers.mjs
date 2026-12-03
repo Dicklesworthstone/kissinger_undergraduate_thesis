@@ -11,6 +11,7 @@ import { connectOutlineTokens, parseMindmap } from './outline-map.mjs';
 import { addRelatedReading } from './related-reading.mjs';
 import { collectSourceNotes, sourceNoteId } from './source-catalog.mjs';
 import { collateThesis } from './collate-thesis.mjs';
+import { restoreThesisSections } from './thesis-sections.mjs';
 import { addPageConcordance } from './page-concordance.mjs';
 import { addPrintedCitationLinks, readerSourceScans } from './reader-source-scans.mjs';
 import { printedCitationScans, sourceScanMatches } from './source-facsimile.mjs';
@@ -260,6 +261,7 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
   const env = {};
   let tokens = md.parse(source, env);
   if (documentId === 'thesis') ({ tokens, headings: env.headings } = collateThesis(tokens, env.headings));
+  if (documentId === 'thesis') ({ tokens, headings: env.headings } = restoreThesisSections(tokens, env.headings));
   const authorSelections = documentId === 'thesis' ? linkFrontMatter(tokens) : [];
   const sourceNotes = collectSourceNotes(md, tokens, env, {
     documentFile: (DOCUMENTS.find((document) => document.id === documentId) || DOCUMENTS[0]).output,

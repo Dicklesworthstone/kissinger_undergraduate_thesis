@@ -16,7 +16,7 @@ for (const prefix of ['', 'docs/']) {
     assert.deepEqual(destinations('Toynbee Metaphysics'), ['metaphysics-2']);
     for (const label of ['Politics, Economics, The Machine', 'The Nature and Genesis of Civilizations']) {
       const [id] = destinations(label);
-      assert.ok(page.includes(`<p id="${id}" data-passage="">${label}`));
+      assert.ok(page.includes(`<h3 id="${id}" data-passage="">${label}`));
     }
     const contents = page.split('<h2 id="table-of-contents">')[1].split('</ul>')[0];
     assert.equal([...contents.matchAll(/<a href="#/g)].length, 8);
