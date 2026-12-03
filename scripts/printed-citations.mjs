@@ -1,6 +1,6 @@
 // References collated against the original page images in the opening Spengler
 // sections (pp. 32–44), culture and soul images (pp. 54–80), politics and
-// conclusions (pp. 96–132), Toynbee (pp. 162–181), and Appendix (pp. 352–363 and 381–382).
+// conclusions (pp. 96–132), Toynbee (pp. 157–181), and Appendix (pp. 352–363 and 381–382).
 // Page, printed note number, label, citing paragraph. The page and number come
 // from the printed marker. A fifth field identifies the leaf for a repeated printed page.
 export const printedCitations = [
@@ -131,6 +131,15 @@ export const printedCitations = [
   [129, 2, 'sp-51', 'p-626e631c0424'],
   [131, 1, 'sp-52', 'p-e2b86ff42a5f'],
   [132, 1, 'sp-p132-1', 'p-c3079207ae19'],
+  [157, 1, 'to-29_2', 'p-e04297e9fff3'],
+  [157, 2, 'to-30_2', 'p-bdbc12815dc4'],
+  [158, 1, 'to-31_2', 'p-6a3887980fd1'],
+  [159, 1, 'to-32_2', 'p-d770e89566f3'],
+  [159, 2, 'to-33', 'p-d770e89566f3'],
+  [159, 3, 'to-34_2', 'p-c8180db939b8'],
+  // A printed marker survives on p. 160 without accompanying note text.
+  // The linked definition explicitly identifies this editorial limitation.
+  [160, 1, 'to-35_2', 'p-c8180db939b8'],
   [162, 1, 'to-2_2', 'p-b976f7ef8b94'],
   [163, 1, 'to-3_2', 'p-ec248043850d'],
   [164, 1, 'to-4_2', 'p-819714d43bc4'],

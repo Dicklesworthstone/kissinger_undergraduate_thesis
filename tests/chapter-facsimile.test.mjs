@@ -29,7 +29,9 @@ test('the reader and EPUB open the verified typescript leaves at their correspon
       expected.map(([heading, leaf, page]) => [heading, prefix + '/page/n' + leaf + '/mode/1up', 'Scanned typescript · ' + page]));
     assert.equal((html.match(/class="related-reading chapter-facsimile"/g) || []).length, expected.length);
     assert.ok(!toc.includes(prefix));
-    assert.ok(!JSON.stringify(sourceNotes).includes(prefix));
+    // A source note can itself cite the original scan (including the unresolved
+    // printed p. 160 note). Heading controls must not become source-note text.
+    assert.ok(!JSON.stringify(sourceNotes).includes('Scanned typescript · '));
   }
   for (const documentId of ['outline', 'summary']) {
     assert.ok(!renderMarkdown('# The Meaning of History\n\n## Summary', { documentId }).html.includes(prefix));

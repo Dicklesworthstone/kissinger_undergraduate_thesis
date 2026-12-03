@@ -60,6 +60,8 @@ const publishedPassages = new Map([
   ['sp-5_3', 'p-31d4fdecd316'],
   ['sp-6_3', 'p-ab35b59f1e55-2'],
   ['sp-7_2', 'p-b594f0b8854e'],
+  ['to-29_2', 'p-d276fee61b67-2'],
+  ['to-35_2', 'p-a6f3a6b02cae'],
 ]);
 
 const previousReferences = new Map([
@@ -163,6 +165,14 @@ const pseudoMorphosisLabels = new Map([
   ['sp-p78-1', 'sp-9'], ['sp-p80-1', 'sp-12'], ['sp-p80-2', 'sp-13'], ['sp-p80-3', 'sp-14'],
 ]);
 
+// Printed pp. 157–160: the first occurrences of six Breakdown labels were
+// actually Genesis citations. Five have surviving note text; the sixth
+// retains the editorial explanation of the missing printed note.
+const genesisLabels = new Map([
+  ['to-29_2', 'to-29'], ['to-30_2', 'to-30'], ['to-31_2', 'to-31'],
+  ['to-32_2', 'to-32'], ['to-34_2', 'to-34'], ['to-35_2', 'to-35'],
+]);
+
 export function preserveRecoveredNoteLinks(md) {
   md.core.ruler.before('footnote_tail', 'published_note_coordinates', (state) => {
     const notes = state.env.footnotes;
@@ -175,7 +185,8 @@ export function preserveRecoveredNoteLinks(md) {
     const souls = new Map([...spenglerSoulLabels].filter(([label]) => notes.refs[':' + label] >= 0));
     const pseudoMorphosis = new Map([...pseudoMorphosisLabels].filter(([label]) => notes.refs[':' + label] >= 0));
     const displacedSecond = new Map([...souls, ...pseudoMorphosis]);
-    const reassigned = new Map([...spengler, ...kant]);
+    const genesis = notes.refs[':to-29_2'] >= 0 ? genesisLabels : new Map();
+    const reassigned = new Map([...spengler, ...kant, ...genesis]);
     const breakdown = notes.refs[':to-p184-1'] >= 0;
     const slots = new Set();
     for (const {label} of notes.list) {
@@ -205,14 +216,19 @@ export function preserveRecoveredNoteLinks(md) {
     }
     if (breakdown) for (const label of toynbeeBreakdownNotes) slots.add(label);
     for (const label of pseudoMorphosis.keys()) slots.add(label);
+    for (const label of genesis.keys()) slots.add(label);
     const positions = new Map([...slots].map((label, index) => [label, index]));
     const ordered = [...notes.list].sort((a, b) => positions.get(a.label) - positions.get(b.label));
     const aliases = new Map([...previousReferences, ...continuationReferences, ...(breakdown ? disintegrationAliases : [])]);
-    for (const [newLabel, oldLabel] of reassigned) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1));
+    for (const [newLabel, oldLabel] of reassigned) {
+      // This marker moved from "inception" to the printed end of the sentence.
+      // Restore its old alias at the original word separately below.
+      if (newLabel !== 'to-35_2') aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1));
+    }
     for (const [newLabel, oldLabel] of growth) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
     for (const [newLabel, oldLabel] of appendix) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
     for (const [newLabel, oldLabel] of displacedSecond) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
-    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set([...growth.values(), ...appendix.values(), ...displacedSecond.values(), ...(breakdown ? ['to-1_2'] : [])]), politics };
+    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set([...growth.values(), ...appendix.values(), ...displacedSecond.values(), ...(breakdown ? ['to-1_2'] : [])]), politics, genesis: !!genesis.size };
     notes.list = ordered;
     for (const [index, note] of ordered.entries()) notes.refs[':' + note.label] = index;
     for (const definition of state.env.sourceNoteDefinitions) {
@@ -234,6 +250,22 @@ export function preserveRecoveredNoteLinks(md) {
     if (!history) return;
     let nextNumber = 1;
     for (const [index, token] of state.tokens.entries()) {
+      // Preserve links to the misplaced marker at the same word. The actual
+      // printed marker now follows the sentence and retains its own backlink.
+      if (history.genesis && token.type === 'inline') {
+        const index = token.children.findIndex(child => child.type === 'text' &&
+          child.content.includes('whose inception was so promising, proved abortive.'));
+        if (index >= 0) {
+          const child = token.children[index];
+          const end = child.content.indexOf('whose inception') + 'whose inception'.length;
+          const alias = new state.Token('html_inline', '', 0);
+          alias.content = '<span id="fnref161" aria-hidden="true"></span>';
+          const rest = new state.Token('text', '', 0);
+          rest.content = child.content.slice(end);
+          child.content = child.content.slice(0, end);
+          token.children.splice(index + 1, 0, alias, rest);
+        }
+      }
       if (token.type === 'dt_open') {
         const position = history.positions.get(token.attrGet('data-source-note'));
         if (position !== undefined) {

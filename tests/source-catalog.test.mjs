@@ -108,8 +108,8 @@ test('the real thesis catalogue accounts for every definition and every rendered
   const ids = idsIn(result.html);
   assert.equal(result.sourceNotes.length, 551);
   assert.deepEqual(result.sourceNotes.map((note) => note.label), labels, 'Original definition order is retained');
-  assert.equal(result.sourceNotes.filter((note) => note.linked).length, 468);
-  assert.equal(result.sourceNotes.filter((note) => !note.linked).length, 83);
+  assert.equal(result.sourceNotes.filter((note) => note.linked).length, 474);
+  assert.equal(result.sourceNotes.filter((note) => !note.linked).length, 77);
   const references = result.sourceNotes.flatMap((note) => note.references);
   assert.equal(references.length, (result.html.match(/class="footnote-ref"/g) || []).length);
   assert.equal(new Set(references.map((reference) => reference.id)).size, references.length);
