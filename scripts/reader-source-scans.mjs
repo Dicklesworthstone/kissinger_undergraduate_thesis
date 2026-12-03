@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { scanChecksum } from './page-concordance.mjs';
+import { comparisonHref, scanChecksum } from './page-concordance.mjs';
 import { sourceReferenceId } from './source-catalog.mjs';
 import { printedCitationScans, sourceScanMatches } from './source-facsimile.mjs';
 
@@ -34,12 +34,14 @@ export function readerSourceScans(definitions, notes, evidence = JSON.parse(read
 // Exclude editorial navigation from searchable text and saved quotation offsets.
 export function addPrintedCitationLinks(md, notes) {
   const locations = printedCitationScans(notes);
+  const noteByReference = new Map(notes.flatMap(note => note.references.map(ref => [ref.id, note.id])));
   const backlink = md.renderer.rules.footnote_anchor;
   md.renderer.rules.footnote_anchor = (tokens, index, options, env, renderer) => {
     const html = backlink(tokens, index, options, env, renderer);
     const ref = sourceReferenceId(tokens[index].meta);
     const scan = locations[ref];
     if (!scan) return html;
-    return html + `<span data-printed-citation="${ref}" data-reader-exclude=""> · <a href="${scan.url}">Printed page ${scan.page}, note ${scan.number}</a> (<a href="facsimile.html#scan-n${scan.leaf}-note-${scan.number}">index</a>)</span>`;
+    const compare = comparisonHref(scan.leaf, noteByReference.get(ref), `scan-n${scan.leaf}-note-${scan.number}`).replaceAll('&', '&amp;');
+    return html + `<span data-printed-citation="${ref}" data-reader-exclude=""> · <a href="${scan.url}">Printed page ${scan.page}, note ${scan.number}</a> (<a href="facsimile.html#scan-n${scan.leaf}-note-${scan.number}">index</a> · <a href="${compare}" aria-label="Compare source note with printed page ${scan.page}, note ${scan.number}">Compare</a>)</span>`;
   };
 }

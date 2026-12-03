@@ -20,6 +20,12 @@ export function scanChecksum(text) {
 }
 export const scanUrl = 'https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant';
 export const leafUrl = leaf => scanUrl + '/page/n' + leaf + '/mode/1up';
+// Preserve the index fragment as the non-JavaScript destination. The comparison
+// accepts a passage only when its evidence belongs to this exact scan leaf.
+export function comparisonHref(leaf, passage, fragment = 'scan-n' + leaf) {
+  return 'facsimile.html?compare=n' + leaf + (passage ? '&passage=' + encodeURIComponent(passage) : '') +
+    '#' + encodeURIComponent(fragment);
+}
 const normalized = text => (text.match(/[A-Za-z0-9]+/g) || []).join(' ').toLowerCase();
 const plain = items => (items || []).map(token => token.children ? plain(token.children)
   : ['text', 'code_inline'].includes(token.type) ? token.content
@@ -106,7 +112,8 @@ export function addPageConcordance(tokens, { xhtmlOut = false, passageTexts, not
     }
     const links = matches.map(entry => {
       const image = '<a href="' + leafUrl(entry.leaf) + '">' + scanLabel(entry) + '</a>';
-      return xhtmlOut ? image : image + ' (<a href="facsimile.html#scan-n' + entry.leaf + '" aria-label="Index entry for scan leaf n' + entry.leaf + '">index</a>)';
+      const compare = comparisonHref(entry.leaf, id).replaceAll('&', '&amp;');
+      return xhtmlOut ? image : image + ' (<a href="facsimile.html#scan-n' + entry.leaf + '" aria-label="Index entry for scan leaf n' + entry.leaf + '">index</a> · <a href="' + compare + '" aria-label="Compare this passage with scan leaf n' + entry.leaf + '">Compare</a>)';
     });
     const block = new token.constructor('html_block', '', 0);
     block.content = '<p class="related-reading scan-passage" data-reader-exclude=""><span>Original scan</span> ' + links.join(' · ') + '</p>\n';

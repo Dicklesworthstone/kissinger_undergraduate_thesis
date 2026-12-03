@@ -10,8 +10,10 @@ from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
+import json
 import os
+import re
 import threading
 import unittest
 
@@ -121,6 +123,13 @@ class OfflinePublicationTests(unittest.TestCase):
         return set(page.evaluate("caches.keys()"))
 
     def test_entire_edition_works_offline_at_every_publishing_root(self):
+        leaves = json.loads((ROOT / "content/facsimile-index.json").read_text())["leaves"]
+        comparison_page = next(leaf for leaf in leaves if leaf.get("passage"))
+        comparison_leaf = comparison_page["leaf"]
+        comparison_anchor = comparison_page["passage"]
+        comparison_path = "facsimile.html?" + urlencode({
+            "compare": "n" + str(comparison_leaf), "passage": comparison_anchor
+        }) + "#scan-n" + str(comparison_leaf)
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode) as (page, context):
                 self.visit(page, mode)
@@ -166,6 +175,36 @@ class OfflinePublicationTests(unittest.TestCase):
                 expect(page.locator(".node-card")).to_have_count(126)
                 page.locator("#map-query").fill("Damasio")
                 expect(page.locator(".node-card.is-current-match")).to_be_visible()
+
+                # The comparison, its contextual target and its local styles
+                # must survive a real saved-edition reload without a network.
+                # Original scan images remain explicitly online-only.
+                page.goto(self.urls[mode] + comparison_path, wait_until="domcontentloaded")
+                chosen = page.locator('[data-comparison-passage="' + comparison_anchor + '"]')
+                expect(page.locator("#comparison-page")).to_have_value(str(comparison_leaf))
+                expect(chosen).to_have_class(re.compile(r"\bcomparison-selected\b"))
+                expect(chosen).to_be_focused()
+                original_text = chosen.locator(".comparison-original-text").text_content()
+                self.assertGreater(len(original_text), 20)
+                expect(page.locator("#comparison-image-frame img")).to_have_count(0)
+                page.reload(wait_until="domcontentloaded")
+                expect(chosen).to_have_class(re.compile(r"\bcomparison-selected\b"))
+                expect(chosen).to_be_focused()
+                self.assertEqual(chosen.locator(".comparison-original-text").text_content(), original_text)
+                self.assertTrue(page.locator('link[rel="stylesheet"]').evaluate_all(
+                    "links => links.every(link => link.sheet !== null)"
+                ), "The offline comparison must retain its local stylesheet")
+                page.locator("#comparison-image-load").click()
+                expect(page.locator("#comparison-image-status")).to_contain_text("You are offline")
+                expect(page.locator("#comparison-image-frame img")).to_have_count(0)
+                self.assertEqual(chosen.locator(".comparison-original-text").text_content(), original_text)
+                page.locator("#comparison-next").click()
+                expect(page.locator("#comparison-page")).to_have_value(str(comparison_leaf + 1))
+                page.go_back()
+                expect(page.locator("#comparison-page")).to_have_value(str(comparison_leaf))
+                expect(chosen).to_have_class(re.compile(r"\bcomparison-selected\b"))
+                expect(chosen).to_be_focused()
+                self.assertEqual(chosen.locator(".comparison-original-text").text_content(), original_text)
 
                 # Fetch the actual downloadable bytes through the browser's worker.
                 # The complete EPUB is independent of the older ebook edition.

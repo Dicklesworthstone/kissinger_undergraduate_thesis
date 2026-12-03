@@ -66,6 +66,8 @@ test('linked and unlinked source-note citations retain evidence without claiming
       assert.equal(citation.exact, false);
       assert.equal(citation.notes[0].id, note.id);
       assert.equal(citation.pages[0].witness, catalog.scanMatches[note.id][0].witness);
+      assert.ok(citation.pages.every(page => page.passage === note.id),
+        'Comparison destinations use the complete source-note identity, not an inner paragraph');
       const copy = citationText(record, citation);
       assert.ok(copy.includes('Source note [^' + note.label + ']'));
       assert.ok(copy.includes('#' + encodeURIComponent(note.id)));

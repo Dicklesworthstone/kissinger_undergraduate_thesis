@@ -12,6 +12,31 @@ class SourcesTests(unittest.TestCase):
     tearDownClass = classmethod(smoke.BrowserRegressionTests.tearDownClass.__func__)
     page = smoke.BrowserRegressionTests.page
 
+    def test_compare_keeps_matched_and_short_printed_notes_in_context(self):
+        catalog = json.loads((smoke.ROOT / 'sources.json').read_text())
+        matched = next(note for note in catalog['notes'] if catalog['scanMatches'].get(note['id']))
+        short = next(note for note in catalog['notes']
+                     if not catalog['scanMatches'].get(note['id'])
+                     and any(ref['id'] in catalog['citationScans'] for ref in note['references']))
+        printed = next(catalog['citationScans'][ref['id']] for ref in short['references']
+                       if ref['id'] in catalog['citationScans'])
+        cases = [(matched, catalog['scanMatches'][matched['id']][0]['leaf'], '.source-scans', True),
+                 (short, printed['leaf'], '.source-references', False)]
+        for mode in self.urls:
+            for note, leaf, selector, has_witness in cases:
+                with self.subTest(mode=mode, note=note['id']), self.page(mode, mobile=True) as (page, _):
+                    page.goto(self.urls[mode] + 'sources.html#' + quote(note['id'], safe=''))
+                    details = page.locator('#' + note['id'] + ' ' + selector)
+                    details.locator('summary').click()
+                    href = f'facsimile.html?compare=n{leaf}&passage={quote(note["id"], safe="")}#scan-n{leaf}'
+                    details.locator(f'a[data-source-comparison][href="{href}"]').first.click()
+                    expect(page.locator('#comparison')).to_be_visible()
+                    selected = page.locator('.comparison-selected')
+                    expect(selected).to_have_attribute('data-comparison-id', note['id'])
+                    expect(selected).to_contain_text(note['text'])
+                    expect(selected.locator('mark')).to_have_count(1 if has_witness else 0)
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 391)
+
     def test_scan_evidence_survives_exports_and_links_to_the_page_index(self):
         catalog = json.loads((smoke.ROOT / 'sources.json').read_text())
         note = next(note for note in catalog['notes']

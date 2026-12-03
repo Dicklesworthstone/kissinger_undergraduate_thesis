@@ -33,3 +33,12 @@
 @media(max-width:52rem){.comparison-grid{grid-template-columns:minmax(0,1fr)}.comparison-scan{position:static}#comparison-image-frame{max-height:65vh}}
 @media(max-width:30rem){.comparison-page-field{flex-basis:100%;order:-1}#comparison{padding:.75rem}.comparison-navigation button{flex:1}}
 @media print{#comparison .comparison-navigation,#comparison .comparison-actions,#comparison-image-help,#comparison-image-status,#comparison-image-frame,#comparison .comparison-scan,[data-compare-leaf]{display:none!important}.comparison-grid{display:block}#comparison{border:0;padding:0}.comparison-passage,.comparison-note{break-inside:avoid}}
+
+/* Context is selected only when this leaf has its own supporting evidence. */
+#comparison [data-comparison-id]{scroll-margin-block:1rem}
+#comparison .comparison-selected{padding-inline:.75rem;border-radius:.35rem;background:var(--accent-soft);outline:2px solid var(--accent);outline-offset:2px}
+#comparison [data-comparison-id]:focus-visible,#comparison-target-status:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#comparison-target-status{border-left:3px solid var(--accent);padding:.5rem .75rem;color:var(--muted)}
+.comparison-zoom-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;margin:.75rem 0;font-size:.9rem}
+#comparison-image-zoom-level{margin-inline-start:.35rem;min-width:3.5em}
+#comparison-image-frame img{margin-inline:auto}

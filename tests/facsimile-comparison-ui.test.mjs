@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const commonJS = { exports: {} };
 vm.runInNewContext(readFileSync(new URL('../assets/facsimile-comparison.js', import.meta.url), 'utf8'),
   { module: commonJS, URL, URLSearchParams });
-const { validateCatalog, witnessParts, validLeaf, leafFromURL, comparisonURL, scanURLs } = commonJS.exports;
+const { validateCatalog, witnessParts, validLeaf, leafFromURL, comparisonURL, comparisonState, hasTarget, clampZoom, scanURLs } = commonJS.exports;
 const plain = value => JSON.parse(JSON.stringify(value));
 
 function catalog() {
@@ -88,4 +88,57 @@ test('original scan links are fixed to this item and valid integer leaves', () =
     assert.throws(() => scanURLs(leaf, 400), /comparison data/);
     assert.throws(() => comparisonURL('https://example.test/facsimile.html', leaf, 400), /comparison data/);
   }
+});
+
+test('contextual comparison links select only evidence documented on the requested leaf', () => {
+  const data = catalog();
+  const base = 'https://example.test/edition/facsimile.html';
+  assert.equal(leafFromURL(base + '?compare=n1', 3), 1);
+  assert.equal(leafFromURL(base + '?compare=n1#scan-n2', 3), 2, 'Static index fragments retain precedence');
+  for (const value of ['n-1', 'n3', 'n01', 'n1.2', '1', 'nInfinity']) {
+    assert.equal(leafFromURL(base + '?compare=' + value, 3), null);
+  }
+  assert.deepEqual(plain(comparisonState(base + '?compare=n1&passage=p-first#scan-n1', data)),
+    { leaf: 1, passage: 'p-first', missing: false });
+  assert.deepEqual(plain(comparisonState(base + '?leaf=1&passage=p-first#comparison', data)),
+    { leaf: 1, passage: 'p-first', missing: false }, 'Legacy page selection also accepts exact context');
+  assert.deepEqual(plain(comparisonState(base + '?compare=n2&passage=p-first#scan-n2', data)),
+    { leaf: 2, passage: '', missing: true }, 'A repeated printed number never transfers a paragraph association');
+  assert.equal(hasTarget(data.pages[1], 'source-note-short'), true);
+  assert.equal(hasTarget(data.pages[2], 'source-note-short'), false);
+  assert.deepEqual(plain(comparisonState(base + '?compare=n1#scan-n1-note-1', data)),
+    { leaf: 1, passage: 'source-note-short', missing: false }, 'Printed citation evidence supports short notes without inventing a text match');
+  assert.deepEqual(plain(comparisonState(base + '?compare=n2#scan-n2-source-note-unlinked', data)),
+    { leaf: 2, passage: 'source-note-unlinked', missing: false });
+  assert.deepEqual(plain(comparisonState(base + '?compare=n1&passage=missing#scan-n1-note-1', data)),
+    { leaf: 1, passage: '', missing: true }, 'An invalid explicit request is never silently replaced by another note');
+  assert.deepEqual(plain(comparisonState(base + '?compare=n1#scan-n1-%E0%A4%A', data)),
+    { leaf: 1, passage: '', missing: false }, 'A malformed fragment cannot break navigation');
+});
+
+test('contextual navigation removes stale targets and retains both supported URL conventions', () => {
+  const base = 'https://example.test/edition/facsimile.html';
+  const targeted = new URL(comparisonURL(base + '?other=kept&leaf=1#comparison', 1, 3, 'source-note-short'));
+  assert.equal(targeted.searchParams.get('compare'), 'n1');
+  assert.equal(targeted.searchParams.get('passage'), 'source-note-short');
+  assert.equal(targeted.searchParams.has('leaf'), false);
+  assert.equal(targeted.searchParams.get('other'), 'kept');
+  assert.equal(targeted.hash, '#scan-n1', 'Shared contextual URLs retain a static index fallback');
+  const next = new URL(comparisonURL(targeted.href, 2, 3));
+  assert.equal(next.searchParams.get('compare'), 'n2');
+  assert.equal(next.searchParams.has('passage'), false);
+  assert.equal(next.hash, '#scan-n2');
+  const legacy = new URL(comparisonURL(base + '?leaf=1#comparison', 2, 3));
+  assert.equal(legacy.searchParams.get('leaf'), '2');
+  assert.equal(legacy.searchParams.has('compare'), false);
+  assert.equal(legacy.hash, '#comparison');
+  assert.throws(() => comparisonURL(base, 1, 3, 'not a source anchor'), /comparison data/);
+});
+
+test('image zoom covers fifty to three hundred percent in bounded quarter-width steps', () => {
+  assert.equal(clampZoom(0), 50);
+  assert.equal(clampZoom(325), 300);
+  assert.equal(clampZoom(124), 125);
+  for (let value = 50; value <= 300; value += 25) assert.equal(clampZoom(value), value);
+  for (const value of [null, '100', NaN, Infinity]) assert.throws(() => clampZoom(value), /comparison data/);
 });

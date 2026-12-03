@@ -296,6 +296,8 @@ test('research citations retain duplicate printed labels, reject changed quotati
   const citation = scanCitation(record, evidence, id => blocks.get(id), true);
   assert.equal(citation.exact, true);
   assert.deepEqual(Array.from(citation.pages, page => page.leaf), [233, 234]);
+  assert.deepEqual(Array.from(citation.pages, page => [page.leaf, page.passage]), [[233, 'p-one'], [234, 'p-two']],
+    'Each scan comparison carries its own matched paragraph, not just the quotation start');
   const copy = citationText(record, citation);
   assert.match(copy, /Printed page 228 · scan leaf n233/);
   assert.match(copy, /Printed page 228 · scan leaf n234/);

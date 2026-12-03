@@ -15,6 +15,7 @@ main{max-width:64rem;margin:auto;padding:1.5rem clamp(.75rem,3vw,2rem) 4rem}h1,h
 <h2 id="comparison-title" tabindex="-1">Compare a scanned page</h2>
 <p>Read the complete transcription paragraphs associated with one scan leaf, with their matching words highlighted. A paragraph may extend beyond the selected page; the highlight identifies its verified ten-word match.</p>
 <p id="comparison-location" hidden role="status">The requested scan leaf is unavailable in this edition. Showing the first matched page instead.</p>
+<p id="comparison-target-status" hidden role="status" tabindex="-1"></p>
 <nav class="comparison-navigation" aria-label="Compare scan pages">
 <button id="comparison-previous" type="button">← Previous page</button>
 <div class="comparison-page-field"><label for="comparison-page">Scan leaf to compare</label><select id="comparison-page"></select></div>
@@ -28,6 +29,7 @@ main{max-width:64rem;margin:auto;padding:1.5rem clamp(.75rem,3vw,2rem) 4rem}h1,h
 <p id="comparison-image-help">Internet Archive supplies the original image and requires an internet connection. Images are not part of the saved offline edition. Choose Load image for each page you want to inspect.</p>
 <p class="comparison-actions"><a id="comparison-original" href="https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant" target="_blank" rel="noopener noreferrer">Open original scan in a new tab</a><a id="comparison-image-link" href="https://archive.org/details/HenryAKissingerTheMeaningOfHistoryReflectionsOnSpenglerToynbeeAndKant" target="_blank" rel="noopener noreferrer">Open page image in a new tab</a></p>
 <div class="comparison-actions"><button id="comparison-image-load" type="button" aria-describedby="comparison-image-help">Load this page’s image</button><button id="comparison-image-hide" type="button" hidden>Hide image</button><button id="comparison-image-enlarge" type="button" aria-pressed="false" aria-controls="comparison-image-frame" hidden>Enlarge image</button></div>
+<div id="comparison-image-zoom-controls" class="comparison-zoom-controls" role="group" aria-label="Scan image zoom" hidden><button id="comparison-image-zoom-out" type="button" aria-label="Zoom out scan image" aria-controls="comparison-image-frame">−</button><button id="comparison-image-zoom-fit" type="button" aria-controls="comparison-image-frame">Fit width</button><button id="comparison-image-zoom-in" type="button" aria-label="Zoom in scan image" aria-controls="comparison-image-frame">+</button><output id="comparison-image-zoom-level" aria-label="Image zoom" aria-live="polite">100%</output></div>
 <p id="comparison-image-status" role="status" aria-live="polite"></p>
 <div id="comparison-image-frame" tabindex="0" role="region" aria-label="Original scan image; scroll to inspect an enlarged page" aria-busy="false" hidden></div>
 </section>

@@ -71,15 +71,55 @@
     const url = new URL(value);
     const fragment = /^#scan-n(\d+)(?:$|-)/u.exec(url.hash);
     if (fragment) return validLeaf(fragment[1], count);
+    if (url.searchParams.has('compare')) {
+      const comparison = /^n(0|[1-9]\d*)$/u.exec(url.searchParams.get('compare') || '');
+      return comparison ? validLeaf(comparison[1], count) : null;
+    }
     return validLeaf(url.searchParams.get('leaf'), count);
   }
 
-  function comparisonURL(value, leaf, count) {
-    if (validLeaf(leaf, count) === null) throw invalid();
+  function comparisonURL(value, leaf, count, passage = '') {
+    if (validLeaf(leaf, count) === null || (passage && !anchor(passage))) throw invalid();
     const url = new URL(value);
-    url.searchParams.set('leaf', String(leaf));
-    url.hash = 'comparison';
+    const contextual = url.searchParams.has('compare') || Boolean(passage);
+    for (const key of ['compare', 'leaf', 'passage']) url.searchParams.delete(key);
+    if (contextual) {
+      url.searchParams.set('compare', 'n' + leaf);
+      if (passage) url.searchParams.set('passage', passage);
+      // Retain a useful destination for a shared link without JavaScript.
+      url.hash = 'scan-n' + leaf;
+    } else {
+      url.searchParams.set('leaf', String(leaf));
+      url.hash = 'comparison';
+    }
     return url.href;
+  }
+
+  function hasTarget(page, id) {
+    return Boolean(id && (page.passages.some(match => match.id === id) || page.notes.some(match => match.id === id)));
+  }
+
+  function comparisonState(value, catalog) {
+    const url = new URL(value);
+    const leaf = leafFromURL(value, catalog.pages.length);
+    if (leaf === null) return { leaf: null, passage: '', missing: false };
+    const page = catalog.pages[leaf];
+    let requested = url.searchParams.get('passage') || '';
+    if (!url.searchParams.has('passage')) {
+      let fragment;
+      try { fragment = decodeURIComponent(url.hash.slice(1)); } catch (_) { fragment = ''; }
+      const prefix = 'scan-n' + leaf + '-';
+      const printed = new RegExp('^' + prefix + 'note-(\\d+)$', 'u').exec(fragment);
+      if (printed) requested = page.notes.find(note => note.citations.some(citation => citation.number === Number(printed[1])))?.id || '';
+      else if (fragment.startsWith(prefix)) requested = fragment.slice(prefix.length);
+    }
+    const matched = hasTarget(page, requested);
+    return { leaf, passage: matched ? requested : '', missing: Boolean(requested && !matched) };
+  }
+
+  function clampZoom(percent) {
+    if (!Number.isFinite(percent)) throw invalid();
+    return Math.max(50, Math.min(300, Math.round(percent / 25) * 25));
   }
 
   function scanURLs(leaf, count) {
@@ -92,7 +132,7 @@
     };
   }
 
-  const api = { validateCatalog, witnessParts, validLeaf, leafFromURL, comparisonURL, scanURLs };
+  const api = { validateCatalog, witnessParts, validLeaf, leafFromURL, comparisonURL, comparisonState, hasTarget, clampZoom, scanURLs };
   globalThis.FacsimileComparison = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
@@ -111,6 +151,7 @@
   const next = document.getElementById('comparison-next');
   const status = document.getElementById('comparison-status');
   const notice = document.getElementById('comparison-location');
+  const targetStatus = document.getElementById('comparison-target-status');
   const passages = document.getElementById('comparison-passages');
   const notes = document.getElementById('comparison-notes');
   const indexLink = document.getElementById('comparison-index-link');
@@ -121,8 +162,15 @@
   const loadImage = document.getElementById('comparison-image-load');
   const hideImage = document.getElementById('comparison-image-hide');
   const enlarge = document.getElementById('comparison-image-enlarge');
+  const zoomControls = document.getElementById('comparison-image-zoom-controls');
+  const zoomOut = document.getElementById('comparison-image-zoom-out');
+  const zoomIn = document.getElementById('comparison-image-zoom-in');
+  const zoomFit = document.getElementById('comparison-image-zoom-fit');
+  const zoomLevel = document.getElementById('comparison-image-zoom-level');
   const defaultLeaf = data.pages.find(page => page.passages.length)?.leaf || 0;
   let current = null;
+  let currentTarget = '';
+  let zoom = 100;
   let imageVersion = 0;
   let pendingImage = null;
   let imageTimer;
@@ -167,7 +215,10 @@
     imageFrame.classList.remove('is-enlarged');
     imageFrame.hidden = true;
     imageFrame.setAttribute('aria-busy', 'false');
-    enlarge.hidden = hideImage.hidden = true;
+    enlarge.hidden = hideImage.hidden = zoomControls.hidden = true;
+    zoom = 100;
+    zoomLevel.textContent = '100%';
+    zoomOut.disabled = zoomIn.disabled = false;
     enlarge.setAttribute('aria-pressed', 'false');
     enlarge.textContent = 'Enlarge image';
     loadImage.disabled = false;
@@ -196,6 +247,8 @@
     for (const [index, match] of page.passages.entries()) {
       const article = element('article', undefined, 'comparison-passage');
       article.dataset.comparisonPassage = match.id;
+      article.dataset.comparisonId = match.id;
+      article.tabIndex = -1;
       const heading = element('h4', 'Passage ' + (index + 1));
       const action = element('p', undefined, 'comparison-actions');
       action.append(link('Read passage in the thesis', readerLink(match.id, match.witness)));
@@ -208,6 +261,8 @@
       const note = data.notes[match.id];
       const article = element('article', undefined, 'comparison-note');
       article.dataset.comparisonNote = match.id;
+      article.dataset.comparisonId = match.id;
+      article.tabIndex = -1;
       article.append(element('h4', 'Source note [^' + note.label + ']'));
       article.append(element('p', match.witness
         ? 'The highlighted words match this note and the selected scan leaf.'
@@ -237,25 +292,53 @@
       'No verified source-note evidence is available for this scan leaf.', 'comparison-empty'));
   }
 
-  function navigate(leaf, { focus = false } = {}) {
+  function selectTarget(state, { focus = false } = {}) {
+    currentTarget = state.passage;
+    let selected;
+    for (const article of panel.querySelectorAll('[data-comparison-id]')) {
+      const matches = article.dataset.comparisonId === state.passage;
+      article.classList.toggle('comparison-selected', matches);
+      if (matches) selected = article;
+    }
+    targetStatus.hidden = !state.missing;
+    targetStatus.textContent = state.missing
+      ? 'The requested passage or source note has no verified association with this scan leaf. The available evidence is shown below.'
+      : '';
+    if (focus) {
+      const leaf = current;
+      const target = currentTarget;
+      requestAnimationFrame(() => {
+        if (current !== leaf || currentTarget !== target) return;
+        const destination = selected || (state.missing ? targetStatus : title);
+        destination.focus({ preventScroll: true });
+        (selected || panel).scrollIntoView({ block: 'start' });
+      });
+    }
+  }
+
+  function navigate(leaf, { focus = false, passage } = {}) {
     if (validLeaf(leaf, data.pages.length) === null) return;
+    if (passage === undefined) passage = hasTarget(data.pages[leaf], currentTarget) ? currentTarget : '';
+    if (!hasTarget(data.pages[leaf], passage)) passage = '';
     notice.hidden = true;
-    const url = comparisonURL(location.href, leaf, data.pages.length);
+    const url = comparisonURL(location.href, leaf, data.pages.length, passage);
     if (url !== location.href) {
       try { history.pushState(null, '', url); }
       catch { /* The comparison also remains usable in local file previews. */ }
     }
     render(leaf);
-    if (focus) {
-      title.focus({ preventScroll: true });
-      panel.scrollIntoView({ block: 'start' });
-    }
+    selectTarget({ passage, missing: false }, { focus });
   }
-  function restore() {
-    const selected = leafFromURL(location.href, data.pages.length);
-    const requested = new URL(location.href).searchParams.has('leaf') || /^#scan-n/u.test(location.hash);
-    notice.hidden = selected !== null || !requested;
-    render(selected ?? defaultLeaf);
+  function restore(event) {
+    const url = new URL(location.href);
+    const state = comparisonState(location.href, data);
+    const requested = url.searchParams.has('leaf') || url.searchParams.has('compare') || /^#scan-n/u.test(location.hash);
+    notice.hidden = state.leaf !== null || !requested;
+    render(state.leaf ?? defaultLeaf);
+    // A lookup or index hash keeps its own focus and scroll position. An
+    // explicit contextual arrival or history entry reveals its exact card.
+    const contextual = url.searchParams.has('compare') || url.searchParams.has('passage');
+    selectTarget(state, { focus: contextual && event?.type !== 'hashchange' });
   }
 
   previous.addEventListener('click', () => navigate(current - 1));
@@ -268,7 +351,7 @@
       const leaf = validLeaf(action.dataset.compareLeaf, data.pages.length);
       if (leaf === null) return;
       event.preventDefault();
-      navigate(leaf, { focus: true });
+      navigate(leaf, { focus: true, passage: '' });
     });
   }
   addEventListener('popstate', restore);
@@ -299,7 +382,8 @@
       clearTimeout(imageTimer);
       imageFrame.setAttribute('aria-busy', 'false');
       imageFrame.hidden = false;
-      enlarge.hidden = false;
+      enlarge.hidden = zoomControls.hidden = false;
+      setZoom(100);
       loadImage.textContent = 'Image loaded';
       imageStatus.textContent = 'Original image loaded for ' + pageName(page) + '. Enlarge it to inspect small type.';
     };
@@ -321,11 +405,28 @@
     resetImage();
     loadImage.focus();
   });
-  enlarge.addEventListener('click', () => {
-    const expanded = imageFrame.classList.toggle('is-enlarged');
+  function setZoom(percent) {
+    if (!pendingImage || imageFrame.hidden) return;
+    zoom = clampZoom(percent);
+    pendingImage.style.width = zoom + '%';
+    const expanded = zoom > 100;
+    imageFrame.classList.toggle('is-enlarged', expanded);
     enlarge.setAttribute('aria-pressed', String(expanded));
     enlarge.textContent = expanded ? 'Fit image to panel' : 'Enlarge image';
+    zoomLevel.textContent = zoom + '%';
+    zoomOut.disabled = zoom === 50;
+    zoomIn.disabled = zoom === 300;
+  }
+  enlarge.addEventListener('click', () => {
+    setZoom(zoom > 100 ? 100 : 200);
+    if (zoom === 100) imageFrame.scrollLeft = 0;
     imageFrame.focus({ preventScroll: true });
+  });
+  zoomOut.addEventListener('click', () => setZoom(zoom - 25));
+  zoomIn.addEventListener('click', () => setZoom(zoom + 25));
+  zoomFit.addEventListener('click', () => {
+    setZoom(100);
+    imageFrame.scrollLeft = 0;
   });
   addEventListener('offline', () => {
     if (pendingImage && imageFrame.getAttribute('aria-busy') === 'true') {

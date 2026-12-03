@@ -5,6 +5,7 @@ import { DOCUMENTS, renderMarkdown } from './build-readers.mjs';
 import { buildBibliographyIndex } from './build-bibliography.mjs';
 import { matchBibliographyLinks, renderBibliographyLinks } from './bibliography-links.mjs';
 import { printedCitationScans, sourceScanMatches } from './source-facsimile.mjs';
+import { comparisonHref } from './page-concordance.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -24,7 +25,7 @@ export function renderSources(notes, bibliography = [], scanMatches = {}, citati
   const cards = notes.map((note) => {
     const websites = [...new Set(note.links.map((link) => sourceHost(link.href)).filter(Boolean))];
     const scans = scanMatches[note.id] || [];
-    const scanHtml = scans.length ? `<details class="source-scans"><summary>Matching text in the original typescript</summary><p>These words occur in this note and on the scanned page. Open the image to check the original context.</p><ul>${scans.map(match => `<li><a href="${escapeHtml(match.url)}">${escapeHtml(match.label)} · n${match.leaf}</a> · <a href="facsimile.html#scan-n${match.leaf}">Page index</a><blockquote>${escapeHtml(match.witness)}</blockquote></li>`).join('')}</ul></details>` : '';
+    const scanHtml = scans.length ? `<details class="source-scans"><summary>Matching text in the original typescript</summary><p>These words occur in this note and on the scanned page. Compare the complete note with the image to check the original context.</p><ul>${scans.map(match => `<li><a href="${escapeHtml(match.url)}">${escapeHtml(match.label)} · n${match.leaf}</a> · <a href="facsimile.html#scan-n${match.leaf}">Page index</a> · <a href="${escapeHtml(comparisonHref(match.leaf, note.id))}" data-source-comparison>Compare note</a><blockquote>${escapeHtml(match.witness)}</blockquote></li>`).join('')}</ul></details>` : '';
     const passages = new Map();
     for (const ref of note.references) {
       const id = ref.passageId || ref.id;
@@ -35,7 +36,7 @@ export function renderSources(notes, bibliography = [], scanMatches = {}, citati
       const link = `<a href="${escapeHtml(href(id))}" data-source-reference>Open reference${occurrences.length > 1 ? ` ${index + 1}` : ''}</a>`;
       const scan = citationScans[id];
       if (!scan) return link;
-      return `${link} · <a href="${escapeHtml(scan.url)}" data-printed-page="${scan.page}" data-printed-note="${scan.number}" data-scan-leaf="${scan.leaf}">Printed page ${scan.page}, note ${scan.number}</a>`;
+      return `${link} · <a href="${escapeHtml(scan.url)}" data-printed-page="${scan.page}" data-printed-note="${scan.number}" data-scan-leaf="${scan.leaf}">Printed page ${scan.page}, note ${scan.number}</a> · <a href="${escapeHtml(comparisonHref(scan.leaf, note.id))}" data-source-comparison>Compare printed note ${scan.number}</a>`;
     }
     const references = passages.size ? `<details class="source-references"><summary>${passages.size} citing ${passages.size === 1 ? 'passage' : 'passages'}${note.references.length > passages.size ? ` · ${note.references.length} references` : ''}</summary><ol>${[...passages].map(([id, ref]) => `<li><a href="${escapeHtml(href(id))}" data-source-passage>${escapeHtml(ref.section || 'Read the citing passage')}</a><p>${escapeHtml(ref.text)}</p><span class="source-occurrences">${ref.occurrences.map(occurrenceLink).join(' · ')}</span></li>`).join('')}</ol></details>` : '<p class="source-unlinked">No matching in-text reference exists in the transcription. No passage association has been inferred.</p>';
     return `<article class="source-card" id="${escapeHtml(note.id)}" tabindex="-1" data-source-label="${escapeHtml(note.label)}" data-source-linked="${note.linked}" data-source-hosts="${escapeHtml(JSON.stringify(websites))}" data-source-scans="${escapeHtml(JSON.stringify(scans))}">

@@ -46,7 +46,7 @@ Explore Henry A. Kissinger’s undergraduate thesis — “The Meaning of Histor
 
 ## Reading and Studying
 
-- **Compare a scanned page with its transcription:** choose Compare here in the [scan index](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/facsimile.html?leaf=162#comparison). Move through all 400 scan leaves beside their complete matched paragraphs and source notes, with the verified matching words highlighted. Printed note numbers open their exact citation markers. Page selection survives reload and browser history, including repeated printed page numbers. Load the original image when you want to inspect it, then enlarge or hide it; image failures and an offline connection leave the transcription usable. The saved edition includes the comparison text and navigation; original Internet Archive images require a connection.
+- **Compare a scanned page with its transcription:** choose Compare beside a thesis passage, in a printed-footnote preview, in notebook scan evidence, or in the Sources catalog to open the exact matched paragraph or source note. The [scan index](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/facsimile.html?leaf=162#comparison) also lets you browse all 400 leaves beside their complete matched text. Only verified matching words are highlighted; printed citation positions are identified separately, including short notes without a text match. Context survives reload and browser history, and repeated printed page numbers remain separate leaves. Load the original image when you want to inspect it, zoom from 50% to 300%, fit it to the panel, or hide it. The saved edition includes the comparison text, evidence, and navigation; original Internet Archive images require a connection.
 
 - **Compare source notes with the original typescript.** Notes with a verified text match show their matching words, printed page and original image in the Sources catalog. The same evidence accompanies Markdown and JSON research exports, including notes whose citing passage is unresolved. Matching requires a unique ten-word phrase on the original scan, and builds check the evidence against the current note text.
 
@@ -154,6 +154,7 @@ python3 tests/offline_browser.py
 python3 tests/browser_notebook.py
 python3 tests/search_browser.py
 python3 tests/browser_find.py
+python3 tests/browser_facsimile_comparison.py
 ```
 
 Offline regression checks save the edition, disconnect the browser, and exercise reading, search, the mindmap, source downloads, and recovery from interrupted updates at both publishing roots and a subpath. Offline saving requires HTTPS or localhost and a browser that permits service workers and cache storage. The browser can evict saved files when space is low; ebook downloads provide a separate portable copy.

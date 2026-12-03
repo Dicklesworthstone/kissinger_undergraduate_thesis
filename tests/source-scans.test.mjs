@@ -4,6 +4,8 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { sourceScanMatches } from '../scripts/source-facsimile.mjs';
 import { readConcordance, leafUrl } from '../scripts/page-concordance.mjs';
+import { renderSources } from '../scripts/build-sources.mjs';
+import { renderMarkdown } from '../scripts/build-readers.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const catalog = JSON.parse(read('sources.json'));
@@ -51,4 +53,29 @@ test('source research exports retain image evidence and reject mismatched eviden
   const legacy = { ...catalog };
   delete legacy.scanMatches;
   assert.equal(createPacket(legacy, [note.id]).notes[0].scanMatches.length, 0);
+});
+
+test('source comparisons select the original note only on leaves supported by its evidence', () => {
+  const { sourceNotes } = renderMarkdown(read('docs/kissinger_thesis.md'));
+  const html = renderSources(sourceNotes, [], catalog.scanMatches, catalog.citationScans);
+  const cards = new Map([...html.matchAll(/<article class="source-card" id="([^"]+)"[\s\S]*?<\/article>/g)]
+    .map(match => [match[1], match[0]]));
+  let comparisons = 0;
+  for (const note of sourceNotes) {
+    const matches = catalog.scanMatches[note.id] || [];
+    const printed = note.references.flatMap(reference => catalog.citationScans[reference.id] || []);
+    const supported = new Set([...matches, ...printed].map(match => match.leaf));
+    const links = [...cards.get(note.id).matchAll(/href="([^"]+)" data-source-comparison/g)];
+    assert.equal(links.length, matches.length + printed.length, note.id);
+    for (const [, href] of links) {
+      const url = new URL(href.replaceAll('&amp;', '&'), 'https://edition.example/project/');
+      assert.equal(url.pathname, '/project/facsimile.html');
+      assert.equal(url.searchParams.get('passage'), note.id);
+      const leaf = Number(url.searchParams.get('compare').slice(1));
+      assert.ok(supported.has(leaf), 'A comparison must not invent a page for ' + note.id);
+      assert.equal(url.hash, '#scan-n' + leaf);
+      comparisons++;
+    }
+  }
+  assert.ok(comparisons > 200, 'Matched text and verified short printed notes both expose comparison links');
 });

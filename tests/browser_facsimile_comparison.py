@@ -205,6 +205,138 @@ class FacsimileComparisonTests(unittest.TestCase):
                 expect(page.locator('#scan-n162 a[aria-label="Open scan leaf n162"]')).to_have_attribute(
                     "href", re.compile(r"/page/n162/mode/1up$"))
 
+    def test_contextual_passage_and_printed_note_links_keep_exact_selection(self):
+        from urllib.parse import urlencode
+
+        data = self.catalog()
+        selected = next(item for item in data["pages"] if len(item["passages"]) > 1)
+        # Choosing a non-primary match catches silently defaulting to Passage 1.
+        match = selected["passages"][-1]
+        short_page, short_note = next(
+            (item, note) for item in data["pages"] for note in item["notes"]
+            if note["witness"] is None and note["citations"]
+        )
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                base = self.urls[mode] + "facsimile.html"
+                leaf = selected["leaf"]
+                address = base + "?" + urlencode({
+                    "compare": "n" + str(leaf), "passage": match["id"]
+                }) + "#scan-n" + str(leaf)
+                page.goto(address)
+                chosen = page.locator('[data-comparison-passage="' + match["id"] + '"]')
+                expect(page.locator("#comparison-page")).to_have_value(str(leaf))
+                expect(chosen).to_have_class(re.compile(r"\bcomparison-selected\b"))
+                expect(chosen).to_be_focused()
+                expect(page.locator(".comparison-selected")).to_have_count(1)
+                self.assertEqual(chosen.locator(".comparison-original-text").text_content(),
+                                 data["passages"][match["id"]]["text"])
+                expect(chosen.locator("mark")).to_have_text(match["witness"])
+                expect(page.locator("#comparison-image-frame img")).to_have_count(0)
+                self.assertEqual(urlsplit(page.url).fragment, "scan-n" + str(leaf))
+                page.reload()
+                expect(chosen).to_have_class(re.compile(r"\bcomparison-selected\b"))
+                expect(chosen).to_be_focused()
+
+                # A leaf without this paragraph cannot inherit its selection;
+                # Back must restore both the leaf and the contextual target.
+                page.locator("#comparison-page").select_option("0")
+                expect(page.locator("#comparison-page")).to_have_value("0")
+                expect(page.locator(".comparison-selected")).to_have_count(0)
+                self.assertNotIn("passage", parse_qs(urlsplit(page.url).query))
+                page.go_back()
+                expect(page.locator("#comparison-page")).to_have_value(str(leaf))
+                expect(chosen).to_have_class(re.compile(r"\bcomparison-selected\b"))
+                expect(chosen).to_be_focused()
+
+                # A printed citation can identify a short note without a
+                # ten-word text witness on the same leaf.
+                note_leaf = short_page["leaf"]
+                number = short_note["citations"][0]["number"]
+                fragment = "scan-n" + str(note_leaf) + "-note-" + str(number)
+                page.goto(base + "?" + urlencode({
+                    "compare": "n" + str(note_leaf), "passage": short_note["id"]
+                }) + "#" + fragment)
+                note = page.locator('[data-comparison-note="' + short_note["id"] + '"]')
+                expect(note).to_have_class(re.compile(r"\bcomparison-selected\b"))
+                expect(note).to_be_focused()
+                expect(note.locator("mark")).to_have_count(0)
+                expect(note).to_contain_text("No ten-word match has been established")
+                self.assertEqual(note.locator(".comparison-original-text").text_content(),
+                                 data["notes"][short_note["id"]]["text"])
+                self.assertEqual(urlsplit(page.url).fragment, fragment)
+                expect(page.locator("#comparison-image-frame img")).to_have_count(0)
+
+                # Static lookup retains index focus even when a contextual
+                # query from the previous comparison remains in the URL.
+                page.locator("#page-number").fill("n0")
+                page.locator("#page-number").press("Enter")
+                expect(page.locator("#scan-n0")).to_be_focused()
+                expect(page.locator("#comparison-page")).to_have_value("0")
+                expect(page.locator(".comparison-selected")).to_have_count(0)
+
+                page.goto(base + "?" + urlencode({
+                    "compare": "n" + str(leaf), "passage": "source-note-not-in-this-edition"
+                }) + "#scan-n" + str(leaf))
+                expect(page.locator("#comparison-page")).to_have_value(str(leaf))
+                expect(page.locator("#comparison-target-status")).to_be_visible()
+                expect(page.locator(".comparison-selected")).to_have_count(0)
+                expect(page.locator("#comparison-passages article")).to_have_count(len(selected["passages"]))
+                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 391)
+
+    def test_fine_zoom_keeps_loaded_image_and_supports_keyboard_and_enlarge(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, context):
+                requested = []
+
+                def image(route):
+                    requested.append(route.request.url)
+                    route.fulfill(status=200, content_type="image/png", body=PNG)
+
+                context.route("https://archive.org/**", image)
+                page.goto(self.urls[mode] + "facsimile.html?leaf=162#comparison")
+                expect(page.locator("#comparison-image-zoom-controls")).to_be_hidden()
+                page.locator("#comparison-image-load").click()
+                expect(page.locator("#comparison-image-status")).to_contain_text("Original image loaded")
+                expect(page.locator("#comparison-image-zoom-controls")).to_be_visible()
+                expect(page.locator("#comparison-image-zoom-level")).to_have_text("100%")
+                frame = page.locator("#comparison-image-frame")
+                fitted_width = frame.evaluate("element => element.scrollWidth")
+
+                page.locator("#comparison-image-zoom-in").focus()
+                page.keyboard.press("Enter")
+                expect(page.locator("#comparison-image-zoom-level")).to_have_text("125%")
+                self.assertGreater(frame.evaluate("element => element.scrollWidth"), fitted_width)
+                frame.focus()
+                page.keyboard.press("ArrowRight")
+                page.wait_for_function("document.querySelector('#comparison-image-frame').scrollLeft > 0")
+                expect(page.locator("#comparison-page")).to_have_value("162")
+                page.locator("#comparison-image-zoom-out").focus()
+                page.keyboard.press("Space")
+                expect(page.locator("#comparison-image-zoom-level")).to_have_text("100%")
+
+                page.locator("#comparison-image-enlarge").click()
+                expect(page.locator("#comparison-image-enlarge")).to_have_attribute("aria-pressed", "true")
+                expect(page.locator("#comparison-image-zoom-level")).to_have_text("200%")
+                expect(frame).to_be_focused()
+                page.locator("#comparison-image-zoom-out").click()
+                expect(page.locator("#comparison-image-zoom-level")).to_have_text("175%")
+                page.locator("#comparison-image-zoom-fit").focus()
+                page.keyboard.press("Enter")
+                expect(page.locator("#comparison-image-zoom-level")).to_have_text("100%")
+                self.assertLessEqual(frame.evaluate("element => element.scrollWidth - element.clientWidth"), 1)
+                self.assertEqual(frame.evaluate("element => element.scrollLeft"), 0)
+                self.assertEqual(len(requested), 1, "Zoom and pan must reuse the loaded image")
+                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 391)
+
+                page.locator("#comparison-image-hide").click()
+                expect(page.locator("#comparison-image-frame img")).to_have_count(0)
+                expect(page.locator("#comparison-image-zoom-controls")).to_be_hidden()
+                expect(page.locator("#comparison-image-load")).to_be_focused()
+                page.locator("#comparison-next").click()
+                expect(page.locator("#comparison-page")).to_have_value("163")
+                self.assertEqual(len(requested), 1, "The next page still requires an explicit image request")
+
     def test_source_text_is_displayed_as_text_and_never_injected_as_markup(self):
         html = (smoke.ROOT / "facsimile.html").read_text()
         data = self.catalog()

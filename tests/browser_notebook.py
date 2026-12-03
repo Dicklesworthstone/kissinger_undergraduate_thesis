@@ -3,7 +3,7 @@
 import json
 import re
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 import unittest
 
 from playwright.sync_api import expect
@@ -26,6 +26,70 @@ class NotebookTests(unittest.TestCase):
     tearDownClass = classmethod(smoke.BrowserRegressionTests.tearDownClass.__func__)
     page = smoke.BrowserRegressionTests.page
     visit = smoke.BrowserRegressionTests.visit
+
+    def test_scan_comparison_entrypoints_keep_passage_and_note_context(self):
+        catalog = json.loads((smoke.ROOT / "sources.json").read_text())
+        leaves = json.loads((smoke.ROOT / "content/facsimile-index.json").read_text())["leaves"]
+        paragraph = next(leaf for leaf in leaves if leaf.get("passage"))
+        # A printed citation is enough to compare a short note, even when it
+        # has no independent ten-word witness on that leaf.
+        note, reference, printed = next(
+            (note, ref, catalog["citationScans"][ref["id"]])
+            for note in catalog["notes"] for ref in note["references"]
+            if ref["id"] in catalog["citationScans"]
+            and not any(match["leaf"] == catalog["citationScans"][ref["id"]]["leaf"]
+                        for match in catalog["scanMatches"].get(note["id"], []))
+        )
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=(mode == "root"), service_workers="block") as (page, _):
+                self.visit(page, mode)
+
+                def compare_and_return(link, leaf, anchor, fragment=None):
+                    address = urlsplit(link.get_attribute("href"))
+                    self.assertEqual(parse_qs(address.query), {"compare": [f"n{leaf}"], "passage": [anchor]})
+                    self.assertEqual(address.fragment, fragment or f"scan-n{leaf}")
+                    link.click()
+                    panel = page.locator("#comparison")
+                    expect(panel).to_be_visible()
+                    chosen = panel.locator(f'[data-comparison-id="{anchor}"]')
+                    expect(chosen).to_have_class(re.compile(r"\bcomparison-selected\b"))
+                    encoded = quote(anchor, safe="-_.!~*'()")
+                    chosen.locator(f'a[href^="kissinger_thesis.html"][href$="#{encoded}"]').first.click()
+                    expect(page).to_have_url(re.compile(r"kissinger_thesis\.html(?:\?[^#]*)?#" + re.escape(encoded) + r"$"))
+                    self.assertNotIn("Private", page.url)
+
+                # Beside the prose, comparison and the original static index
+                # remain separate destinations.
+                anchor, leaf = paragraph["passage"], paragraph["leaf"]
+                controls = page.locator(f'#{anchor} + .scan-passage')
+                expect(controls.locator(f'a[href="facsimile.html#scan-n{leaf}"]')).to_have_count(1)
+                compare_and_return(controls.get_by_role("link", name=f"Compare this passage with scan leaf n{leaf}", exact=True), leaf, anchor)
+
+                # The footnote preview uses its own verified occurrence and
+                # opens the source note, not an unrelated paragraph on the page.
+                page.locator(f'[id="{reference["id"]}"]').click()
+                preview = page.locator("#readerNoteDialog")
+                expect(preview).to_be_visible()
+                compare_and_return(preview.get_by_role("link", name=f'Compare source note with printed page {printed["page"]}, note {printed["number"]}', exact=True),
+                                   printed["leaf"], note["id"], f'scan-n{printed["leaf"]}-note-{printed["number"]}')
+
+                # Saved notebook names and personal notes never become URL
+                # parameters when opening comparison from a selected quotation.
+                page.locator(f'#{anchor}').evaluate("""p => {
+                  const range = document.createRange(); range.selectNodeContents(p);
+                  getSelection().removeAllRanges(); getSelection().addRange(range);
+                }""")
+                page.locator("#readerBookmarksToggle").click()
+                page.locator("#readerBookmarkName").fill("Private comparison bookmark")
+                page.locator("#readerBookmarkNote").fill("Private interpretation of the passage")
+                page.locator("#readerBookmarkSave").click()
+                evidence = page.locator(".reader-bookmark-scan")
+                expect(evidence).to_be_visible()
+                evidence.locator("summary").click()
+                link = evidence.locator(f'a[href="facsimile.html?compare=n{leaf}&passage={anchor}#scan-n{leaf}"]')
+                expect(link).to_have_text("Compare with transcription")
+                compare_and_return(link, leaf, anchor)
+
 
     def test_source_note_scan_evidence_survives_copy_and_cross_reader_exports(self):
         catalog = json.loads((smoke.ROOT / "sources.json").read_text())

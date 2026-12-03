@@ -670,7 +670,7 @@
         notes.set(context.id, { id: context.id, label: context.label });
         for (const { leaf, witness } of note.pages) {
           if (!candidates.has(leaf)) candidates.set(leaf, {
-            leaf, label: evidence.labels[leaf], witness,
+            leaf, label: evidence.labels[leaf], witness, passage: context.id,
             url: evidence.scanUrl + '/page/n' + leaf + '/mode/1up',
           });
         }
@@ -683,7 +683,7 @@
       bodyMatches = true;
       for (const [leaf, first] of pages) {
         if (!candidates.has(leaf)) candidates.set(leaf, {
-          leaf, label: evidence.labels[leaf],
+          leaf, label: evidence.labels[leaf], passage: part.anchor,
           witness: words.slice(first, first + 10).join(' ').toLowerCase(),
           url: evidence.scanUrl + '/page/n' + leaf + '/mode/1up',
         });
@@ -1825,7 +1825,10 @@
         link.href = 'facsimile.html#scan-n' + page.leaf;
         const image = element('a', '', 'Open image');
         image.href = page.url;
-        item.append(link, ' · ', image);
+        const compare = element('a', '', 'Compare with transcription');
+        compare.href = 'facsimile.html?compare=n' + page.leaf +
+          '&passage=' + encodeURIComponent(page.passage) + '#scan-n' + page.leaf;
+        item.append(link, ' · ', compare, ' · ', image);
         if (!citation.exact) item.append(element('p', '', '“' + page.witness + '”'));
         list.append(item);
       }
