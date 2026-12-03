@@ -208,6 +208,7 @@
   let shown = batch;
   let matches = [];
   let activeFilters = {};
+  let activeCollectionOnly = false;
   let exporting = false;
   let printState = null;
   let openBeforePassageSearch = null;
@@ -245,6 +246,147 @@
   }
   const sectionNames = new Set(['', ...sections.map(entry => entry.path)]);
 
+  const collectionAPI = globalThis.SourceCollection;
+  const collection = collectionAPI?.createCollection({
+    notes: cards.map(card => ({ id: card.node.id, label: card.node.dataset.sourceLabel })),
+    storage: () => localStorage,
+  });
+  const collectionButtons = new Map();
+  const collectionPanel = document.createElement('section');
+  collectionPanel.id = 'sources-collection';
+  collectionPanel.className = 'sources-collection';
+  collectionPanel.setAttribute('aria-labelledby', 'sources-collection-title');
+  collectionPanel.hidden = !collection;
+  const collectionTitle = document.createElement('h2');
+  collectionTitle.id = 'sources-collection-title';
+  collectionTitle.textContent = 'Your source collection';
+  const collectionHelp = document.createElement('p');
+  collectionHelp.textContent = 'Keep sources from different searches together. Collection exports include the complete notes and all their citing passages. Your choices stay in this browser; Back up collection saves a portable file of your choices.';
+  const collectionCount = document.createElement('p');
+  collectionCount.id = 'sources-collection-count';
+  collectionCount.setAttribute('role', 'status');
+  const collectionView = document.createElement('label');
+  collectionView.className = 'sources-collection-view';
+  const collectionOnly = document.createElement('input');
+  collectionOnly.id = 'sources-collection-only';
+  collectionOnly.type = 'checkbox';
+  collectionView.append(collectionOnly, ' Show saved sources only');
+  const collectionActions = document.createElement('div');
+  collectionActions.className = 'sources-export-actions';
+  function collectionAction(id, label) {
+    const button = document.createElement('button');
+    button.id = id;
+    button.type = 'button';
+    button.textContent = label;
+    collectionActions.append(button);
+    return button;
+  }
+  const collectMatching = collectionAction('sources-collection-add-matching', 'Save matching sources');
+  const collectionMarkdown = collectionAction('sources-collection-markdown', 'Export collection (Markdown)');
+  const collectionJSON = collectionAction('sources-collection-json', 'Export collection (JSON)');
+  const collectionBackup = collectionAction('sources-collection-backup', 'Back up collection');
+  const collectionImport = collectionAction('sources-collection-import', 'Import collection');
+  const collectionFile = document.createElement('input');
+  collectionFile.type = 'file';
+  collectionFile.accept = '.json,application/json';
+  collectionFile.id = 'sources-collection-file';
+  collectionFile.hidden = true;
+  const collectionRetry = collectionAction('sources-collection-retry', 'Retry saving');
+  const collectionKeepLocal = collectionAction('sources-collection-keep-local', 'Keep my collection changes');
+  const collectionStorage = document.createElement('p');
+  collectionStorage.id = 'sources-collection-storage';
+  collectionStorage.setAttribute('role', 'status');
+  const collectionMessage = document.createElement('p');
+  collectionMessage.id = 'sources-collection-message';
+  collectionMessage.setAttribute('role', 'status');
+  const collectionUnavailable = document.createElement('details');
+  collectionUnavailable.id = 'sources-collection-unavailable';
+  const unavailableSummary = document.createElement('summary');
+  const unavailableList = document.createElement('ul');
+  collectionUnavailable.append(unavailableSummary, unavailableList);
+  collectionPanel.append(collectionTitle, collectionHelp, collectionCount, collectionView,
+    collectionActions, collectionFile, collectionStorage, collectionMessage, collectionUnavailable);
+  form.before(collectionPanel);
+  if (collection) {
+    for (const card of cards) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'source-collection-toggle';
+      button.dataset.sourceCollection = card.node.id;
+      button.addEventListener('click', () => {
+        try {
+          collection.toggle(card.node.id);
+          collectionMessage.textContent = '';
+        } catch (error) {
+          collectionMessage.textContent = 'Could not change this saved source. ' + (error?.message || 'Please retry.');
+        }
+        collectionChanged();
+        // Removing the focused card from this view must not strand keyboard focus.
+        if (card.node.hidden) collectionOnly.focus({ preventScroll: true });
+      });
+      card.node.querySelector('header').append(button);
+      collectionButtons.set(card.node.id, button);
+    }
+  }
+
+  function updateCollectionControls() {
+    if (!collection) return;
+    const info = collection.information();
+    const entries = collection.entries();
+    for (const card of cards) {
+      const selected = collection.has(card.node.id);
+      const button = collectionButtons.get(card.node.id);
+      button.textContent = selected ? 'Remove from collection' : 'Save to collection';
+      button.setAttribute('aria-pressed', String(selected));
+      button.setAttribute('aria-label', (selected ? 'Remove source note [^' : 'Save source note [^') +
+        card.node.dataset.sourceLabel + ']' + (selected ? ' from collection' : ' to collection'));
+      card.node.dataset.sourceCollected = String(selected);
+    }
+    collectionCount.textContent = info.selected + ' saved ' + (info.selected === 1 ? 'source' : 'sources') +
+      (info.unavailable ? '; ' + info.unavailable + ' unavailable in this edition.' : '.');
+    const pendingSearch = core.normalizeText(query.value).slice(0, 200) !== activeFilters.q ||
+      core.normalizeText(passageQuery.value).slice(0, 200) !== activeFilters.passage;
+    collectMatching.textContent = pendingSearch ? 'Search and save matching sources' :
+      'Save ' + matches.length + ' matching ' + (matches.length === 1 ? 'source' : 'sources');
+    collectMatching.disabled = !pendingSearch && (!matches.length || matches.every(card => collection.has(card.node.id)));
+    collectionMarkdown.disabled = exporting || !info.available;
+    collectionJSON.disabled = exporting || !info.selected;
+    collectionBackup.disabled = !info.selected;
+    collectionRetry.hidden = !info.pending && !info.failure && info.readable;
+    collectionKeepLocal.hidden = !info.conflicts;
+    const messages = [];
+    if (info.pending) messages.push(info.pending + ' collection changes are kept for this visit. Export JSON before closing this page or retry saving.');
+    else if (!info.readable || info.failure) messages.push('Browser storage is unavailable. You can keep a collection for this visit and export it as JSON.');
+    if (info.conflicts) messages.push('Another tab changed these sources. Retry keeps those saved choices; Keep my collection changes saves your choices instead.');
+    if (info.unreadable) messages.push(info.unreadable + ' saved entries could not be read and were left untouched.');
+    collectionStorage.textContent = messages.join(' ');
+    collectionStorage.hidden = !messages.length;
+    const unavailable = entries.filter(entry => !entry.available);
+    collectionUnavailable.hidden = !unavailable.length;
+    unavailableSummary.textContent = unavailable.length + ' saved sources unavailable in this edition';
+    unavailableList.replaceChildren();
+    for (const entry of unavailable) {
+      const row = document.createElement('li');
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', 'Remove unavailable source note [^' + entry.label + '] from collection');
+      remove.addEventListener('click', () => {
+        try { collection.remove(entry); collectionMessage.textContent = ''; }
+        catch (error) { collectionMessage.textContent = 'Could not remove this saved source. ' + (error?.message || 'Please retry.'); }
+        collectionChanged();
+        collectionOnly.focus();
+      });
+      row.append('Source note [^' + entry.label + '] — retained in JSON backups. ', remove);
+      unavailableList.append(row);
+    }
+  }
+
+  function collectionChanged() {
+    if (collectionOnly.checked) filter();
+    else updateCollectionControls();
+  }
+
   const exportPanel = document.createElement('section');
   exportPanel.className = 'sources-export-controls';
   exportPanel.setAttribute('aria-label', 'Export source research');
@@ -276,6 +418,7 @@
   function updateExportControls() {
     markdownButton.disabled = jsonButton.disabled = exporting || !matches.length;
     printButton.disabled = !matches.length;
+    updateCollectionControls();
   }
 
   function snapshot(card) {
@@ -353,6 +496,117 @@
   markdownButton.addEventListener('click', () => exportPacket(true));
   jsonButton.addEventListener('click', () => exportPacket(false));
 
+  async function exportCollection(markdown) {
+    if (!collection || exporting || !collection.entries().length) return;
+    exporting = true;
+    updateExportControls();
+    collectionMessage.textContent = 'Preparing your saved sources and all their citing passages…';
+    try {
+      const backup = collection.exportBackup();
+      const ids = new Set(collection.ids());
+      const selected = cards.filter(card => ids.has(card.node.id)).map(snapshot);
+      if (markdown && !selected.length) throw new Error('No saved sources are available in this edition. Export JSON to retain their identities.');
+      let packet;
+      if (selected.length) {
+        // Collection research is independent of the current search and chapter.
+        packet = createPacket(await loadCatalog(), selected);
+        packet.title = 'The Meaning of History — My source collection';
+        packet.collection = backup;
+      }
+      const unavailable = backup.notes.length - selected.length;
+      let contents = markdown ? packetMarkdown(packet) : JSON.stringify(packet || backup, null, 2) + '\n';
+      if (!markdown && new TextEncoder().encode(contents).length > collectionAPI.MAX_FILE_SIZE) {
+        throw new Error('The complete research packet is too large to import. Use Back up collection for a portable file of your choices, or export Markdown for the full evidence.');
+      }
+      if (markdown && unavailable) {
+        contents += '\n\n## Saved sources unavailable in this edition\n\n' +
+          'These identities are preserved in the JSON collection backup; no current note text has been substituted.\n\n' +
+          backup.notes.filter(note => !ids.has(note.id))
+            .map(note => '- Source note ' + JSON.stringify(note.label).replace(/([\\`*_{}\[\]<>#!|])/gu, '\\$1')).join('\n') + '\n';
+      }
+      const url = URL.createObjectURL(new Blob([contents], {
+        type: markdown ? 'text/markdown;charset=utf-8' : 'application/json;charset=utf-8',
+      }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'kissinger-source-collection.' + (markdown ? 'md' : 'json');
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      collectionMessage.textContent = 'Exported ' + selected.length + ' complete saved sources with all explicit citing passages.' +
+        (unavailable ? ' ' + unavailable + ' unavailable identities are retained in the collection backup.' : '');
+    } catch (error) {
+      catalogPromise = null;
+      collectionMessage.textContent = 'Collection export failed. ' + (error?.name === 'AbortError'
+        ? 'Loading complete source text timed out; retry when the edition is available.'
+        : error?.message || 'Please retry.');
+    } finally {
+      exporting = false;
+      updateExportControls();
+    }
+  }
+  collectionMarkdown.addEventListener('click', () => exportCollection(true));
+  collectionJSON.addEventListener('click', () => exportCollection(false));
+  collectionBackup.addEventListener('click', () => {
+    try {
+      const contents = collectionAPI.serializeBackup(collection.exportBackup());
+      const url = URL.createObjectURL(new Blob([contents], { type: 'application/json;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url; link.download = 'kissinger-source-collection-backup.json';
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      collectionMessage.textContent = 'Backed up all saved source identities, including sources unavailable in this edition. Import this file to restore your choices.';
+    } catch (error) {
+      collectionMessage.textContent = 'Collection backup failed. ' + (error?.message || 'Please retry.');
+    }
+  });
+  collectMatching.addEventListener('click', () => {
+    if (!collection) return;
+    commitFilters();
+    try {
+      collection.add(matches.map(card => card.node.id));
+      collectionMessage.textContent = matches.length ? 'Saved ' + matches.length + ' matching sources to your collection.' :
+        'No sources match these filters. Your collection is unchanged.';
+    } catch (error) {
+      collectionMessage.textContent = 'Could not add these sources to your collection. ' + (error?.message || 'Please retry.');
+    }
+    collectionChanged();
+  });
+  for (const field of [query, passageQuery]) field.addEventListener('input', updateCollectionControls);
+  collectionImport.addEventListener('click', () => collectionFile.click());
+  collectionFile.addEventListener('change', async () => {
+    const file = collectionFile.files?.[0];
+    collectionFile.value = '';
+    if (!file || !collection) return;
+    collectionImport.disabled = true;
+    try {
+      if (file.size > collectionAPI.MAX_FILE_SIZE) throw new Error('This collection file is too large.');
+      const result = collection.importBackup(await file.text());
+      collectionMessage.textContent = 'Imported ' + result.imported + ' saved sources; ' +
+        result.kept + ' existing choices kept.' +
+        (result.unavailableImported ? ' Unavailable sources remain in your JSON backup.' : '');
+      collectionChanged();
+    } catch (error) {
+      collectionMessage.textContent = 'Collection import failed. ' + (error?.message || 'Choose a collection JSON file.');
+    } finally { collectionImport.disabled = false; }
+  });
+  collectionRetry.addEventListener('click', () => {
+    collection.retry();
+    collectionMessage.textContent = '';
+    collectionChanged();
+  });
+  collectionKeepLocal.addEventListener('click', () => {
+    collection.retry({ keepLocal: true });
+    collectionMessage.textContent = '';
+    collectionChanged();
+  });
+  collectionOnly.addEventListener('change', () => filter(true));
+  window.addEventListener('storage', event => {
+    if (collection && (event.key === null || event.key.startsWith(collectionAPI.PREFIX))) {
+      collection.refresh();
+      collectionChanged();
+    }
+  });
+
   function preparePrint() {
     if (printState) return;
     const details = [...document.querySelectorAll('.source-references, .source-scans')];
@@ -394,6 +648,7 @@
     if (references.value !== 'all') url.searchParams.set('references', references.value); else url.searchParams.delete('references');
     if (host.value) url.searchParams.set('host', host.value); else url.searchParams.delete('host');
     if (section.value) url.searchParams.set('section', section.value); else url.searchParams.delete('section');
+    if (collection && collectionOnly.checked) url.searchParams.set('collection', '1'); else url.searchParams.delete('collection');
     return url;
   }
 
@@ -408,12 +663,23 @@
     updateExportControls();
   }
 
+  function commitFilters() {
+    const entered = {
+      q: core.normalizeText(query.value).slice(0, 200),
+      passage: core.normalizeText(passageQuery.value).slice(0, 200),
+      references: references.value, host: host.value, section: section.value,
+    };
+    if (Object.keys(entered).some(key => entered[key] !== activeFilters[key]) ||
+        activeCollectionOnly !== Boolean(collection && collectionOnly.checked)) filter(true);
+  }
+
   function filter(writeHistory = false) {
     const text = core.normalizeText(query.value).slice(0, 200);
     const needle = core.prepareText(text);
     const phrase = core.normalizeText(passageQuery.value).slice(0, 200);
     const matchPassage = passageMatcher(phrase, passageIndex);
     activeFilters = { q: text, passage: phrase, references: references.value, host: host.value, section: section.value };
+    activeCollectionOnly = Boolean(collection && collectionOnly.checked);
     if (matchPassage && !openBeforePassageSearch) {
       openBeforePassageSearch = new Set(cards.filter(card => card.summary?.parentElement.open));
     } else if (!matchPassage && openBeforePassageSearch) {
@@ -423,6 +689,7 @@
       openBeforePassageSearch = null;
     }
     matches = cards.filter(card => {
+      if (collection && collectionOnly.checked && !collection.has(card.node.id)) return false;
       if ((references.value !== 'all' && card.linked !== (references.value === 'linked')) ||
           (host.value && !card.hosts.includes(host.value)) ||
           (text && !core.findLiteralRange(card.text, needle, card.prepared))) return false;
@@ -468,6 +735,7 @@
       references.value = 'all';
       host.value = '';
       section.value = '';
+      collectionOnly.checked = false;
       filter();
       try { history.replaceState(null, '', stateURL()); } catch (_) {}
     }
@@ -489,6 +757,7 @@
     host.value = [...host.options].some((option) => option.value === website) ? website : '';
     const selectedSection = url.searchParams.get('section') || '';
     section.value = sectionNames.has(selectedSection) ? selectedSection : '';
+    collectionOnly.checked = Boolean(collection && url.searchParams.get('collection') === '1');
     filter();
     revealHash();
   }
@@ -496,7 +765,7 @@
   form.addEventListener('submit', (event) => { event.preventDefault(); filter(true); });
   for (const control of [references, host, section]) control.addEventListener('change', () => filter(true));
   document.getElementById('sources-clear').addEventListener('click', () => {
-    query.value = ''; passageQuery.value = ''; references.value = 'all'; host.value = ''; section.value = ''; filter(true); query.focus();
+    query.value = ''; passageQuery.value = ''; references.value = 'all'; host.value = ''; section.value = ''; collectionOnly.checked = false; filter(true); query.focus();
   });
   more.addEventListener('click', () => {
     const next = shown;

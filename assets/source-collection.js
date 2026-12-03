@@ -226,6 +226,22 @@
       return apply([{ note, selected }]);
     }
 
+    function add(ids) {
+      if (!Array.isArray(ids)) throw invalid();
+      const selected = new Map();
+      for (const id of ids) {
+        const note = current.get(id);
+        if (!note) throw invalid();
+        selected.set(id, note);
+      }
+      refresh();
+      // A bulk action has one prospective validation, so a limit cannot leave
+      // only the first few matches selected. Failed writes still stay pending.
+      const changes = [...selected.values()].filter(note => !recordFor(note.id)?.selected)
+        .map(note => ({ note, selected: true }));
+      return changes.length ? apply(changes) : information();
+    }
+
     function toggle(id) {
       refresh();
       return set(id, !has(id));
@@ -272,7 +288,7 @@
     }
 
     refresh();
-    return { has, ids: () => [...current.keys()].filter(has), entries, set, toggle, remove, clear,
+    return { has, ids: () => [...current.keys()].filter(has), entries, set, add, toggle, remove, clear,
       refresh, retry, information, exportBackup, importBackup };
   }
 

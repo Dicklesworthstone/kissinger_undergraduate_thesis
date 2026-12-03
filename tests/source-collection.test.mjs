@@ -69,6 +69,39 @@ test('independent tabs add and remove notes without replacing unrelated selectio
   assert.deepEqual(clean(right.ids()), notes.slice(1).map(note => note.id));
 });
 
+test('bulk additions keep unrelated selections and explicitly restore pending removals', () => {
+  const storage = memory(), collection = create(storage);
+  collection.add([notes[0].id, notes[2].id]);
+  storage.writeBlocked = true;
+  collection.remove(notes[0]);
+  const result = collection.add([notes[1].id, notes[0].id, notes[1].id]);
+  assert.equal(result.selected, 3);
+  assert.equal(result.pending, 1, 'Only the unsaved new identity remains pending');
+  assert.deepEqual(clean(collection.ids()), notes.map(note => note.id));
+  assert.deepEqual(clean(collection.exportBackup().notes), [notes[0], notes[1], notes[2]]);
+  storage.writeBlocked = false;
+  collection.retry();
+  assert.deepEqual(clean(create(storage).ids()), notes.map(note => note.id));
+  const before = [...storage.values];
+  assert.throws(() => collection.add([notes[1].id, 'source-note-unlisted']), /valid source collection/);
+  assert.throws(() => collection.add(notes[0].id), /valid source collection/);
+  assert.deepEqual([...storage.values], before);
+});
+
+test('a bulk addition exceeding the record limit rejects every proposed selection', () => {
+  const storage = memory();
+  for (let index = 0; index < api.MAX_RECORDS - 1; index++) {
+    const historical = note('historical-' + index);
+    storage.setItem(key(historical), JSON.stringify(record(historical)));
+  }
+  const collection = create(storage), before = [...storage.values];
+  assert.throws(() => collection.add([notes[0].id, notes[1].id]), /record limit/);
+  assert.deepEqual([...storage.values], before);
+  assert.deepEqual(clean(collection.ids()), []);
+  assert.equal(collection.information().pending, 0);
+  assert.equal(collection.information().selected, api.MAX_RECORDS - 1);
+});
+
 test('failed additions and removals remain in memory and in a portable membership backup', () => {
   const storage = memory(), collection = create(storage);
   collection.set(notes[0].id, true);
@@ -289,4 +322,9 @@ test('UTF-8 and merged backup limits reject oversized membership before any part
   assert.throws(() => collection.importBackup(right), /5 MB/);
   assert.deepEqual([...storage.values], before);
   assert.deepEqual(clean(collection.exportBackup().notes), original);
+  const current = create(storage, { notes: large });
+  assert.throws(() => current.add(large.slice(450).map(note => note.id)), /5 MB/);
+  assert.deepEqual([...storage.values], before);
+  assert.deepEqual(clean(current.exportBackup().notes), original);
+  assert.equal(current.information().pending, 0);
 });

@@ -61,6 +61,7 @@ export function renderSources(notes, bibliography = [], scanMatches = {}, citati
   <link rel="stylesheet" href="assets/sources.css">
   <link rel="stylesheet" href="assets/offline.css">
   <script src="assets/search-core.js" defer></script>
+  <script src="assets/source-collection.js" defer></script>
   <script src="assets/sources.js" defer></script>
   <script src="assets/offline.js" defer></script>
 </head>
