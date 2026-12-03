@@ -66,6 +66,11 @@ test('selectors resolve exact text at the original anchor and never search for r
 test('invalid quotation imports reject the whole backup and keep local notes untouched', () => {
   const storage = memoryStorage(); writeBookmark(storage, plain());
   const before = JSON.stringify(collectBookmarks(storage)), part = quotation().quote.parts[0];
+  // The exporter now rejects non-restorable records too. Build malformed input
+  // directly so these assertions still exercise the importer's trust boundary.
+  const malformedBackup = bookmarks => JSON.stringify({
+    format: 'kissinger-reading-notebook', version: 2, bookmarks,
+  });
   const bad = [null, { id: '__proto__', parts: [part] }, { id: 'quote-000000000001', parts: [] },
     { id: 'quote-000000000001', parts: [{ ...part, start: -1 }] },
     { id: 'quote-000000000001', parts: [{ ...part, start: 1.5 }] },
@@ -81,11 +86,11 @@ test('invalid quotation imports reject the whole backup and keep local notes unt
   }
   for (const anchor of ['\ud800', '\udc00', 'valid😀\udfff']) {
     const entry = quotation(); entry.anchor = entry.quote.parts[0].anchor = anchor;
-    assert.throws(() => parseNotebook(serializeNotebook([entry])), /invalid/);
+    assert.throws(() => parseNotebook(malformedBackup([entry])), /invalid/);
   }
   assert.throws(() => parseNotebook(JSON.stringify({ format: 'kissinger-reading-notebook',
     version: 1, bookmarks: [quotation()] })), /invalid/);
-  assert.throws(() => parseNotebook(serializeNotebook([quotation(),
+  assert.throws(() => parseNotebook(malformedBackup([quotation(),
     quotation('quote-000000000001', { note: 'Conflicting duplicate' })])), /conflicting/);
 });
 

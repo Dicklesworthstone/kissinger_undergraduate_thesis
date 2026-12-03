@@ -116,6 +116,7 @@
   const bookmarkFormat = 'kissinger-passage';
   const bookmarkPrefix = 'reader:bookmark:';
   const notebookMaxBytes = 5 * 1024 * 1024;
+  const notebookMaxEntries = 10000;
   const notebookDocuments = {
     thesis: { label: 'The thesis', path: 'kissinger_thesis.html' },
     outline: { label: 'Mindmap outline', path: 'henry_a_kissinger_the_meaning_of_history_reflections_on_spengler_toynbee_and_kant_0aa02530_pdf_mindmap_outline.html' },
@@ -494,7 +495,23 @@
     return error;
   }
 
+  function validateBookmarkSave(record) {
+    // Keep timestamp defaults and overflow checks in nextBookmarkTimestamp.
+    // Validate every other field before reading or replacing a saved record.
+    if (validBookmark({ ...record, updatedAt: 0 })) return;
+    let message = 'This passage has invalid source information. Reopen the passage before saving.';
+    if (typeof record?.name !== 'string') message = 'The bookmark name must be text.';
+    else if (record.name.length > 120) message = 'Shorten the bookmark name to 120 characters or fewer.';
+    else if (typeof record.note !== 'string') message = 'The personal notes must be text.';
+    else if (record.note.length > 10000) message = 'Shorten the personal notes to 10,000 characters or fewer.';
+    else if (record.quote !== undefined && !validQuote(record.quote, record.anchor)) {
+      message = 'This quotation has invalid source information. Select its text again before saving.';
+    }
+    throw new Error(message + ' Your draft is still here; nothing was saved.');
+  }
+
   function saveBookmark(storage, record, expected) {
+    validateBookmarkSave(record);
     const { previous, fromBackingStore } = mutationBookmark(storage, record);
     // Also inspect durable changes hidden by a failed-write memory overlay.
     if ((expected !== undefined || fromBackingStore) && !sameBookmarkVersion(previous, expected)) {
@@ -554,9 +571,22 @@
   }
 
   function serializeNotebook(records) {
+    if (records.length > notebookMaxEntries) {
+      throw new Error('This notebook exceeds the 10,000-entry backup limit. Export Markdown to keep all your saved text and notes. No stored entries were changed.');
+    }
     const text = JSON.stringify({ format: notebookFormat, version: records.some(record => record.quote) ? 2 : 1, bookmarks: records });
     if (text.length > notebookMaxBytes || utf8ByteLength(text) > notebookMaxBytes) {
       throw new Error('This notebook exceeds the 5 MB backup limit. Export Markdown to keep all your notes.');
+    }
+    // Validate the actual serialized bytes with the importer before offering a
+    // backup. Legacy names and damaged entries must not create a file that the
+    // same reader cannot restore, nor be silently shortened to make it pass.
+    try { parseNotebook(text); }
+    catch (_) {
+      const detail = records.some(record => typeof record?.name === 'string' && record.name.length > 120)
+        ? ' An older bookmark name exceeds 120 characters; shorten that name before trying JSON again.'
+        : ' Review the saved entries before trying JSON again.';
+      throw new Error('This notebook contains entries that cannot be restored from a JSON backup. Export Markdown to keep all your saved text and notes.' + detail + ' No stored entries were changed.');
     }
     return text;
   }
@@ -568,7 +598,7 @@
     let backup;
     try { backup = JSON.parse(text); } catch (_) { throw new Error('This file is not valid JSON. No bookmarks were changed.'); }
     if (!backup || backup.format !== notebookFormat || ![1, 2].includes(backup.version) ||
-        !Array.isArray(backup.bookmarks) || backup.bookmarks.length > 10000) {
+        !Array.isArray(backup.bookmarks) || backup.bookmarks.length > notebookMaxEntries) {
       throw new Error('Choose a version 1 or 2 Kissinger reading notebook backup. No bookmarks were changed.');
     }
     const unique = new Map();
@@ -2657,7 +2687,7 @@
 
   if (typeof module === 'object' && module.exports) {
     module.exports = { normalizeText, createStorage, readPreferences, readPosition, findLiteralRange, makeExcerpt,
-      notebookFormat, notebookMaxBytes, utf8ByteLength, serializeNotebook,
+      notebookFormat, notebookMaxBytes, notebookMaxEntries, utf8ByteLength, serializeNotebook,
       indexNotebook, queryNotebook, indexPassageBookmarks,
       quoteMaxCharacters, quoteMaxParts, validQuote, quoteText, bookmarkKey, storedBookmark, resolveQuoteParts,
       captureQuotation, quotationBlocks, quotationRanges, scanMatchesForSelection, sameQuotation, sharedSelector, readSharedQuotation,

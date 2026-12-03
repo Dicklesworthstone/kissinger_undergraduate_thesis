@@ -219,6 +219,82 @@ test('the save handler shows an overflow error and retains the editable draft', 
   assert.equal(state.pendingBookmarks.size, 0);
 });
 
+test('editing an overlong legacy name cannot corrupt its saved record or discard the draft', async () => {
+  const name = 'A long legacy bookmark name '.repeat(6);
+  const key = 'reader:bookmark:thesis:the-argument';
+  const durable = new Map([[key, name]]);
+  const storage = createStorage(() => ({
+    get length() { return durable.size; },
+    key: index => [...durable.keys()][index],
+    getItem: key => durable.get(key) ?? null,
+    setItem: (key, value) => durable.set(key, value),
+  }));
+  const original = collectBookmarks(storage)[0];
+  const draft = { ...original, note: 'Keep this new personal note.\nAnd this second line.', updatedAt: 1000 };
+  const { state } = saveEditor(storage, original, draft);
+  await state.saveCurrentBookmark();
+  assert.match(state.bookmarkStatus.textContent, /Shorten the bookmark name to 120 characters/);
+  assert.match(state.bookmarkStatus.textContent, /draft is still here/);
+  assert.equal(durable.get(key), name, 'The original raw legacy value must not become invalid structured JSON');
+  assert.equal(state.bookmarkDrafts.get(key).name, name);
+  assert.equal(state.bookmarkDrafts.get(key).note, draft.note);
+  assert.equal(state.bookmarkName.value, name);
+  assert.equal(state.bookmarkNote.value, draft.note);
+  assert.equal(state.pendingBookmarks.size, 0);
+
+  state.bookmarkName.value = 'A shorter name';
+  await state.saveCurrentBookmark();
+  const saved = collectBookmarks(storage)[0];
+  assert.equal(saved.name, 'A shorter name');
+  assert.equal(saved.note, draft.note, 'Correcting the name must keep the full draft notes');
+  assert.equal(JSON.parse(durable.get(key)).version, 1);
+  assert.equal(state.bookmarkDrafts.has(key), false);
+  assert.equal(parseNotebook(serializeNotebook([saved]))[0].note, draft.note);
+});
+
+test('programmatic notes over the field limit stay editable and save after correction', async () => {
+  const storage = memoryStorage();
+  const original = record({ note: 'The previously saved note' });
+  writeBookmark(storage, original);
+  const before = storage.get(bookmarkKey(original));
+  const draft = { ...original, note: 'x'.repeat(10001), updatedAt: 1000 };
+  const { state, key } = saveEditor(storage, original, draft);
+  await state.saveCurrentBookmark();
+  assert.match(state.bookmarkStatus.textContent, /Shorten the personal notes to 10,000 characters/);
+  assert.equal(storage.get(key), before);
+  assert.equal(state.bookmarkNote.value, draft.note);
+  assert.equal(state.bookmarkDrafts.get(key).note, draft.note);
+
+  state.bookmarkName.value = 'N'.repeat(120);
+  state.bookmarkNote.value = 'n'.repeat(10000);
+  await state.saveCurrentBookmark();
+  const saved = collectBookmarks(storage)[0];
+  assert.equal(saved.name, state.bookmarkName.value);
+  assert.equal(saved.note, state.bookmarkNote.value);
+  assert.equal(state.bookmarkDrafts.has(key), false);
+  assert.equal(parseNotebook(serializeNotebook([saved]))[0].note.length, 10000);
+});
+
+test('invalid source or programmatic fields cannot replace a readable structured bookmark', () => {
+  const storage = memoryStorage();
+  const original = record();
+  writeBookmark(storage, original);
+  const before = storage.get(bookmarkKey(original));
+  for (const changes of [
+    { section: 's'.repeat(501) }, { excerpt: 'e'.repeat(1001) },
+    { name: { text: 'not a string' } }, { note: { text: 'not a string' } },
+    { documentId: '__proto__' }, { anchor: 'invalid anchor' },
+    { quote: { id: 'too-short', parts: [] } },
+  ]) {
+    const draft = { ...original, ...changes, updatedAt: 1000 };
+    const draftBefore = JSON.stringify(draft);
+    assert.throws(() => saveBookmark(storage, draft, original), /nothing was saved/);
+    assert.equal(storage.get(bookmarkKey(original)), before);
+    assert.equal(collectBookmarks(storage).length, 1);
+    assert.equal(JSON.stringify(draft), draftBefore);
+  }
+});
+
 test('a stale editor cannot overwrite another tab or imported note without reviewing it', async () => {
   const storage = memoryStorage();
   const original = record({ note: 'Original', updatedAt: 100 });
