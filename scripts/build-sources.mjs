@@ -106,7 +106,7 @@ export async function buildSources({ root = ROOT, check = false } = {}) {
     canonical: 'https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html',
     notes: notes.map(({ html: _html, ...note }) => note), scanMatches, citationScans }, null, 2) + '\n';
   const outputs = new Map([['sources.html', html], ['docs/sources.html', html], ['sources.json', json], ['docs/sources.json', json]]);
-  for (const name of ['sources.js', 'sources.css']) outputs.set(`docs/assets/${name}`, await readFile(path.join(root, 'assets', name), 'utf8'));
+  for (const name of ['sources.js', 'sources.css', 'source-collection.js']) outputs.set(`docs/assets/${name}`, await readFile(path.join(root, 'assets', name), 'utf8'));
   const stale = [];
   for (const [relative, value] of outputs) {
     let previous;
