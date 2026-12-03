@@ -13,12 +13,34 @@
     target.tabIndex = -1;
     target.focus();
   }
+  function navigateIndex(target) {
+    reveal(target);
+    location.hash = target.id;
+    // A native fragment change may emit popstate before hashchange. Mark the
+    // new entry as an index visit so comparison restoration (including a
+    // queued animation frame) cannot take focus back from this destination.
+    // Keeping the choice in history also distinguishes Back and Forward visits.
+    try {
+      const state = history.state && typeof history.state === 'object' ? history.state : {};
+      history.replaceState({ ...state, facsimileView: 'index' }, '', location.href);
+    } catch (_) { /* Fragment links still work when history is unavailable. */ }
+  }
   function revealLinkedNote() {
     const target = document.getElementById(location.hash.slice(1));
     if (target?.matches('[data-note-label], [data-printed-note]')) reveal(target);
   }
   window.addEventListener('hashchange', revealLinkedNote);
   revealLinkedNote();
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const href = event.target.closest('a[href]')?.getAttribute('href');
+    if (!href?.startsWith('#scan-n')) return;
+    const target = document.getElementById(href.slice(1));
+    if (!target?.matches('tr[data-printed], [data-note-label], [data-printed-note]')) return;
+    event.preventDefault();
+    navigateIndex(target);
+  });
 
   form.hidden = false;
   form.addEventListener('submit', event => {
@@ -38,9 +60,7 @@
     else matches = rows.filter(row => printed && normalize(row.dataset.printed) === printed);
     results.replaceChildren();
     if (matches.length === 1) {
-      const target = matches[0];
-      reveal(target);
-      location.hash = target.id;
+      navigateIndex(matches[0]);
     } else if (matches.length) {
       results.append(note ? 'This note has matching words on several pages. ' : 'This number appears on more than one scan leaf. ');
       for (const target of matches) {

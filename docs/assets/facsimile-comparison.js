@@ -327,7 +327,7 @@
       const target = currentTarget;
       const destinationURL = location.href;
       requestAnimationFrame(() => {
-        if (current !== leaf || currentTarget !== target || location.href !== destinationURL) return;
+        if (current !== leaf || currentTarget !== target || location.href !== destinationURL || history.state?.facsimileView === 'index') return;
         const destination = selected || (state.missing ? targetStatus : title);
         destination.focus({ preventScroll: true });
         (selected || panel).scrollIntoView({ block: 'start' });
@@ -341,7 +341,7 @@
     if (!hasTarget(data.pages[leaf], passage)) passage = '';
     notice.hidden = true;
     const url = comparisonURL(location.href, leaf, data.pages.length, passage);
-    if (url !== location.href) {
+    if (url !== location.href || history.state?.facsimileView === 'index') {
       try { history.pushState(null, '', url); }
       catch { /* The comparison also remains usable in local file previews. */ }
     }
@@ -363,7 +363,7 @@
     const fragment = document.getElementById(url.hash.slice(1));
     const indexFocused = event?.type === 'popstate' && /^#scan-n\d+(?:$|-)/u.test(url.hash) &&
       fragment?.contains(document.activeElement);
-    selectTarget(state, { focus: contextual && event?.type !== 'hashchange' && !indexFocused });
+    selectTarget(state, { focus: contextual && event?.type !== 'hashchange' && !indexFocused && history.state?.facsimileView !== 'index' });
   }
 
   previous.addEventListener('click', () => navigate(current - 1));

@@ -19,7 +19,7 @@ function browser() {
     if (!events.has(name)) events.set(name, []);
     events.get(name).push(handler);
   };
-  const document = { activeElement: null };
+  const document = { activeElement: null, addEventListener: on };
   const node = (id, dataset = {}) => ({ id, dataset, hidden: false,
     classList: { toggle() {} }, focus() { document.activeElement = this; }, scrollIntoView() {},
     closest: () => null, matches: () => false,
@@ -37,8 +37,12 @@ function browser() {
   document.querySelectorAll = selector => selector === 'tr[data-printed]' ? rows : [];
   const original = 'https://example.test/docs/facsimile.html?compare=n1&passage=p-one#scan-n1';
   let address = new URL(original);
+  const history = { state: null,
+    replaceState(state, _title, value) { this.state = state; address = new URL(value); },
+  };
   const change = value => {
     address = new URL(value);
+    history.state = null;
     navigation.push(() => dispatch('popstate'), () => dispatch('hashchange'));
   };
   const location = {
@@ -47,7 +51,7 @@ function browser() {
     get hash() { return address.hash; },
     set hash(value) { const next = new URL(address); next.hash = value; change(next.href); },
   };
-  const context = { document, location, window: { addEventListener: on }, URL, URLSearchParams,
+  const context = { document, location, history, window: { addEventListener: on }, URL, URLSearchParams,
     requestAnimationFrame: callback => frames.push(callback), comparisonState,
     current: 1, currentTarget: 'p-one', quotationContext: { update() {} }, latestContext: null,
     panel: { querySelectorAll: () => [card], scrollIntoView() {} }, title, targetStatus,
