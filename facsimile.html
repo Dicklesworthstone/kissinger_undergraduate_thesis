@@ -23,6 +23,13 @@ main{max-width:64rem;margin:auto;padding:1.5rem clamp(.75rem,3vw,2rem) 4rem}h1,h
 </nav>
 <p id="comparison-status" role="status" aria-live="polite"></p>
 <p class="comparison-actions"><a id="comparison-index-link" href="#scan-n0">Find this page in the index</a></p>
+<section id="comparison-context" aria-labelledby="comparison-context-title" hidden>
+<h3 id="comparison-context-title">Your reading context</h3>
+<p id="comparison-context-status" role="status" aria-live="polite"></p>
+<blockquote id="comparison-context-text" tabindex="0" aria-label="Exact selected quotation" hidden></blockquote>
+<p id="comparison-context-evidence" class="comparison-evidence" hidden></p>
+<p class="comparison-actions"><a id="comparison-return" hidden>Return to the thesis</a><button id="comparison-context-retry" type="button" hidden>Retry selection verification</button></p>
+</section>
 <div class="comparison-grid">
 <section class="comparison-scan" aria-labelledby="comparison-scan-title">
 <h3 id="comparison-scan-title">Original scanned page</h3>

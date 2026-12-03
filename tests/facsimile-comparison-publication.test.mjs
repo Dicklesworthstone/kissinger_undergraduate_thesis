@@ -33,6 +33,9 @@ test('both publication roots embed the complete checked comparison without exter
     assert.equal(read('assets/' + asset), read('docs/assets/' + asset));
     assert.ok(root.includes('assets/' + asset));
   }
+  assert.equal(read('assets/facsimile-quotation-context.js'), read('docs/assets/facsimile-quotation-context.js'));
+  assert.ok(read('assets/facsimile-comparison.js').includes("import('./facsimile-quotation-context.js')"));
+  assert.ok(root.includes('id="comparison-context"'));
   assert.doesNotMatch(root, /<(?:img|iframe)\b/iu, 'Original images are created only by a reader action');
 });
 

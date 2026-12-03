@@ -174,6 +174,7 @@
   let imageVersion = 0;
   let pendingImage = null;
   let imageTimer;
+  let quotationContext, contextImport, latestContext;
   const pageName = page => page.label === 'Scan leaf n' + page.leaf
     ? page.label : page.label + ' · scan leaf n' + page.leaf;
   const readerLink = (id, witness) => 'kissinger_thesis.html' +
@@ -294,6 +295,23 @@
 
   function selectTarget(state, { focus = false } = {}) {
     currentTarget = state.passage;
+    latestContext = { ...state, url: location.href, leaf: current };
+    if (quotationContext) quotationContext.update(latestContext);
+    else if (!contextImport && (state.passage || /[?&](?:quote|anchor)=/u.test(location.search))) {
+      contextImport = import('./facsimile-quotation-context.js').then(({ mountQuotationContext }) => {
+        quotationContext = mountQuotationContext(document, data);
+        quotationContext.update(latestContext);
+      }).catch(() => {
+        const context = document.getElementById('comparison-context');
+        context.hidden = false;
+        document.getElementById('comparison-context-status').textContent =
+          'The reading context could not be opened. The current page’s checked passages and their reader links remain below.';
+        const reload = document.getElementById('comparison-context-retry');
+        reload.hidden = false;
+        reload.textContent = 'Reload comparison';
+        reload.addEventListener('click', () => location.reload(), { once: true });
+      });
+    }
     let selected;
     for (const article of panel.querySelectorAll('[data-comparison-id]')) {
       const matches = article.dataset.comparisonId === state.passage;
@@ -307,8 +325,9 @@
     if (focus) {
       const leaf = current;
       const target = currentTarget;
+      const destinationURL = location.href;
       requestAnimationFrame(() => {
-        if (current !== leaf || currentTarget !== target) return;
+        if (current !== leaf || currentTarget !== target || location.href !== destinationURL) return;
         const destination = selected || (state.missing ? targetStatus : title);
         destination.focus({ preventScroll: true });
         (selected || panel).scrollIntoView({ block: 'start' });
@@ -338,7 +357,13 @@
     // A lookup or index hash keeps its own focus and scroll position. An
     // explicit contextual arrival or history entry reveals its exact card.
     const contextual = url.searchParams.has('compare') || url.searchParams.has('passage');
-    selectTarget(state, { focus: contextual && event?.type !== 'hashchange' });
+    // Fragment navigation can emit popstate before hashchange. The lookup has
+    // already focused its index destination; a stale comparison query must not
+    // enqueue a frame that subsequently steals that focus.
+    const fragment = document.getElementById(url.hash.slice(1));
+    const indexFocused = event?.type === 'popstate' && /^#scan-n\d+(?:$|-)/u.test(url.hash) &&
+      fragment?.contains(document.activeElement);
+    selectTarget(state, { focus: contextual && event?.type !== 'hashchange' && !indexFocused });
   }
 
   previous.addEventListener('click', () => navigate(current - 1));

@@ -41,7 +41,7 @@ class NotebookTests(unittest.TestCase):
                         for match in catalog["scanMatches"].get(note["id"], []))
         )
         for mode in self.urls:
-            with self.subTest(mode=mode), self.page(mode, mobile=(mode == "root"), service_workers="block") as (page, _):
+            with self.subTest(mode=mode), self.page(mode, mobile=(mode == "root"), service_workers="block") as (page, context):
                 self.visit(page, mode)
 
                 def compare_and_return(link, leaf, anchor, fragment=None):
@@ -73,8 +73,10 @@ class NotebookTests(unittest.TestCase):
                 compare_and_return(preview.get_by_role("link", name=f'Compare source note with printed page {printed["page"]}, note {printed["number"]}', exact=True),
                                    printed["leaf"], note["id"], f'scan-n{printed["leaf"]}-note-{printed["number"]}')
 
-                # Saved notebook names and personal notes never become URL
-                # parameters when opening comparison from a selected quotation.
+                # Public quotation/search/route state survives the round trip.
+                # Opening a separate comparison must retain an unsaved private
+                # draft in the original editor and never put it in the URL.
+                self.visit(page, mode, fragment="?q=history&mode=all&scope=text&route=honors&step=the-argument#" + anchor)
                 page.locator(f'#{anchor}').evaluate("""p => {
                   const range = document.createRange(); range.selectNodeContents(p);
                   getSelection().removeAllRanges(); getSelection().addRange(range);
@@ -82,13 +84,43 @@ class NotebookTests(unittest.TestCase):
                 page.locator("#readerBookmarksToggle").click()
                 page.locator("#readerBookmarkName").fill("Private comparison bookmark")
                 page.locator("#readerBookmarkNote").fill("Private interpretation of the passage")
-                page.locator("#readerBookmarkSave").click()
+                quotation = page.locator(".reader-bookmark-quotation").text_content()
                 evidence = page.locator(".reader-bookmark-scan")
                 expect(evidence).to_be_visible()
                 evidence.locator("summary").click()
-                link = evidence.locator(f'a[href="facsimile.html?compare=n{leaf}&passage={anchor}#scan-n{leaf}"]')
+                link = evidence.locator(f'a[href*="compare=n{leaf}&"]')
                 expect(link).to_have_text("Compare with transcription")
-                compare_and_return(link, leaf, anchor)
+                address = urlsplit(link.get_attribute("href"))
+                query = parse_qs(address.query)
+                self.assertEqual(query["compare"], [f"n{leaf}"])
+                self.assertEqual(query["passage"], [anchor])
+                self.assertEqual(query["anchor"], [anchor])
+                self.assertTrue(query["quote"][0].startswith("v1."))
+                self.assertEqual([query[key][0] for key in ("q", "mode", "scope", "route", "step")],
+                                 ["history", "all", "text", "honors", "the-argument"])
+                self.assertNotIn("Private", address.geturl())
+                with context.expect_page() as opened:
+                    link.click()
+                comparison = opened.value
+                expect(comparison.locator("#comparison-context")).to_have_attribute("data-context-state", "verified")
+                self.assertEqual(comparison.locator("#comparison-context-text").text_content(), quotation)
+                expect(comparison.locator("#comparison-context-evidence")).to_contain_text("do not establish the position of every selected word")
+                expect(comparison.locator("#comparison-image-frame img")).to_have_count(0)
+                expect(page.locator("#readerBookmarkName")).to_have_value("Private comparison bookmark")
+                expect(page.locator("#readerBookmarkNote")).to_have_value("Private interpretation of the passage")
+                comparison.reload()
+                expect(comparison.locator("#comparison-context")).to_have_attribute("data-context-state", "verified")
+                returned = urlsplit(comparison.locator("#comparison-return").get_attribute("href"))
+                expected = {key: value for key, value in query.items() if key not in ("compare", "passage", "anchor")}
+                self.assertEqual(parse_qs(returned.query), expected)
+                self.assertEqual(returned.fragment, anchor)
+                comparison.locator("#comparison-return").click()
+                expect(comparison.locator("#readerAnnounce")).to_have_text("Shared quotation located.")
+                comparison.locator("#readerBookmarksToggle").click()
+                self.assertEqual(comparison.locator(".reader-bookmark-quotation").text_content(), quotation)
+                expect(comparison.locator("#readerBookmarkName")).to_have_value("")
+                expect(comparison.locator("#readerBookmarkNote")).to_have_value("")
+                comparison.close()
 
 
     def test_source_note_scan_evidence_survives_copy_and_cross_reader_exports(self):

@@ -372,6 +372,27 @@
     return notebookDocuments[record.documentId].path + query + '#' + encode(record.anchor);
   }
 
+  function comparisonPath(record, page, readerURL) {
+    if (record.documentId !== 'thesis' || !validAnchor(record.anchor) || !validAnchor(page.passage) ||
+        !Number.isSafeInteger(page.leaf) || page.leaf < 0) throw new Error('Invalid comparison destination.');
+    const source = new URL(readerURL);
+    const query = new URLSearchParams({ compare: 'n' + page.leaf, passage: page.passage, anchor: record.anchor });
+    // Only public reading state travels to the comparison. Names, personal
+    // notes, notebook filters and arbitrary incoming parameters stay here.
+    const text = normalizeText(source.searchParams.get('q') || '').slice(0, 200);
+    if (text) query.set('q', text);
+    for (const [key, choices] of [['mode', ['phrase', 'all', 'any']], ['scope', ['all', 'text', 'notes', 'variants']]]) {
+      const value = source.searchParams.get(key);
+      if (choices.includes(value)) query.set(key, value);
+    }
+    if (source.searchParams.get('route') === 'honors') {
+      query.set('route', 'honors');
+      if (validAnchor(source.searchParams.get('step'))) query.set('step', source.searchParams.get('step'));
+    }
+    if (record.quote) query.set('quote', sharedSelector(record.quote.parts));
+    return 'facsimile.html?' + query + '#scan-n' + page.leaf;
+  }
+
   function readSharedQuotation(reader, selector, firstId, blockSelector) {
     if (!validAnchor(firstId) || selector.length > 6500) return null;
     const [version, signature, ...ranges] = selector.split('.');
@@ -1826,8 +1847,11 @@
         const image = element('a', '', 'Open image');
         image.href = page.url;
         const compare = element('a', '', 'Compare with transcription');
-        compare.href = 'facsimile.html?compare=n' + page.leaf +
-          '&passage=' + encodeURIComponent(page.passage) + '#scan-n' + page.leaf;
+        compare.href = comparisonPath(record, page, window.location.href);
+        // Verification must not discard a name or note still being edited.
+        compare.target = '_blank';
+        compare.rel = 'noopener noreferrer';
+        compare.setAttribute('aria-label', 'Compare with transcription (opens in a new tab)');
         item.append(link, ' · ', compare, ' · ', image);
         if (!citation.exact) item.append(element('p', '', '“' + page.witness + '”'));
         list.append(item);
@@ -2703,7 +2727,7 @@
       notebookFormat, notebookMaxBytes, notebookMaxEntries, utf8ByteLength, serializeNotebook,
       indexNotebook, queryNotebook, indexPassageBookmarks,
       quoteMaxCharacters, quoteMaxParts, validQuote, quoteText, bookmarkKey, storedBookmark, resolveQuoteParts,
-      captureQuotation, quotationBlocks, quotationRanges, scanMatchesForSelection, sameQuotation, sharedSelector, readSharedQuotation,
+      captureQuotation, quotationBlocks, quotationRanges, scanMatchesForSelection, sameQuotation, sharedSelector, readSharedQuotation, comparisonPath,
       nextBookmarkTimestamp, sameBookmarkVersion, saveBookmark, removeBookmark, withNotebookLock,
       readBookmark, writeBookmark, collectBookmarks, parseNotebook, mergeNotebook, notebookMarkdown, scanCitation, citationText };
   } else if (document.readyState === 'loading') {

@@ -42,3 +42,7 @@
 .comparison-zoom-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;margin:.75rem 0;font-size:.9rem}
 #comparison-image-zoom-level{margin-inline-start:.35rem;min-width:3.5em}
 #comparison-image-frame img{margin-inline:auto}
+#comparison-context{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:.4rem}
+#comparison-context-text{max-height:20rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:.75rem 0;padding:.5rem .8rem;border-inline-start:3px solid var(--accent);line-height:1.65}
+#comparison-context-text:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#comparison-context-status{font-size:.9rem}

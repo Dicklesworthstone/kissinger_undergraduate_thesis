@@ -103,6 +103,13 @@ main{max-width:64rem;margin:auto;padding:1.5rem clamp(.75rem,3vw,2rem) 4rem}h1,h
 </nav>
 <p id="comparison-status" role="status" aria-live="polite"></p>
 <p class="comparison-actions"><a id="comparison-index-link" href="#scan-n0">Find this page in the index</a></p>
+<section id="comparison-context" aria-labelledby="comparison-context-title" hidden>
+<h3 id="comparison-context-title">Your reading context</h3>
+<p id="comparison-context-status" role="status" aria-live="polite"></p>
+<blockquote id="comparison-context-text" tabindex="0" aria-label="Exact selected quotation" hidden></blockquote>
+<p id="comparison-context-evidence" class="comparison-evidence" hidden></p>
+<p class="comparison-actions"><a id="comparison-return" hidden>Return to the thesis</a><button id="comparison-context-retry" type="button" hidden>Retry selection verification</button></p>
+</section>
 <div class="comparison-grid">
 <section class="comparison-scan" aria-labelledby="comparison-scan-title">
 <h3 id="comparison-scan-title">Original scanned page</h3>
@@ -123,7 +130,7 @@ main{max-width:64rem;margin:auto;padding:1.5rem clamp(.75rem,3vw,2rem) 4rem}h1,h
 ${groups.map(group => '<section><h2 id="group-' + group[0].leaf + '">Scan leaves ' + sectionLabel(group) + '</h2><table><thead><tr><th scope="col">Leaf</th><th scope="col">Typescript page</th><th scope="col">Transcription</th><th scope="col">Image</th></tr></thead><tbody>' + group.map(row).join('\n') + '</tbody></table></section>').join('\n')}
 <p>Text matches use the <a href="${esc(concordance.source)}">Archive OCR for this scan</a>.</p></main></body></html>\n`;
 const outputs = [['facsimile.html', html], ['docs/facsimile.html', html]];
-for (const asset of ['facsimile.js', 'facsimile-comparison.js', 'facsimile-comparison.css']) {
+for (const asset of ['facsimile.js', 'facsimile-comparison.js', 'facsimile-comparison.css', 'facsimile-quotation-context.js']) {
   outputs.push(['docs/assets/' + asset, await readFile(new URL('../assets/' + asset, import.meta.url), 'utf8')]);
 }
 for (const [name, content] of outputs) {
