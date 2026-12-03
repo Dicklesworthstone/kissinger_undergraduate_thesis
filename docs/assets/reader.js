@@ -2336,8 +2336,10 @@
       if (!bookmarkFragment) return null;
       const target = hashTarget(bookmarkFragment);
       if (!target) return null;
-      const bounds = target.getBoundingClientRect();
-      if (bounds.top >= window.innerHeight || bounds.bottom <= header.getBoundingClientRect().bottom) return null;
+      // An explicit destination stays selected until reading scroll intent
+      // clears bookmarkFragment. Header resizing, native dialog restoration,
+      // and newly inserted notebook controls can move the heading behind the
+      // header without the reader having chosen a different passage.
       const quoteId = new URLSearchParams(window.location.search).get('quote');
       if (quoteId?.startsWith('v1.')) {
         const shared = sharedBookmark(quoteId, target);
@@ -2487,11 +2489,15 @@
     });
     function sharedBookmark(selector, target) {
       if (!target || !reader.contains(target)) return null;
+      // A saved entry remains identifiable even when the edition has changed.
+      // openQuotation still verifies its original text before highlighting it;
+      // recognizing its public selector must never rebind it to new wording.
+      const existing = collectBookmarks(storage).find(record => record.documentId === documentId &&
+        record.anchor === target.id && record.quote && sharedSelector(record.quote.parts) === selector);
+      if (existing) return existing;
       const quote = readSharedQuotation(reader, selector, target.id, blockSelector);
       if (!quote) return null;
-      const existing = collectBookmarks(storage).find(record => record.documentId === documentId &&
-        record.anchor === target.id && record.quote && sameQuotation({ ...quote, id: record.quote.id }, record.quote));
-      return existing || { documentId, anchor: target.id, section: passageById.get(target.id)?.section || '', quote, fromSharedLink: true };
+      return { documentId, anchor: target.id, section: passageById.get(target.id)?.section || '', quote, fromSharedLink: true };
     }
 
     function restoreLinkedQuotation() {
@@ -2545,6 +2551,10 @@
       resume.addEventListener('click', () => {
         maySavePosition = true;
         if (restorePosition(savedPosition)) {
+          // Resuming is a deliberate change of reading place even though it
+          // does not emit a wheel/key scroll or a fragment navigation event.
+          bookmarkFragment = '';
+          clearQuotationHighlight();
           resume.hidden = true;
           announce('Returned to your saved reading place.');
           scheduleSave();

@@ -477,7 +477,12 @@ class NotebookTests(unittest.TestCase):
 
 
     def install_quotation_fixture(self, page):
-        """Keep the same test passages across reloads without editing publication files."""
+        """Keep test passages across reloads without editing publication files.
+
+        Fixture contexts block service workers: worker-handled reloads bypass
+        Playwright's page routes and would silently remove these paragraphs.
+        Offline publication behavior is exercised by the separate offline suite.
+        """
         state = {"changed": False}
         def serve(route):
             mode = next(mode for mode, origin in self.urls.items() if route.request.url.startswith(origin))
@@ -508,7 +513,7 @@ class NotebookTests(unittest.TestCase):
     def test_exact_quotation_crosses_formatting_and_paragraphs_and_survives_reload(self):
         expected = "freedom and responsibility remain.\n\nA second paragraph."
         for mode in self.urls:
-            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+            with self.subTest(mode=mode), self.page(mode, mobile=True, service_workers="block") as (page, _):
                 self.install_quotation_fixture(page)
                 self.visit(page, mode, fragment="#quote-fixture-first")
                 original = page.locator("#quote-fixture-first").inner_html()
@@ -552,7 +557,7 @@ class NotebookTests(unittest.TestCase):
         expected = "freedom and responsibility remain.\n\nA second paragraph."
         for mode in self.urls:
             with self.subTest(mode=mode):
-                with self.page(mode) as (sender, _):
+                with self.page(mode, service_workers="block") as (sender, _):
                     self.install_quotation_fixture(sender)
                     self.visit(sender, mode, fragment="?q=history&mode=all&route=honors&step=the-argument#quote-fixture-first")
                     self.select_fixture_quotation(sender)
@@ -592,7 +597,7 @@ class NotebookTests(unittest.TestCase):
                     expect(sender.locator("#readerBookmarkName")).to_have_value("Private title")
                     expect(sender.locator("#readerBookmarkNote")).to_have_value("Private interpretation")
 
-                with self.page(mode, mobile=True) as (recipient, _):
+                with self.page(mode, mobile=True, service_workers="block") as (recipient, _):
                     state = self.install_quotation_fixture(recipient)
                     recipient.goto(href)
                     expect(recipient.locator("#readerAnnounce")).to_have_text("Shared quotation located.")
@@ -645,10 +650,21 @@ class NotebookTests(unittest.TestCase):
         with self.page("root") as (page, _):
             self.visit(page, "root")
             page.evaluate("""() => {
-              const a = document.getElementById('p-7154addc987c'), b = a.nextElementSibling;
+              const a = document.getElementById('p-7154addc987c');
+              let b = a.nextElementSibling;
+              while (b && !b.matches('p[data-passage]:not([data-reader-exclude])')) b = b.nextElementSibling;
+              if (!b) throw Error('The next source paragraph is missing');
               a.before(b);
+              const text = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+              const chunks = [];
+              while (text.nextNode()) {
+                const node = text.currentNode;
+                if (!node.parentElement.closest('.footnote-ref,[data-reader-exclude]') && node.length >= 20) chunks.push(node);
+              }
+              const tail = chunks.at(-1);
+              if (!tail) throw Error('The next source paragraph has no selectable text');
               const range = document.createRange();
-              range.setStart(b.lastChild, b.lastChild.length - 20);
+              range.setStart(tail, tail.length - 20);
               range.setEnd(a.firstChild, 30);
               getSelection().removeAllRanges();
               getSelection().addRange(range);
@@ -661,7 +677,7 @@ class NotebookTests(unittest.TestCase):
             self.assertFalse(page.evaluate("CSS.highlights.has('reader-saved-quote')"))
 
     def test_multiple_quotations_in_one_paragraph_remain_independent(self):
-        with self.page("root") as (page, _):
+        with self.page("root", service_workers="block") as (page, _):
             self.install_quotation_fixture(page)
             self.visit(page, "root", fragment="#quote-fixture-first")
             for selector, name, note in [("em", "Freedom quote", "First note"), ("strong", "Responsibility quote", "Second note")]:
@@ -691,7 +707,7 @@ class NotebookTests(unittest.TestCase):
             expect(page.locator(".reader-bookmark-saved-note")).to_have_text("Second note")
 
     def test_changed_quotation_is_retained_without_rebinding(self):
-        with self.page("root") as (page, _):
+        with self.page("root", service_workers="block") as (page, _):
             state = self.install_quotation_fixture(page)
             self.visit(page, "root", fragment="#quote-fixture-first")
             self.select_fixture_quotation(page)
@@ -720,7 +736,7 @@ class NotebookTests(unittest.TestCase):
             self.assertEqual(entry["note"], "Updated notes on the unavailable quote.")
 
     def test_oversized_selection_is_rejected_without_truncation_or_disabled_future_editing(self):
-        with self.page("root") as (page, _):
+        with self.page("root", service_workers="block") as (page, _):
             self.install_quotation_fixture(page)
             self.visit(page, "root", fragment="#quote-fixture-first")
             page.evaluate("""() => {
@@ -847,7 +863,7 @@ class NotebookTests(unittest.TestCase):
                 return set.call(this, key, value);
             };
         })();"""
-        with self.page("root", init=flaky) as (page, _):
+        with self.page("root", init=flaky, service_workers="block") as (page, _):
             self.install_quotation_fixture(page)
             self.visit(page, "root", fragment="#quote-fixture-first")
             self.select_fixture_quotation(page)
@@ -966,7 +982,7 @@ class NotebookTests(unittest.TestCase):
 
     def test_notebook_type_filter_opens_the_exact_saved_quotation(self):
         for mode in self.urls:
-            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+            with self.subTest(mode=mode), self.page(mode, mobile=True, service_workers="block") as (page, _):
                 self.install_quotation_fixture(page)
                 self.visit(page, mode, fragment="#quote-fixture-first")
                 self.select_fixture_quotation(page, backwards=True)
