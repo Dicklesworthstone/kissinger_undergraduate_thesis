@@ -98,7 +98,11 @@ test('guide text is escaped and mirrors are deterministic', async () => {
   assert.ok(escaped.includes('&lt;img src=x onerror=alert(1)&gt;'));
   assert.ok(!escaped.includes('<img src=x'));
   const { outputs } = await buildStudyGuide({ check: true });
-  assert.equal(outputs.size, 7);
+  assert.equal(outputs.size, 8);
+  assert.equal(outputs.get('docs/assets/study-responses.js'), await read('assets/study-responses.js'));
+  assert.equal(await read('docs/assets/study-responses.js'), await read('assets/study-responses.js'));
+  assert.ok(template.indexOf('assets/study-progress.js') < template.indexOf('assets/study-responses.js'));
+  assert.ok(template.indexOf('assets/study-responses.js') < template.indexOf('assets/study-guide.js'));
   assert.equal(await read('study-guide.html'), await read('docs/study-guide.html'));
   assert.equal(await read('study-guide.json'), await read('docs/study-guide.json'));
 });

@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="assets/offline.css">
   <script src="assets/search-core.js" defer></script>
   <script src="assets/study-progress.js" defer></script>
+  <script src="assets/study-responses.js" defer></script>
   <script src="assets/study-guide.js" defer></script>
   <script src="assets/offline.js" defer></script>
 </head>
@@ -50,6 +51,15 @@
       <div class="study-progress-actions"><button id="study-progress-export" type="button">Export progress backup</button><button id="study-progress-import" type="button">Import progress backup</button><button id="study-progress-retry" type="button" hidden>Retry saving my choices</button></div>
       <input id="study-progress-file" type="file" accept="application/json,.json" hidden>
       <p id="study-progress-message" class="study-progress-message" role="status" aria-live="polite"></p>
+    </section>
+    <section id="study-responses-panel" class="study-responses-panel" aria-labelledby="study-responses-title" hidden>
+      <h2 id="study-responses-title">Your written responses</h2>
+      <p>Practice a question to write your interpretation before revealing the generated answer. Return to your writing here, or carry it to another browser with a backup.</p>
+      <p id="study-responses-count" class="study-responses-count"></p>
+      <div class="study-response-actions"><button id="study-responses-export-json" type="button">Export response backup</button><button id="study-responses-import" type="button">Import response backup</button><button id="study-responses-export-markdown" type="button">Export writing as Markdown</button><button id="study-responses-retry" type="button" hidden>Retry saving responses</button></div>
+      <input id="study-responses-file" type="file" accept="application/json,.json" hidden>
+      <p id="study-responses-message" role="status" aria-live="polite"></p>
+      <details class="study-responses-library"><summary>Open your responses</summary><ul id="study-responses-list" hidden></ul><p>Saved writing stays on this device. It is separate from your question review marks and is never included in shared study links.</p></details>
     </section>
     <nav class="study-section-links" aria-label="Browse topical thesis sections" hidden><a href="study-guide.html?section=the-argument" data-study-section="the-argument">The Argument <span>2</span></a>
 <a href="study-guide.html?section=history-as-intuition-spengler" data-study-section="history-as-intuition-spengler">History-as-Intuition (Spengler) <span>54</span></a>

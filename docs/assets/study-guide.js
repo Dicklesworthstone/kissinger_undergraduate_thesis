@@ -112,6 +112,21 @@
   const reveal = practicePane.querySelector('#study-practice-reveal');
   const previous = practicePane.querySelector('#study-practice-previous');
   const next = practicePane.querySelector('#study-practice-next');
+  const responses = globalThis.StudyResponses?.initialize({
+    document, questions: questionEntries.map(entry => entry.question), practice: practicePane,
+    panel: document.querySelector('#study-responses-panel'),
+    openQuestion(question) {
+      const entry = questionEntries.find(candidate => candidate.question.questionId === question.questionId &&
+        candidate.question.prompt === question.prompt);
+      if (!entry) return;
+      // A saved response can be reopened even when the current filters exclude
+      // its question. Keep the resulting practice place resumable on reload.
+      active = { q: '', section: 'all', type: 'question' };
+      reviewMode = 'all'; visibleLimit = PAGE;
+      showControls(); applyFilters(); writeLocation('pushState');
+      openPractice([entry]);
+    },
+  });
 
   if (progress) {
     document.querySelector('#study-progress-field').hidden = false;
@@ -242,6 +257,7 @@
 
   function closePractice({ focus = false } = {}) {
     if (!practice.length) return;
+    responses?.close();
     practiceVersion++;
     practice = [];
     practiceAnswer.hidden = true;
@@ -255,6 +271,7 @@
     practiceVersion++;
     const entry = practice[practiceIndex];
     const details = questionDetails(entry);
+    responses?.open(details);
     practiceTitle.textContent = details.title;
     practicePrompt.textContent = details.prompt;
     rememberQuestion(entry, details.prompt);
