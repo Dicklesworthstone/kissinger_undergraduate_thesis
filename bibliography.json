@@ -180,6 +180,15 @@
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-3_6"
         },
         {
+          "id": "source-note-1_40",
+          "label": "1_40",
+          "urls": [
+            "https://www.gutenberg.org/ebooks/48433"
+          ],
+          "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-1_40",
+          "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-1_40"
+        },
+        {
           "id": "source-note-to-21_3",
           "label": "to-21_3",
           "urls": [
@@ -196,15 +205,6 @@
           ],
           "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-3_5",
           "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-3_5"
-        },
-        {
-          "id": "source-note-1_40",
-          "label": "1_40",
-          "urls": [
-            "https://www.gutenberg.org/ebooks/48433"
-          ],
-          "url": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/sources.html#source-note-1_40",
-          "thesisUrl": "https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html#source-note-1_40"
         }
       ]
     },

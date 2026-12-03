@@ -16,6 +16,7 @@ const publishedPassages = new Map([
   ['to-21_2', 'p-d1ff472fbf82'],
   ['2_3', 'p-3fb02e4cf943'], ['2_11', 'p-3fb02e4cf943-2'],
   ['2_5', 'p-5c9276f47da9'], ['2_13', 'p-5c9276f47da9-2'],
+  ['2_7', 'p-9fe3f0400733'], ['2_15', 'p-9fe3f0400733-2'],
   ['3', 'p-1ea1f3ea8de8'], ['3_3', 'p-1ea1f3ea8de8-2'],
   ['1_11', 'p-7290113cee1b'], ['1_27', 'p-7290113cee1b-2'],
   ['1_13', 'p-b16da80ce302'], ['1_29', 'p-b16da80ce302-2'],
@@ -198,6 +199,37 @@ const kantIntroductionReferences = new Map([
   ['1_33:0', 'fnref248:3'], ['1_33:1', 'fnref268:3'],
 ]);
 
+// Printed pp. 279–284 reused later moral and political notes. The six surviving
+// definitions and the explicitly unresolved p. 282 marker serve both retained
+// transcriptions. The scan also reverses pp. 289 and 290: reserve the old note
+// numbers when restoring the argument to its printed page order.
+const kantMoralNotes = new Set([
+  '1_40', '1_41', '1_42', '2_22', 'ka-p282-3', '1_43', '2_23',
+]);
+const kantMoralSlots = [
+  ['1_13', '2_8', '1_15', '1_16'], ['1_29', '2_16', '1_31', '1_32'],
+];
+const kantMoralSkipped = new Map([
+  ['1_13', 4], ['2_8', 2], ['3_2', 1],
+  ['1_29', 4], ['2_16', 2], ['3_4', 1],
+  ['1_15', 1], ['1_16', 1], ['1_31', 1], ['1_32', 1],
+]);
+const kantMoralReferences = new Map([
+  ['1_40:0', 'fnref252'], ['1_40:1', 'fnref272'],
+  ['1_41:0', 'fnref252:1'], ['1_41:1', 'fnref272:1'],
+  ['1_42:0', 'fnref252:2'], ['1_42:1', 'fnref272:2'],
+  ['2_22:0', 'fnref253'], ['2_22:1', 'fnref273'],
+  ['ka-p282-3:0', 'fnref250:1'], ['ka-p282-3:1', 'fnref270:1'],
+  ['1_43:0', 'fnref252:3'], ['1_43:1', 'fnref272:3'],
+  ['2_23:0', 'fnref253:1'], ['2_23:1', 'fnref273:1'],
+]);
+const kantMovedMarkers = new Map([
+  ['1_15', ['equate empirical reality with morality.', 'fnref254']],
+  ['1_31', ['equate empirical reality with morality.', 'fnref274']],
+  ['1_16', ['concept of duty is acknowledged.”', 'fnref255']],
+  ['1_32', ['concept of duty is acknowledged.”', 'fnref275']],
+]);
+
 export function preserveRecoveredNoteLinks(md) {
   md.core.ruler.before('footnote_tail', 'published_note_coordinates', (state) => {
     const notes = state.env.footnotes;
@@ -214,6 +246,7 @@ export function preserveRecoveredNoteLinks(md) {
     const reassigned = new Map([...spengler, ...kant, ...genesis]);
     const breakdown = notes.refs[':to-p184-1'] >= 0;
     const kantIntroduction = [...kantIntroductionNotes].every(label => notes.refs[':' + label] >= 0);
+    const kantMoral = [...kantMoralNotes].every(label => notes.refs[':' + label] >= 0);
     const slots = new Set();
     for (const {label} of notes.list) {
       // On p. 359 the printed Stebbing citations reverse two published
@@ -237,6 +270,12 @@ export function preserveRecoveredNoteLinks(md) {
         for (const previous of kantSlots) slots.add(previous);
         continue;
       }
+      if (kantMoral && kantMoralNotes.has(label)) continue;
+      const moralSlots = kantMoral && kantMoralSlots.find(group => group.includes(label));
+      if (moralSlots) {
+        for (const previous of moralSlots) slots.add(previous);
+        continue;
+      }
       if (!previousReferences.has(label) && !addedNotes.has(label) && !laterNotes.has(label) && !growthAddedNotes.has(label) && !continuationReferences.has(label) && !appendix.has(label)) {
         slots.add(displacedSecond.get(label) || growth.get(label) || reassigned.get(label) || label);
       }
@@ -250,6 +289,7 @@ export function preserveRecoveredNoteLinks(md) {
     for (const label of pseudoMorphosis.keys()) slots.add(label);
     for (const label of genesis.keys()) slots.add(label);
     if (kantIntroduction) for (const label of kantIntroductionNotes) slots.add(label);
+    if (kantMoral) for (const label of kantMoralNotes) slots.add(label);
     const positions = new Map([...slots].map((label, index) => [label, index]));
     const ordered = [...notes.list].sort((a, b) => positions.get(a.label) - positions.get(b.label));
     const aliases = new Map([...previousReferences, ...continuationReferences, ...(breakdown ? disintegrationAliases : [])]);
@@ -261,7 +301,7 @@ export function preserveRecoveredNoteLinks(md) {
     for (const [newLabel, oldLabel] of growth) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
     for (const [newLabel, oldLabel] of appendix) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
     for (const [newLabel, oldLabel] of displacedSecond) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
-    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set([...growth.values(), ...appendix.values(), ...displacedSecond.values(), ...(breakdown ? ['to-1_2'] : [])]), politics, genesis: !!genesis.size, kantIntroduction };
+    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set([...growth.values(), ...appendix.values(), ...displacedSecond.values(), ...(breakdown ? ['to-1_2'] : [])]), politics, genesis: !!genesis.size, kantIntroduction, kantMoral };
     notes.list = ordered;
     for (const [index, note] of ordered.entries()) notes.refs[':' + note.label] = index;
     for (const definition of state.env.sourceNoteDefinitions) {
@@ -299,6 +339,21 @@ export function preserveRecoveredNoteLinks(md) {
           token.children.splice(index + 1, 0, alias, rest);
         }
       }
+      if (history.kantMoral && token.type === 'inline') {
+        for (const [label, [words, id]] of kantMovedMarkers) {
+          if (!token.children.some(child => child.type === 'footnote_ref' && child.meta.label === label)) continue;
+          const index = token.children.findIndex(child => child.type === 'text' && child.content.includes(words));
+          if (index < 0) throw new Error('Missing published Kant marker position: ' + id);
+          const child = token.children[index];
+          const end = child.content.indexOf(words) + words.length;
+          const alias = new state.Token('html_inline', '', 0);
+          alias.content = '<span id="' + id + '" aria-hidden="true"></span>';
+          const rest = new state.Token('text', '', 0);
+          rest.content = child.content.slice(end);
+          child.content = child.content.slice(0, end);
+          token.children.splice(index + 1, 0, alias, rest);
+        }
+      }
       if (token.type === 'dt_open') {
         const position = history.positions.get(token.attrGet('data-source-note'));
         if (position !== undefined) {
@@ -319,6 +374,7 @@ export function preserveRecoveredNoteLinks(md) {
         if (history.politics && spenglerPoliticsSkippedFirst.has(reference.meta.label)) reference.meta.subId++;
         if (history.politics && reference.meta.label === 'sp-14' && reference.meta.subId >= 2) reference.meta.subId++;
         if (history.kantIntroduction) reference.meta.subId += kantIntroductionSkipped.get(reference.meta.label) || 0;
+        if (history.kantMoral) reference.meta.subId += kantMoralSkipped.get(reference.meta.label) || 0;
       }
     }
   });
@@ -337,7 +393,8 @@ export function preserveRecoveredNoteLinks(md) {
     const previous = reference.subId === firstOccurrence && history?.aliases.get(reference.label);
     const additional = history?.politics ? spenglerPoliticsReferences.get(reference.label + ':' + reference.subId) || [] : [];
     const kantIntroductionAlias = history?.kantIntroduction && kantIntroductionReferences.get(reference.label + ':' + reference.subId);
-    const alias = [...(previous ? [previous] : []), ...additional, ...(kantIntroductionAlias ? [kantIntroductionAlias] : [])].map(id => '<span id="' + id + '" aria-hidden="true"></span>').join('');
+    const kantMoralAlias = history?.kantMoral && kantMoralReferences.get(reference.label + ':' + reference.subId);
+    const alias = [...(previous ? [previous] : []), ...additional, ...(kantIntroductionAlias ? [kantIntroductionAlias] : []), ...(kantMoralAlias ? [kantMoralAlias] : [])].map(id => '<span id="' + id + '" aria-hidden="true"></span>').join('');
     return alias + original(tokens, idx, options, env, renderer);
   };
 }

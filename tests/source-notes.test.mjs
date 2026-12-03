@@ -70,9 +70,9 @@ test('every source definition in the thesis has exactly one labeled stable perma
   const { html, referencedNotes, unlinkedNotes } = renderMarkdown(source);
   const ids = idsIn(html);
   const links = linksIn(html);
-  assert.equal(labels.length, 551);
-  assert.equal(referencedNotes, 483);
-  assert.equal(unlinkedNotes.length, 68);
+  assert.equal(labels.length, 552);
+  assert.equal(referencedNotes, 490);
+  assert.equal(unlinkedNotes.length, 62);
   assert.equal((html.match(/class="source-note-link"/g) || []).length, labels.length);
   assert.equal((html.match(/data-source-note=/g) || []).length, labels.length);
   for (const label of labels) {

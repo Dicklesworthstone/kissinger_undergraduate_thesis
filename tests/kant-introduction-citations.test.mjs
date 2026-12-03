@@ -84,10 +84,10 @@ test('later Kant definitions and previously restored continuations retain their 
   const retained = [
     ['1_8', 245, ['fnref245:1']], ['2_5', 246, ['fnref246:1']],
     ['1_10', 248, ['fnref248:4']], ['2_7', 249, ['fnref249:2']],
-    ['3_2', 250, ['fnref250:1', 'fnref250:2']],
+    ['3_2', 250, ['fnref250:2']],
     ['1_24', 266, ['fnref266:1']], ['2_13', 267, ['fnref267:1']],
     ['1_26', 268, ['fnref268:4']], ['2_15', 269, ['fnref269:2']],
-    ['3_4', 270, ['fnref270:1', 'fnref270:2']],
+    ['3_4', 270, ['fnref270:2']],
   ];
   for (const [label, number, refs] of retained) {
     assert.deepEqual(notes.get(label).references.map(ref => ref.id), refs, label);
