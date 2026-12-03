@@ -1,6 +1,7 @@
 // References collated against the original page images in the opening Spengler
 // sections (pp. 32–44), culture and soul images (pp. 54–80), politics and
-// conclusions (pp. 96–132), Toynbee (pp. 157–181), and Appendix (pp. 352–363 and 381–382).
+// conclusions (pp. 96–132), Toynbee (pp. 157–204), Kant (pp. 260–274),
+// and Appendix (pp. 352–363 and 381–382).
 // Page, printed note number, label, citing paragraph. The page and number come
 // from the printed marker. A fifth field identifies the leaf for a repeated printed page.
 export const printedCitations = [
@@ -175,6 +176,16 @@ export const printedCitations = [
   [199, 2, 'to-3_3', 'p-e83066af9f60'],
   [203, 2, 'to-10_3', 'p-74a12eb588e2'],
   [204, 1, 'to-11_4', 'p-8bae2ec8e7c7'],
+  [260, 1, '1_34', 'p-5a08033d9e3f'],
+  [260, 2, '2_17', 'p-5a08033d9e3f'],
+  [267, 1, '1_37', 'p-3d1bd90b6018'],
+  [267, 2, '2_20', 'p-6c5005a79f6c'],
+  [268, 1, '1_38', 'p-6c5005a79f6c'],
+  [269, 1, '1_39', 'p-33a8411f9645'],
+  [269, 2, '2_21', 'p-e2d649050448'],
+  [269, 3, '3_6', 'p-e2d649050448'],
+  [272, 1, '1_33', 'p-2db3ccf736a8'],
+  [274, 1, '1_10', 'p-8a4f47853f35'],
   [352, 1, 'ap-2', 'p-fa33ef26495e'],
   [354, 1, 'ka-1_2', 'a-propositional-logic'],
   [354, 2, 'ka-2_2', 'p-385901efbede'],

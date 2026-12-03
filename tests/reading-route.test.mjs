@@ -29,7 +29,8 @@ test('the route follows exactly the 11 author-selected destinations and keeps re
   }
   for (const label of ['Politics, Economics, The Machine', 'The Nature and Genesis of Civilizations']) {
     const step = steps.find(step => step.label === label);
-    assert.ok(original.html.includes(`<p id="${step.id}" data-passage="">`));
+    assert.ok(original.html.includes(`<h3 id="${step.id}" data-passage="">`));
+    assert.equal(original.headings.find(heading => heading.id === step.id)?.level, 3);
   }
 });
 

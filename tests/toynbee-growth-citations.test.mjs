@@ -8,7 +8,7 @@ const source = await readFile(new URL('../docs/kissinger_thesis.md', import.meta
 
 // Printed page, on-page note, marker, citation and published paragraph.
 // Checked against the page images: Internet Archive leaf = printed page + 5.
-// The first entry concludes Metaphysics; the rest belong to Growth.
+// The first entry concludes Genesis; the rest belong to Growth.
 const printed = [
   [162, 1, '"almost unimaginable rarity."', 'Vol. III. p. 272', 'p-b976f7ef8b94'],
   [163, 1, 'as an illustration.', 'Vol. III. p. 3', 'p-ec248043850d'],
@@ -45,7 +45,7 @@ test('Growth cites its twenty printed notes instead of reusing Genesis citations
     const scan = citationScans[note.references[0].id];
     assert.deepEqual([scan.page, scan.number, scan.leaf], [page, number, page + 5], where);
     assert.equal(note.references[0].passageId, passageId, where);
-    assert.ok(note.references[0].section.endsWith(index ? 'The Growth of Civilizations' : 'Metaphysics'), where);
+    assert.ok(note.references[0].section.endsWith(index ? 'The Growth of Civilizations' : 'The Nature and Genesis of Civilizations'), where);
     const oldId = 'fnref' + (128 + index) + ':1';
     const newId = 'fnref' + (386 + index);
     assert.equal(note.references[0].id, newId, where);

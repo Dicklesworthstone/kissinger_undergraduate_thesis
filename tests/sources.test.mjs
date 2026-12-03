@@ -24,7 +24,7 @@ test('published source catalog retains every original note, citation, and valid 
     assert.equal((html.match(/data-source-reference>/g) || []).length, references);
     assert.equal((html.match(/class="source-unlinked"/g) || []).length, original.filter((note) => !note.linked).length);
     assert.doesNotMatch(html, /class="source-card"[^>]*\bhidden\b/, 'Every note remains readable without JavaScript');
-    assert.equal(Object.keys(catalog.citationScans).length, 185);
+    assert.equal(Object.keys(catalog.citationScans).length, 195);
     for (const [id, scan] of Object.entries(catalog.citationScans)) {
       assert.ok(html.includes(`href="kissinger_thesis.html#${encodeURIComponent(id)}" data-source-reference>Open reference</a> · <a href="${scan.url}"`));
     }

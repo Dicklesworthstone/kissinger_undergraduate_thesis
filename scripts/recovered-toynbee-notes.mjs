@@ -173,6 +173,31 @@ const genesisLabels = new Map([
   ['to-32_2', 'to-32'], ['to-34_2', 'to-34'], ['to-35_2', 'to-35'],
 ]);
 
+// Printed pp. 260–272: nine Introduction and metaphysics citations had reused
+// later Kant notes. The existing unlinked definitions serve both the canonical
+// text and its transcription variant. Retain each occurrence's published link.
+const kantIntroductionNotes = new Set([
+  '1_34', '2_17', '1_37', '2_20', '1_38', '1_39', '2_21', '3_6', '1_33',
+]);
+const kantIntroductionSlots = [
+  ['1_10', '2_7', '3_2'], ['1_26', '2_15', '3_4'],
+];
+const kantIntroductionSkipped = new Map([
+  ['1_8', 1], ['2_5', 1], ['1_10', 4], ['2_7', 2], ['3_2', 1],
+  ['1_24', 1], ['2_13', 1], ['1_26', 4], ['2_15', 2], ['3_4', 1],
+]);
+const kantIntroductionReferences = new Map([
+  ['1_34:0', 'fnref245'], ['1_34:1', 'fnref266'],
+  ['2_17:0', 'fnref246'], ['2_17:1', 'fnref267'],
+  ['1_37:0', 'fnref248'], ['1_37:1', 'fnref268'],
+  ['2_20:0', 'fnref249'], ['2_20:1', 'fnref269'],
+  ['1_38:0', 'fnref248:1'], ['1_38:1', 'fnref268:1'],
+  ['1_39:0', 'fnref248:2'], ['1_39:1', 'fnref268:2'],
+  ['2_21:0', 'fnref249:1'], ['2_21:1', 'fnref269:1'],
+  ['3_6:0', 'fnref250'], ['3_6:1', 'fnref270'],
+  ['1_33:0', 'fnref248:3'], ['1_33:1', 'fnref268:3'],
+]);
+
 export function preserveRecoveredNoteLinks(md) {
   md.core.ruler.before('footnote_tail', 'published_note_coordinates', (state) => {
     const notes = state.env.footnotes;
@@ -188,6 +213,7 @@ export function preserveRecoveredNoteLinks(md) {
     const genesis = notes.refs[':to-29_2'] >= 0 ? genesisLabels : new Map();
     const reassigned = new Map([...spengler, ...kant, ...genesis]);
     const breakdown = notes.refs[':to-p184-1'] >= 0;
+    const kantIntroduction = [...kantIntroductionNotes].every(label => notes.refs[':' + label] >= 0);
     const slots = new Set();
     for (const {label} of notes.list) {
       // On p. 359 the printed Stebbing citations reverse two published
@@ -205,6 +231,12 @@ export function preserveRecoveredNoteLinks(md) {
         for (const previous of spenglerPoliticsSlots) slots.add(previous);
         continue;
       }
+      if (kantIntroduction && kantIntroductionNotes.has(label)) continue;
+      const kantSlots = kantIntroduction && kantIntroductionSlots.find(group => group.includes(label));
+      if (kantSlots) {
+        for (const previous of kantSlots) slots.add(previous);
+        continue;
+      }
       if (!previousReferences.has(label) && !addedNotes.has(label) && !laterNotes.has(label) && !growthAddedNotes.has(label) && !continuationReferences.has(label) && !appendix.has(label)) {
         slots.add(displacedSecond.get(label) || growth.get(label) || reassigned.get(label) || label);
       }
@@ -217,6 +249,7 @@ export function preserveRecoveredNoteLinks(md) {
     if (breakdown) for (const label of toynbeeBreakdownNotes) slots.add(label);
     for (const label of pseudoMorphosis.keys()) slots.add(label);
     for (const label of genesis.keys()) slots.add(label);
+    if (kantIntroduction) for (const label of kantIntroductionNotes) slots.add(label);
     const positions = new Map([...slots].map((label, index) => [label, index]));
     const ordered = [...notes.list].sort((a, b) => positions.get(a.label) - positions.get(b.label));
     const aliases = new Map([...previousReferences, ...continuationReferences, ...(breakdown ? disintegrationAliases : [])]);
@@ -228,7 +261,7 @@ export function preserveRecoveredNoteLinks(md) {
     for (const [newLabel, oldLabel] of growth) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
     for (const [newLabel, oldLabel] of appendix) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
     for (const [newLabel, oldLabel] of displacedSecond) aliases.set(newLabel, 'fnref' + (positions.get(oldLabel) + 1) + ':1');
-    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set([...growth.values(), ...appendix.values(), ...displacedSecond.values(), ...(breakdown ? ['to-1_2'] : [])]), politics, genesis: !!genesis.size };
+    state.env.publishedNotes = { positions, aliases, displaced: new Set(reassigned.values()), skippedSecond: new Set([...growth.values(), ...appendix.values(), ...displacedSecond.values(), ...(breakdown ? ['to-1_2'] : [])]), politics, genesis: !!genesis.size, kantIntroduction };
     notes.list = ordered;
     for (const [index, note] of ordered.entries()) notes.refs[':' + note.label] = index;
     for (const definition of state.env.sourceNoteDefinitions) {
@@ -285,6 +318,7 @@ export function preserveRecoveredNoteLinks(md) {
         if (history.skippedSecond.has(reference.meta.label) && reference.meta.subId >= 1) reference.meta.subId++;
         if (history.politics && spenglerPoliticsSkippedFirst.has(reference.meta.label)) reference.meta.subId++;
         if (history.politics && reference.meta.label === 'sp-14' && reference.meta.subId >= 2) reference.meta.subId++;
+        if (history.kantIntroduction) reference.meta.subId += kantIntroductionSkipped.get(reference.meta.label) || 0;
       }
     }
   });
@@ -302,7 +336,8 @@ export function preserveRecoveredNoteLinks(md) {
     const firstOccurrence = history?.displaced.has(reference.label) ? 1 : 0;
     const previous = reference.subId === firstOccurrence && history?.aliases.get(reference.label);
     const additional = history?.politics ? spenglerPoliticsReferences.get(reference.label + ':' + reference.subId) || [] : [];
-    const alias = [...(previous ? [previous] : []), ...additional].map(id => '<span id="' + id + '" aria-hidden="true"></span>').join('');
+    const kantIntroductionAlias = history?.kantIntroduction && kantIntroductionReferences.get(reference.label + ':' + reference.subId);
+    const alias = [...(previous ? [previous] : []), ...additional, ...(kantIntroductionAlias ? [kantIntroductionAlias] : [])].map(id => '<span id="' + id + '" aria-hidden="true"></span>').join('');
     return alias + original(tokens, idx, options, env, renderer);
   };
 }
