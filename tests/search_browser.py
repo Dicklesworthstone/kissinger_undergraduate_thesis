@@ -5,6 +5,8 @@ Uses the same local-only browser fixture as browser_smoke.py. Tests with
 page routes block service workers so every mocked request reaches the fixture.
 """
 
+import json
+from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 import unittest
 
@@ -108,11 +110,63 @@ class EditionSearchTests(unittest.TestCase):
                 expect(thesis.get_by_role("link")).to_have_count(8)
                 retry = page.get_by_role("button", name="Retry Generated summary and questions")
                 expect(retry).to_be_visible()
+                expect(page.locator("[data-search-download]")).to_be_hidden()
                 retry.click()
                 expect(page.locator(".edition-results section").last.get_by_role("link")).to_have_count(8)
                 expect(thesis.get_by_role("link")).to_have_count(8)
                 expect(page.locator("#edition-search [role=status]")).not_to_contain_text("Could not load")
+                expect(page.locator("[data-search-download]")).to_be_visible()
                 self.assertEqual(len(attempts), 2)
+
+    def test_download_full_matching_passages_for_the_active_search(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                page.goto(self.urls[mode] + "index.html?q=Kant&private=omitted")
+                offers = page.locator("[data-search-download]")
+                expect(offers).to_be_visible()
+                expect(page.locator(".edition-results section").first.get_by_role("link")).to_have_count(8)
+
+                def download(label):
+                    with page.expect_download() as pending:
+                        offers.get_by_role("button", name="Download " + label).click()
+                    return Path(pending.value.path()).read_text()
+
+                packet = json.loads(download("JSON"))
+                self.assertEqual(packet["query"], "Kant")
+                self.assertEqual(packet["mode"], "phrase")
+                groups = packet["documents"]
+                self.assertEqual([group["documentId"] for group in groups], ["thesis", "outline", "summary"])
+                self.assertEqual([group["generated"] for group in groups], [False, True, True])
+                self.assertEqual(sum(len(group["passages"]) for group in groups), packet["passageCount"])
+                expect(page.locator("#edition-search [role=status]")).to_contain_text(str(packet["passageCount"]) + " matching passages")
+                self.assertGreater(len(groups[0]["passages"]), 8)
+                markdown = download("Markdown")
+                for group in groups:
+                    self.assertIn(group["title"], markdown)
+                    passage = group["passages"][-1]
+                    url = urlsplit(passage["url"])
+                    self.assertEqual(url.hostname, "dicklesworthstone.github.io")
+                    self.assertEqual(parse_qs(url.query), {"q": ["Kant"]})
+                    self.assertIn(passage["url"], markdown)
+                    # The outline uses astral bullets. Check the exact DOM offsets
+                    # as UTF-16 code units, including the extra unit in each bullet.
+                    self.assertIn("UTF-16", packet["offsets"])
+                    encoded = passage["text"].encode("utf-16-le")
+                    for position in passage["ranges"]:
+                        match = encoded[2 * position["start"]:2 * position["end"]].decode("utf-16-le")
+                        self.assertEqual(match, position["match"])
+                        self.assertEqual(match.lower(), "kant")
+                page.locator("#edition-phrase").fill("freedom necessity")
+                expect(offers).to_be_hidden()
+                page.locator("#edition-mode").select_option("all")
+                page.locator("select[name=document]").select_option("thesis")
+                expect(offers).to_be_visible()
+                filtered = json.loads(download("JSON"))
+                self.assertEqual(filtered["query"], "freedom necessity")
+                self.assertEqual(filtered["mode"], "all")
+                self.assertEqual([group["documentId"] for group in filtered["documents"]], ["thesis"])
+                page.locator("[data-search-clear]").click()
+                expect(offers).to_be_hidden()
 
     def test_map_uses_the_same_quote_normalization(self):
         filename = browser_smoke.PREFIX + "mindmap.html"

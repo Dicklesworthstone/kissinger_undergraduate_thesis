@@ -19,3 +19,5 @@
 .edition-results a span { display: block; font-size: .8rem; font-weight: 650; }
 .edition-results mark { background: #fef08a; color: #292524; }
 .edition-results button { padding: .6rem 0; text-decoration: underline; }
+.edition-download { margin-top: .75rem; padding: .8rem 1rem; border: 1px solid #94a3b877; border-radius: .5rem; font-size: .875rem; }
+.edition-download button { min-height: 2.75rem; margin-right: 1rem; text-decoration: underline; text-underline-offset: .2em; font-weight: 600; }

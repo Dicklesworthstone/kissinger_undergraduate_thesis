@@ -144,6 +144,11 @@
         </form>
         <p id="edition-search-help">Exact phrase finds the words together. All words and Any word match space-separated terms anywhere in a passage, including within longer words. Matches ignore capitalization and typographic quote or dash differences; punctuation stays literal. Copy this page’s address to share the query and filters.</p>
         <p role="status"></p>
+        <div class="edition-download" data-search-download hidden>
+          <p>Download all matching passages, including results beyond the previews. JSON includes the position of each match.</p>
+          <button type="button" data-format="md">Download Markdown</button>
+          <button type="button" data-format="json">Download JSON</button>
+        </div>
         <div class="edition-results"></div>
       </section>
 

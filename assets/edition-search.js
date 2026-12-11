@@ -10,6 +10,7 @@
   const documentInput = form.elements.document;
   const status = panel.querySelector('[role="status"]');
   const results = panel.querySelector('.edition-results');
+  const downloads = panel.querySelector('[data-search-download]');
   const clear = panel.querySelector('[data-search-clear]');
   const sources = [...document.querySelectorAll('a[data-search-source]')];
   const documents = new Map();
@@ -67,6 +68,75 @@
     return documents.get(source.href);
   }
 
+  const published = 'https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/';
+
+  function passageURL(source, row, query, mode, canonical = false) {
+    const url = canonical ? new URL(source.getAttribute('href'), published) : new URL(source.href);
+    url.searchParams.set('q', query);
+    if (mode !== 'phrase') url.searchParams.set('mode', mode);
+    url.hash = encodeURIComponent(row.id);
+    return url.href;
+  }
+
+  function concordance({ query, mode, documentId, states }) {
+    const groups = states.map(({ source, hits }) => ({
+      documentId: source.dataset.searchDocument,
+      title: source.dataset.searchSource,
+      generated: source.dataset.searchDocument !== 'thesis',
+      passages: hits.map(({ row, ranges }) => ({
+        anchor: row.id, section: row.section, text: row.text,
+        url: passageURL(source, row, query, mode, true),
+        ranges: ranges.map(({ start, end }) => ({ start, end, match: row.text.slice(start, end) })),
+      })),
+    }));
+    return {
+      format: 'kissinger-search-concordance', version: 1, query, mode, documentId,
+      passageCount: groups.reduce((sum, group) => sum + group.passages.length, 0),
+      offsets: 'UTF-16 code units in normalized passage text, zero-based start and exclusive end',
+      documents: groups,
+    };
+  }
+
+  function markdownConcordance(data) {
+    const escape = text => text.replace(/([\\`*_{}\[\]<>#!|~&])/gu, '\\$1');
+    const labels = { phrase: 'Exact phrase', all: 'All words', any: 'Any word' };
+    const lines = ['# The Meaning of History — Search results', '',
+      labels[data.mode] + ' · “' + escape(data.query) + '” · ' + data.passageCount +
+        (data.passageCount === 1 ? ' matching passage' : ' matching passages'), '',
+      'Passages use the searchable text of the web edition, with whitespace normalized. Follow each link for the original context and formatting.', ''];
+    for (const group of data.documents) {
+      lines.push('## ' + escape(group.title) + ' (' + group.passages.length + ')', '',
+        group.generated ? 'Generated study aid.' : 'Henry A. Kissinger, The Meaning of History, undergraduate thesis.', '');
+      for (const [index, passage] of group.passages.entries()) {
+        lines.push('### [' + (index + 1) + '. ' + escape(passage.section || 'Document') + '](<' + passage.url + '>)', '',
+          '> ' + escape(passage.text), '');
+      }
+    }
+    return lines.join('\n');
+  }
+
+  function downloadResults(snapshot, format) {
+    const data = concordance(snapshot);
+    const json = format === 'json';
+    const content = json ? JSON.stringify(data, null, 2) + '\n' : markdownConcordance(data);
+    const url = URL.createObjectURL(new Blob([content], { type: json ? 'application/json' : 'text/markdown;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'kissinger-search-results.' + (json ? 'json' : 'md');
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  function offerDownload(snapshot) {
+    downloads.hidden = !snapshot;
+    downloads.onclick = snapshot ? event => {
+      const button = event.target.closest('button[data-format]');
+      if (button && snapshot.version === generation) downloadResults(snapshot, button.dataset.format);
+    } : null;
+  }
+
   function showGroup(source, hits, group, query, mode) {
     group.replaceChildren();
     group.hidden = !hits.length;
@@ -83,11 +153,7 @@
         const { row, ranges } = hits[shown];
         const item = document.createElement('li');
         const link = document.createElement('a');
-        const url = new URL(source.href);
-        url.searchParams.set('q', query);
-        if (mode !== 'phrase') url.searchParams.set('mode', mode);
-        url.hash = row.id;
-        link.href = url.href;
+        link.href = passageURL(source, row, query, mode);
         const location = document.createElement('span');
         location.textContent = row.section || 'Document';
         link.append(location);
@@ -140,6 +206,7 @@
     const mode = core.normalizeMode(modeInput?.value);
     const documentId = cleanDocument(documentInput?.value);
     activeSearch = { query, mode, documentId };
+    offerDownload(null);
     input.value = query;
     if (writeHistory) updateURL(query, mode, documentId);
     results.replaceChildren();
@@ -159,6 +226,8 @@
       const total = states.reduce((count, state) => count + state.count, 0);
       const pending = states.filter(state => state.pending);
       const failed = states.filter(state => state.failed);
+      // Do not offer a partial concordance or retain a previous query during retries.
+      offerDownload(total && !pending.length && !failed.length ? { version, query, mode, documentId, states } : null);
       const count = total + (total === 1 ? ' matching passage' : ' matching passages');
       status.textContent = count + ' for “' + query + '”.' +
         (pending.length ? ' Still searching ' + pending.map(state => state.source.dataset.searchSource).join(', ') + '…' : '') +
@@ -175,10 +244,11 @@
         if (version !== generation) return;
         const hits = [];
         for (const row of rows) {
-          const ranges = core.findQueryRanges(row.text, needle, row.prepared);
+          const ranges = core.findQueryRanges(row.text, needle, row.prepared, row.text.length);
           if (ranges.length) hits.push({ row, ranges });
         }
         state.count = hits.length;
+        state.hits = hits;
         showGroup(state.source, hits, state.group, query, mode);
       } catch (_) {
         if (version !== generation) return;
@@ -217,6 +287,7 @@
   input.addEventListener('input', () => {
     generation++;
     activeSearch = null;
+    offerDownload(null);
     status.textContent = '';
     results.replaceChildren();
     if (clear) clear.hidden = !input.value;
