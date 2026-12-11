@@ -112,6 +112,7 @@ html.reader-enhanced #reader [id] { scroll-margin-top: 0; }
 .reader-saved-passage :focus-visible { outline: 3px solid var(--reader-ui-accent); outline-offset: 3px; }
 .reader-passage-bookmarks { margin-bottom: 1.25rem; padding: .85rem; border: 1px solid var(--reader-ui-border); border-radius: .6rem; }
 .reader-passage-bookmarks select { max-width: 100%; }
+#readerQuoteRecovery .reader-result-snippet { max-height: 14rem; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 #readerPassageBookmarkRead { margin-top: .65rem; }
 .reader-notebook-controls { margin-top: .75rem; }
 .reader-notebook-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin: 1rem 0; }

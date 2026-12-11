@@ -584,7 +584,7 @@ class NotebookTests(unittest.TestCase):
             mode = next(mode for mode, origin in self.urls.items() if route.request.url.startswith(origin))
             directory = smoke.ROOT / "docs" if mode == "docs" else smoke.ROOT
             word = "liberty" if state["changed"] else "freedom"
-            fixture = ('<p id="quote-fixture-first">' + 'Before '.ljust(1200, 'x') +
+            fixture = ('<p id="quote-fixture-first">' + 'Before '.ljust(1200, 'x') + state.get("insertion", "") +
                        '<em>' + word + '</em><sup class="footnote-ref"><a href="#fn1">321</a></sup>' +
                        ' and <strong>responsibility</strong><span data-reader-exclude>GENERATED UI</span> remain.</p>' +
                        '<p data-reader-exclude>GENERATED CHAPTER NAVIGATION</p>' +
@@ -802,6 +802,69 @@ class NotebookTests(unittest.TestCase):
             expect(page.locator(".reader-bookmarks > li")).to_have_count(1)
             expect(page.locator(".reader-bookmark-saved-note")).to_have_text("Second note")
 
+    def test_review_and_save_shifted_quotation_without_replacing_the_original(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=(mode == "docs"), service_workers="block") as (page, _):
+                state = self.install_quotation_fixture(page)
+                self.visit(page, mode, fragment="#quote-fixture-first")
+                self.select_fixture_quotation(page)
+                page.locator("#readerBookmarksToggle").click()
+                page.locator("#readerBookmarkName").fill("Private quotation title")
+                page.locator("#readerBookmarkNote").fill("Private saved note")
+                page.locator("#readerBookmarkSave").click()
+                records = """() => Object.keys(localStorage).filter(k => k.startsWith('reader:bookmark:quote:'))
+                    .map(k => JSON.parse(localStorage.getItem(k)))"""
+                expect(page.locator(".reader-bookmarks a")).to_have_count(1)
+                original, = page.evaluate(records)
+                page.locator(".reader-bookmarks a").click()
+                old_url = page.url
+                state["insertion"] = "Corrected introduction. "
+                page.reload()
+                expect(page.locator("#readerAnnounce")).to_contain_text("no longer matches")
+                page.locator("#readerNotebookToggle").click()
+                page.locator(".reader-bookmarks a").click()
+                panel = page.locator("#readerQuoteRecovery")
+                expect(panel).to_be_visible()
+                expect(panel).to_contain_text(state["insertion"].strip())
+                expect(panel.locator("mark")).to_have_text("freedom and responsibility remain. A second paragraph.")
+                link = panel.locator("a").evaluate("a => a.href")
+                self.assertNotEqual(link, old_url)
+                self.assertNotIn("Private", link)
+                self.assertEqual(page.evaluate(records), [original])
+                save = page.locator("#readerQuoteRecoverySave")
+                page.locator("#readerBookmarkNote").fill("Unsaved draft")
+                expect(save).to_be_disabled()
+                page.locator("#readerBookmarkNote").fill(original["note"])
+                expect(save).to_be_enabled()
+
+                # The original selectors must not silently skip new prose
+                # inserted between two otherwise unique matching passages.
+                page.evaluate("""() => document.getElementById('quote-fixture-second')
+                    .insertAdjacentHTML('beforebegin', '<p id="inserted">Intervening text.</p>')""")
+                save.click()
+                expect(page.locator("#readerBookmarksDialog > .reader-dialog-body > [role=status]")).to_contain_text("text changed")
+                self.assertEqual(page.evaluate(records), [original])
+                page.locator("#inserted").evaluate("el => el.remove()")
+                page.locator(".reader-bookmarks a").click()
+                save.click()
+                expect(page.locator(".reader-bookmarks a")).to_have_count(2)
+                expect(panel).to_be_hidden()
+                saved = page.evaluate(records)
+                self.assertIn(original, saved)
+                copy, = [record for record in saved if record != original]
+                self.assertEqual(copy["name"], original["name"])
+                self.assertEqual(copy["note"], original["note"])
+                self.assertNotEqual(copy["quote"]["id"], original["quote"]["id"])
+                self.assertEqual(copy["quote"]["parts"][0]["start"], 1200 + len(state["insertion"]))
+                self.assertEqual([p["exact"] for p in copy["quote"]["parts"]],
+                                 [p["exact"] for p in original["quote"]["parts"]])
+                page.goto(link)
+                expect(page.locator("#readerAnnounce")).to_have_text("Saved quotation located.")
+                self.assertTrue(page.evaluate("CSS.highlights.has('reader-saved-quote')"))
+                page.goto(old_url)
+                expect(page.locator("#readerAnnounce")).to_contain_text("no longer matches")
+                self.assertEqual(len(page.evaluate(records)), 2)
+
     def test_changed_quotation_is_retained_without_rebinding(self):
         with self.page("root", service_workers="block") as (page, _):
             state = self.install_quotation_fixture(page)
@@ -820,6 +883,8 @@ class NotebookTests(unittest.TestCase):
             page.locator(".reader-bookmarks a").click()
             expect(page.locator("#readerBookmarksDialog")).to_be_visible()
             page.get_by_role("button", name="Edit bookmark: Preserved quotation", exact=True).click()
+            expect(page.locator("#readerQuoteRecovery")).to_contain_text("No single exact match")
+            expect(page.locator("#readerQuoteRecoverySave")).to_be_hidden()
             expect(page.locator(".reader-bookmark-quotation")).to_contain_text("freedom")
             expect(page.locator("#readerBookmarkNote")).to_have_value("Keep my source text and notes.")
             page.locator("#readerBookmarkNote").fill("Updated notes on the unavailable quote.")

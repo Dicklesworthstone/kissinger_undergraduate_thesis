@@ -63,6 +63,36 @@ test('selectors resolve exact text at the original anchor and never search for r
     { anchor: 'missing', start: 0, exact: 'Another paragraph', prefix: '', suffix: '' }] }, lookup), null);
 });
 
+test('recovery suggests separate exact selectors only for unique matches in every original passage', () => {
+  const { suggestQuotation, sharedSelector } = commonJS.exports;
+  const source = quotation().quote;
+  source.parts.push({ anchor: 'p-two', start: 0, exact: '雪 and café', prefix: '', suffix: '.' });
+  const original = JSON.stringify(source);
+  const blocks = new Map([['p-one', { text: 'Revised text '.repeat(4) + 'freedom here' }],
+    ['p-two', { text: '雪 and café. Additional context.' }]]);
+  const find = () => suggestQuotation(source, anchor => blocks.get(anchor));
+  const match = find();
+  assert.equal(match.parts[0].start, 52);
+  assert.equal(match.parts[0].prefix.length, 32);
+  assert.equal(match.parts[1].suffix, '. Additional context.');
+  assert.equal(quoteText(match), quoteText(source));
+  assert.notEqual(sharedSelector(match.parts), sharedSelector(source.parts));
+  assert.equal(resolveQuoteParts(match, anchor => blocks.get(anchor)).length, 2);
+  assert.equal(resolveQuoteParts(source, anchor => blocks.get(anchor)), null);
+  assert.equal(suggestQuotation(match, anchor => blocks.get(anchor)), null, 'Already valid');
+  for (const text of ['雪 and cafe.', '雪 and café, then 雪 and café', 'Different wording']) {
+    blocks.set('p-two', { text });
+    assert.equal(find(), null, text);
+  }
+  blocks.delete('p-two');
+  blocks.set('other', { text: '雪 and café.' });
+  assert.equal(find(), null);
+  assert.equal(JSON.stringify(source), original);
+  const overlapping = quotation().quote;
+  overlapping.parts[0].exact = 'aba';
+  assert.equal(suggestQuotation(overlapping, () => ({ text: 'ababa' })), null);
+});
+
 test('invalid quotation imports reject the whole backup and keep local notes untouched', () => {
   const storage = memoryStorage(); writeBookmark(storage, plain());
   const before = JSON.stringify(collectBookmarks(storage)), part = quotation().quote.parts[0];

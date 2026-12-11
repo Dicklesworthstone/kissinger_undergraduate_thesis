@@ -309,9 +309,9 @@
     };
   }
 
-  function captureQuotation(reader, range, blockSelector) {
+  function captureQuotation(reader, range, blockSelector, snapshot) {
     if (!range || range.collapsed || !reader.contains(range.startContainer) || !reader.contains(range.endContainer)) return null;
-    const { blocks, ordered } = quotationBlocks(reader, blockSelector);
+    const { blocks, ordered } = snapshot || quotationBlocks(reader, blockSelector);
     const parts = [];
     let characters = 0;
     for (const chunk of ordered) {
@@ -472,6 +472,45 @@
     const split = ranges.some((range, i) => i && ranges[i - 1].compareBoundaryPoints(0, range) >= 0);
     if (split && !followsTranscriptionOrder(reader, blocks, ordered, ranges)) return null;
     return { ranges, node: resolved[0].block.node, split };
+  }
+
+  // Suggestions never participate in normal link resolution or scan citations.
+  // Only the reader can accept a new location, as a separate notebook entry.
+  function suggestQuotation(quote, lookup) {
+    if (!validQuote(quote, quote?.parts?.[0]?.anchor)) return null;
+    const parts = [];
+    for (const { anchor, exact } of quote.parts) {
+      const text = lookup(anchor)?.text;
+      if (typeof text !== 'string') return null;
+      const start = text.indexOf(exact);
+      // Count overlapping occurrences too. Even a very close second match
+      // makes it unsafe to choose one on behalf of the reader.
+      if (start < 0 || text.indexOf(exact, start + 1) !== -1) return null;
+      const end = start + exact.length;
+      parts.push({ anchor, start, exact, prefix: text.slice(Math.max(0, start - quoteContextLength), start),
+        suffix: text.slice(end, end + quoteContextLength) });
+    }
+    const candidate = { id: quote.id, parts };
+    return validQuote(candidate, parts[0].anchor) && !sameQuotation(quote, candidate) ? candidate : null;
+  }
+
+  function recoverableQuotation(reader, quote, blockSelector, snapshot = quotationBlocks(reader, blockSelector)) {
+    const candidate = suggestQuotation(quote, anchor => snapshot.blocks.get(anchor));
+    if (!candidate) return null;
+    const found = quotationRanges(reader, candidate, blockSelector, snapshot);
+    if (!found || found.split) return null;
+    // An edit between two matching pieces could turn them into a different
+    // quotation. Recapture the entire span, including all intervening prose.
+    const span = found.ranges[0].cloneRange();
+    const last = found.ranges[found.ranges.length - 1];
+    span.setEnd(last.endContainer, last.endOffset);
+    try {
+      const parts = captureQuotation(reader, span, blockSelector, snapshot);
+      return parts && sameQuotation(candidate, { id: quote.id, parts }) ? candidate : null;
+    } catch (_) {
+      // A new intervening block can exceed the quotation capture limits.
+      return null;
+    }
   }
 
   function nextBookmarkTimestamp(previous, now = Date.now()) {
@@ -1544,6 +1583,22 @@
     const bookmarkScan = element('details', 'reader-bookmark-scan');
     bookmarkScan.hidden = true;
     const bookmarkExcerpt = element('blockquote', 'reader-bookmark-excerpt');
+    const recoveryPanel = element('section', 'reader-passage-bookmarks');
+    recoveryPanel.id = 'readerQuoteRecovery';
+    recoveryPanel.hidden = true;
+    const recoveryTitle = element('h3', '', 'Review the current wording');
+    recoveryTitle.id = 'readerQuoteRecoveryTitle';
+    recoveryPanel.setAttribute('aria-labelledby', recoveryTitle.id);
+    const recoveryText = element('p', 'reader-status');
+    const recoveryPreview = element('div', 'reader-result-snippet');
+    const recoveryActions = element('div', 'reader-bookmark-actions');
+    const previewRecovery = element('a', 'reader-tool-button', 'Read match in a new tab');
+    previewRecovery.target = '_blank';
+    previewRecovery.rel = 'noopener noreferrer';
+    const saveRecovery = button('Save linked copy', 'readerQuoteRecoverySave');
+    recoveryActions.append(previewRecovery, saveRecovery);
+    recoveryPanel.append(recoveryTitle, recoveryText, recoveryPreview, recoveryActions);
+    let recoveryCandidate = null;
     const bookmarkLabel = element('label', 'reader-field-label', 'Bookmark name (optional)');
     const bookmarkName = element('input', 'reader-input');
     bookmarkName.id = bookmarkLabel.htmlFor = 'readerBookmarkName';
@@ -1678,7 +1733,7 @@
     const passageBookmarkRead = element('a', 'reader-tool-button');
     passageBookmarkRead.id = 'readerPassageBookmarkRead';
     passageBookmarks.append(passageBookmarksTitle, passageBookmarksStatus, passageBookmarkLabel, passageBookmarkChoice, passageBookmarkRead);
-    bookmarks.body.append(passageBookmarks, element('h3', '', 'Current passage or quotation'), bookmarkSection, bookmarkExcerpt, bookmarkScan,
+    bookmarks.body.append(passageBookmarks, element('h3', '', 'Current passage or quotation'), bookmarkSection, bookmarkExcerpt, bookmarkScan, recoveryPanel,
       bookmarkLabel, bookmarkName, bookmarkNoteLabel, bookmarkNote, bookmarkActions, bookmarkStatus, manualLink, manualCitation, bookmarkConflictPanel,
       element('h3', '', 'Saved notebook'), notebookControls, bookmarkList, notebookMore, notebookTools);
     let currentPassage;
@@ -1859,6 +1914,64 @@
       bookmarkScan.append(list);
     }
 
+    function showQuoteRecovery(record, snapshot) {
+      recoveryCandidate = null;
+      recoveryPanel.hidden = !snapshot;
+      recoveryPreview.replaceChildren();
+      previewRecovery.removeAttribute('href');
+      if (!snapshot) return;
+      recoveryCandidate = recoverableQuotation(reader, record.quote, blockSelector, snapshot);
+      recoveryActions.hidden = !recoveryCandidate;
+      if (!recoveryCandidate) {
+        recoveryText.textContent = 'No single exact match was found across the original passages. Select the wording again in the reader to save a separate quotation.';
+        return;
+      }
+      recoveryText.textContent = 'The same words appear once in the original passages. Check the surrounding text below. Save any edits first, then save a separate copy with your name and notes. The original entry will stay in your notebook.';
+      const parts = recoveryCandidate.parts;
+      recoveryPreview.append(parts[0].prefix, element('mark', '', quoteText(recoveryCandidate)), parts[parts.length - 1].suffix);
+      previewRecovery.href = sharePath({ ...record, quote: recoveryCandidate });
+    }
+
+    saveRecovery.addEventListener('click', async () => {
+      const original = bookmarkBase, candidate = recoveryCandidate;
+      if (!candidate || !original?.quote || saveRecovery.disabled) return;
+      const key = bookmarkKey(original);
+      const reviewing = () => recoveryCandidate === candidate && !bookmarkDrafts.has(key);
+      pendingBookmarks.add(key);
+      updateSaveButton();
+      try {
+        const result = await mutateNotebook(() => {
+          const { previous, fromBackingStore } = mutationBookmark(storage, original);
+          if (!reviewing() || fromBackingStore || !sameBookmarkVersion(previous, original)) {
+            throw new Error('The saved quotation or your edits changed. Review the entry again before making a copy.');
+          }
+          const fresh = recoverableQuotation(reader, original.quote, blockSelector);
+          if (!sameQuotation(fresh, candidate)) {
+            throw new Error('The text changed during review. Reopen the entry to check the latest wording.');
+          }
+          // A second tab may have accepted this same match while we waited.
+          const existing = collectBookmarks(storage).find(item => item.documentId === documentId &&
+            item.name === original.name && item.note === original.note && item.quote &&
+            sameQuotation(item.quote, { ...fresh, id: item.quote.id }));
+          if (existing) return { copy: existing, existing: true, persisted: !storage.hasPending(bookmarkKey(existing)) };
+          const copy = { ...original, section: (passageById.get(original.anchor)?.section || '').slice(0, 500),
+            excerpt: quoteText(fresh).slice(0, 1000), quote: { ...fresh, id: quotationId() }, updatedAt: Date.now() };
+          return { copy, persisted: saveBookmark(storage, copy, null) };
+        });
+        if (reviewing()) {
+          chooseBookmark(savedQuotePassage(result.copy), bookmarks.dialog.open);
+          bookmarkStatus.textContent = (result.existing ? 'Opened the existing linked copy.' : 'Saved a linked copy.') +
+            ' Your original entry is unchanged.' + (result.persisted ? '' : ' This copy is saved for this visit only. Export a backup before leaving.');
+        }
+        refreshBookmarkList();
+      } catch (error) {
+        if (recoveryCandidate === candidate) bookmarkStatus.textContent = error.message;
+      } finally {
+        pendingBookmarks.delete(key);
+        updateSaveButton();
+      }
+    });
+
     function chooseBookmark(passage, focus = false) {
       currentPassage = passage;
       copyLink.disabled = copyCitation.disabled = bookmarkName.disabled = bookmarkNote.disabled = false;
@@ -1875,6 +1988,7 @@
       const snapshot = record.quote && record.documentId === documentId ? quotationBlocks(reader, blockSelector) : null;
       const verifiedQuotation = snapshot && quotationRanges(reader, record.quote, blockSelector, snapshot);
       showBookmarkScan(record, snapshot?.blocks, verifiedQuotation);
+      showQuoteRecovery(record, saved && !verifiedQuotation ? snapshot : null);
       bookmarkName.value = draft?.name ?? saved?.name ?? '';
       bookmarkNote.value = draft?.note ?? saved?.note ?? '';
       bookmarkStatus.textContent = draft ? 'Unsaved changes. Save this entry to keep them.' :
@@ -2066,7 +2180,12 @@
           if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           if (record.documentId !== documentId) return;
           event.preventDefault();
-          if (record.quote) openQuotation(record, bookmarks.dialog, selector);
+          if (record.quote) {
+            if (!openQuotation(record, bookmarks.dialog, selector)) {
+              clearPassageBookmarkChoice();
+              chooseBookmark(savedQuotePassage(record), true);
+            }
+          }
           else if (passage) navigateTo(passage.node, bookmarks.dialog);
           else bookmarkStatus.textContent = 'This saved anchor is no longer in this edition. Your notes remain available to edit or export.';
         });
@@ -2077,7 +2196,7 @@
           details.append(note);
         }
         if (record.documentId === documentId && record.quote && !quotationRanges(reader, record.quote, blockSelector, quoteSnapshot)) {
-          details.append(element('p', 'reader-status', quoteUnavailable()));
+          details.append(element('p', 'reader-status', quoteUnavailable() + ' Open this entry to check for a current match.'));
         } else if (record.documentId === documentId && !record.quote && !passage) details.append(element('p', 'reader-status', 'Passage unavailable in this edition; saved notes retained.'));
         const controls = element('div', 'reader-bookmark-controls');
         const edit = button('Edit');
@@ -2152,6 +2271,8 @@
       const pending = pendingBookmarks.has(key);
       const unchanged = !!previous && previous.name === record.name && previous.note === record.note;
       const retry = unchanged && storage.hasPending(key);
+      saveRecovery.disabled = pending || !unchanged || !recoveryCandidate || !sameBookmarkVersion(previous, bookmarkBase) ||
+        !!storage.changedWhilePending(key);
       bookmarkSave.disabled = pending || (unchanged && !retry);
       bookmarkSave.textContent = pending ? 'Saving…' : retry ? 'Retry saving' :
         !previous ? record.quote ? 'Save quotation' : 'Save passage' :
@@ -2390,6 +2511,7 @@
         currentPassage = null;
         bookmarkSection.textContent = 'Quotation not saved';
         bookmarkScan.hidden = true;
+        showQuoteRecovery(null, null);
         bookmarkExcerpt.textContent = '';
         bookmarkExcerpt.classList.remove('reader-bookmark-quotation');
         bookmarkName.value = bookmarkNote.value = '';
@@ -2727,7 +2849,7 @@
       notebookFormat, notebookMaxBytes, notebookMaxEntries, utf8ByteLength, serializeNotebook,
       indexNotebook, queryNotebook, indexPassageBookmarks,
       quoteMaxCharacters, quoteMaxParts, validQuote, quoteText, bookmarkKey, storedBookmark, resolveQuoteParts,
-      captureQuotation, quotationBlocks, quotationRanges, scanMatchesForSelection, sameQuotation, sharedSelector, readSharedQuotation, comparisonPath,
+      captureQuotation, quotationBlocks, quotationRanges, suggestQuotation, scanMatchesForSelection, sameQuotation, sharedSelector, readSharedQuotation, comparisonPath,
       nextBookmarkTimestamp, sameBookmarkVersion, saveBookmark, removeBookmark, withNotebookLock,
       readBookmark, writeBookmark, collectBookmarks, parseNotebook, mergeNotebook, notebookMarkdown, scanCitation, citationText };
   } else if (document.readyState === 'loading') {
