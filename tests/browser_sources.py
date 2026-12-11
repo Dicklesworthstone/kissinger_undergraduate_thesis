@@ -12,6 +12,70 @@ class SourcesTests(unittest.TestCase):
     tearDownClass = classmethod(smoke.BrowserRegressionTests.tearDownClass.__func__)
     page = smoke.BrowserRegressionTests.page
 
+    def test_identical_wording_across_filters_collections_and_static_links(self):
+        notes = json.loads((smoke.ROOT / 'sources.json').read_text())['notes']
+        matches = [note for note in notes if not note['linked'] and any(
+            other['linked'] and other['text'] == note['text'] for other in notes)]
+        self.assertEqual(len(matches), 48)
+        first = matches[0]
+        peer = next(note for note in notes if note['linked'] and note['text'] == first['text'])
+        details = '#' + first['id'] + ' .source-wording'
+
+        def download(page, selector):
+            with page.expect_download() as saved:
+                page.locator(selector).click()
+            return Path(saved.value.path()).read_text()
+
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                page.goto(self.urls[mode] + 'sources.html')
+                wording = page.locator('#sources-wording')
+                page.locator('#sources-references').select_option('unlinked')
+                wording.select_option('cited')
+                expect(page.locator('#sources-status')).to_contain_text('48 source notes match')
+                self.assertIn('wording=cited', page.url)
+                page.evaluate('dispatchEvent(new Event("beforeprint"))')
+                expect(page.locator('.source-card:visible .source-wording[open]')).to_have_count(48)
+                page.evaluate('dispatchEvent(new Event("afterprint"))')
+                expect(page.locator('.source-wording[open]')).to_have_count(0)
+                expect(page.locator('.source-card:visible')).to_have_count(40)
+
+                packet = json.loads(download(page, '#sources-export-json'))
+                self.assertEqual(packet['filters']['wording'], 'cited')
+                self.assertEqual([note['id'] for note in packet['notes']], [note['id'] for note in matches])
+                self.assertTrue(all(not note['references'] for note in packet['notes']))
+                cited = next(other for other in packet['notes'][0]['sameWording'] if other['linked'])
+                self.assertEqual(cited['id'], peer['id'])
+                self.assertEqual(cited['label'], peer['label'])
+                page.locator('#sources-collection-add-matching').click()
+                collection = json.loads(download(page, '#sources-collection-json'))
+                self.assertEqual(collection['notes'], packet['notes'])
+                for button in ['#sources-export-markdown', '#sources-collection-markdown']:
+                    markdown = download(page, button)
+                    self.assertIn(cited['catalogUrl'], markdown)
+                    self.assertEqual(markdown.count('### Other notes with identical wording'), 48)
+                    self.assertNotIn('### Explicit citing passages', markdown)
+
+                page.locator(details + ' summary').click()
+                page.locator(details + ' a[data-wording-linked="true"]').first.click()
+                expect(page.locator('#' + peer['id'])).to_be_focused()
+                expect(wording).to_have_value('all')
+                page.go_back()
+                expect(wording).to_have_value('cited')
+                expect(page.locator('#sources-references')).to_have_value('unlinked')
+                page.locator('#sources-clear').click()
+                wording.select_option('repeated')
+                expect(page.locator('#sources-status')).to_contain_text('182 source notes match')
+                wording.select_option('unique')
+                expect(page.locator('#sources-status')).to_contain_text('370 source notes match')
+                expect(page.locator('.source-card:visible .source-wording')).to_have_count(0)
+                self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 391)
+            with self.subTest(mode=mode, static=True), self.page(mode, javascript=False) as (page, _):
+                page.goto(self.urls[mode] + 'sources.html#' + first['id'])
+                page.locator(details + ' summary').click()
+                page.locator(details + ' a[data-wording-linked="true"]').first.click()
+                expect(page.locator(':target')).to_have_attribute('id', peer['id'])
+
     def test_compare_keeps_matched_and_short_printed_notes_in_context(self):
         catalog = json.loads((smoke.ROOT / 'sources.json').read_text())
         matched = next(note for note in catalog['notes'] if catalog['scanMatches'].get(note['id']))

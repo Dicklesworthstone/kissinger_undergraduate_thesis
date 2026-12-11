@@ -44,6 +44,28 @@
     };
   }
 
+  const wordingNames = { repeated: 'Repeated wording', cited: 'Same wording as another cited note', unique: 'Unique wording' };
+  const wordingMatches = (peers, value) => value === 'all' ||
+    (value === 'repeated' && peers.length > 0) ||
+    (value === 'cited' && peers.some(peer => peer.linked)) ||
+    (value === 'unique' && !peers.length);
+
+  // Only exact, complete groups from this catalog can supply related entries.
+  // Older catalog versions did not publish wording metadata.
+  function wordingIndex(catalog) {
+    if (catalog.wordingGroups === undefined) return new Map();
+    const groups = new Map();
+    for (const note of catalog.notes) {
+      if (typeof note.text !== 'string') throw catalogChanged();
+      if (!note.text.trim()) continue;
+      if (!groups.has(note.text)) groups.set(note.text, []);
+      groups.get(note.text).push(note);
+    }
+    const expected = [...groups.values()].filter(group => group.length > 1).map(group => group.map(note => note.id));
+    if (JSON.stringify(catalog.wordingGroups) !== JSON.stringify(expected)) throw catalogChanged();
+    return groups;
+  }
+
   function createPacket(catalog, selection, filters = {}, exportedAt = new Date().toISOString()) {
     if (catalog?.version !== 1 || catalog.document !== 'thesis' || !Array.isArray(catalog.notes) ||
         !Array.isArray(selection) || !selection.length) throw catalogChanged();
@@ -52,6 +74,9 @@
       if (!note || typeof note.id !== 'string' || byId.has(note.id)) throw catalogChanged();
       byId.set(note.id, note);
     }
+    const groups = wordingIndex(catalog);
+    const wording = filters.wording || 'all';
+    if (wording !== 'all' && !catalog.wordingGroups) throw catalogChanged();
     const matchPassage = passageMatcher(filters.passage);
     const used = new Set();
     const notes = selection.map(selected => {
@@ -69,6 +94,12 @@
       if (new Set(note.references.map(reference => reference.id)).size !== note.references.length ||
           note.linked !== (note.references.length > 0)) throw catalogChanged();
       used.add(id);
+      const sameWording = (groups.get(note.text) || []).filter(other => other.id !== id).map(other => {
+        if (typeof other.label !== 'string' || !Array.isArray(other.references) ||
+            other.linked !== (other.references.length > 0)) throw catalogChanged();
+        return { id: other.id, label: other.label, linked: other.linked, catalogUrl: targetURL('sources.html', other.id) };
+      });
+      if (!wordingMatches(sameWording, wording)) throw catalogChanged();
       const citationScan = reference => catalog.citationScans?.[reference.id];
       for (const reference of note.references) {
         const scan = citationScan(reference);
@@ -83,6 +114,11 @@
             typeof scan.witness !== 'string' || !scan.witness || scan.witness.length > 200 ||
             !note.text.includes(scan.witness) || scan.url !== scanUrl + '/page/n' + scan.leaf + '/mode/1up')) throw catalogChanged();
       if (typeof selected !== 'string') {
+        const visible = selected.sameWording;
+        if (visible !== undefined && (!Array.isArray(visible) || visible.length !== sameWording.length ||
+            sameWording.some((other, index) => ['id', 'label', 'linked'].some(key => visible[index]?.[key] !== other[key])))) {
+          throw catalogChanged();
+        }
         const visibleScans = selected.scanMatches || [];
         if (!Array.isArray(visibleScans) || visibleScans.length !== scans.length || scans.some((scan, index) =>
           ['leaf', 'label', 'witness', 'url'].some(key => visibleScans[index]?.[key] !== scan[key]))) throw catalogChanged();
@@ -107,6 +143,7 @@
         catalogUrl: targetURL('sources.html', note.id),
         links: note.links.map(link => ({ href: link.href, text: link.text })),
         scanMatches: scans.map(({ leaf, label, witness, url }) => ({ leaf, label, witness, url })),
+        sameWording,
         totalReferences: note.references.length,
         references: references.map(reference => ({ ...reference,
           ...(citationScan(reference) ? { printedCitation: citationScan(reference) } : {}),
@@ -119,7 +156,7 @@
       title: 'The Meaning of History — Source research packet',
       canonical: canonical + 'kissinger_thesis.html', exportedAt,
       filters: { q: filters.q || '', passage: filters.passage || '', references: filters.references || 'all',
-        host: filters.host || '', section: filters.section || '' },
+        host: filters.host || '', section: filters.section || '', wording },
       notes,
     };
   }
@@ -134,6 +171,9 @@
     for (const [key, label] of Object.entries(labels)) {
       const value = packet.filters[key];
       if (value && (key !== 'references' || value !== 'all')) lines.push(`**${label}:** ${escape(value)}`, '');
+    }
+    if (packet.filters.wording && packet.filters.wording !== 'all') {
+      lines.push('**Note wording:** ' + escape(wordingNames[packet.filters.wording]), '');
     }
     lines.push('Exported: ' + escape(packet.exportedAt), '');
     for (const note of packet.notes) {
@@ -153,6 +193,14 @@
             link('Page index', targetURL('facsimile.html', 'scan-n' + scan.leaf)),
             '', '> ' + escape(scan.witness), '');
         }
+      }
+      if (note.sameWording?.length) {
+        lines.push('### Other notes with identical wording', '',
+          'Each note has its own citations. Matching wording alone cannot establish a missing reference.', '');
+        for (const other of note.sameWording) {
+          lines.push('- ' + link('[^' + other.label + ']', other.catalogUrl) + ' · ' + (other.linked ? 'Explicitly cited' : 'Unlinked'));
+        }
+        lines.push('');
       }
       if (!note.references.length) {
         lines.push('No matching in-text reference exists in the transcription. No passage association has been inferred.', '');
@@ -191,6 +239,7 @@
   const passageQuery = document.getElementById('sources-passage');
   const references = document.getElementById('sources-references');
   const host = document.getElementById('sources-host');
+  const wording = document.getElementById('sources-wording');
   const status = document.getElementById('sources-status');
   const more = document.getElementById('sources-more');
   const empty = document.getElementById('sources-empty');
@@ -234,6 +283,10 @@
     }));
     return { node, text, prepared: core.prepareText(text), linked: node.dataset.sourceLinked === 'true',
       hosts: JSON.parse(node.dataset.sourceHosts || '[]'), references,
+      sameWording: [...node.querySelectorAll('.source-wording a[data-wording-linked]')].map(link => ({
+        id: decodeURIComponent(link.hash.slice(1)), label: link.textContent.slice(2, -1),
+        linked: link.dataset.wordingLinked === 'true',
+      })),
       summary: node.querySelector('.source-references summary'), sourceText: core.normalizeText(original.textContent),
       sourceLinks: [...supplied.values()], scanMatches: JSON.parse(node.dataset.sourceScans || '[]') };
   });
@@ -427,6 +480,7 @@
       id: card.node.id, label: card.node.dataset.sourceLabel, text: card.sourceText,
       links: card.sourceLinks.map(link => ({ ...link })),
       scanMatches: card.scanMatches.map(scan => ({ ...scan })),
+      sameWording: card.sameWording,
       references: card.references.flatMap(reference => {
         const passageId = fragment(reference.node.querySelector('[data-source-passage]').getAttribute('href'));
         return [...reference.node.querySelectorAll('[data-source-reference]')].map(link => {
@@ -609,13 +663,13 @@
 
   function preparePrint() {
     if (printState) return;
-    const details = [...document.querySelectorAll('.source-references, .source-scans')];
+    const details = [...document.querySelectorAll('.source-references, .source-scans, .source-wording')];
     printState = new Map(details.map(detail => [detail, detail.open]));
     const matching = new Set(matches);
     for (const card of cards) {
       card.node.hidden = !matching.has(card);
       if (matching.has(card)) {
-        for (const detail of card.node.querySelectorAll('.source-references, .source-scans')) detail.open = true;
+        for (const detail of card.node.querySelectorAll('.source-references, .source-scans, .source-wording')) detail.open = true;
       }
     }
     printSummary.textContent = `${matches.length} matching source notes.` +
@@ -623,6 +677,7 @@
       (activeFilters.q ? ' Search: ' + activeFilters.q + '.' : '') +
       (activeFilters.passage ? ' Words in the citing passage: ' + activeFilters.passage + '.' : '') +
       (activeFilters.host ? ' Source website: ' + activeFilters.host + '.' : '') +
+      (activeFilters.wording !== 'all' ? ' Note wording: ' + wordingNames[activeFilters.wording] + '.' : '') +
       (activeFilters.references !== 'all' ? ' Reference status: ' + activeFilters.references + '.' : '');
   }
   function restorePrint() {
@@ -647,6 +702,7 @@
     if (phrase) url.searchParams.set('passage', phrase); else url.searchParams.delete('passage');
     if (references.value !== 'all') url.searchParams.set('references', references.value); else url.searchParams.delete('references');
     if (host.value) url.searchParams.set('host', host.value); else url.searchParams.delete('host');
+    if (wording.value !== 'all') url.searchParams.set('wording', wording.value); else url.searchParams.delete('wording');
     if (section.value) url.searchParams.set('section', section.value); else url.searchParams.delete('section');
     if (collection && collectionOnly.checked) url.searchParams.set('collection', '1'); else url.searchParams.delete('collection');
     return url;
@@ -667,7 +723,7 @@
     const entered = {
       q: core.normalizeText(query.value).slice(0, 200),
       passage: core.normalizeText(passageQuery.value).slice(0, 200),
-      references: references.value, host: host.value, section: section.value,
+      references: references.value, wording: wording.value, host: host.value, section: section.value,
     };
     if (Object.keys(entered).some(key => entered[key] !== activeFilters[key]) ||
         activeCollectionOnly !== Boolean(collection && collectionOnly.checked)) filter(true);
@@ -678,7 +734,7 @@
     const needle = core.prepareText(text);
     const phrase = core.normalizeText(passageQuery.value).slice(0, 200);
     const matchPassage = passageMatcher(phrase, passageIndex);
-    activeFilters = { q: text, passage: phrase, references: references.value, host: host.value, section: section.value };
+    activeFilters = { q: text, passage: phrase, references: references.value, wording: wording.value, host: host.value, section: section.value };
     activeCollectionOnly = Boolean(collection && collectionOnly.checked);
     if (matchPassage && !openBeforePassageSearch) {
       openBeforePassageSearch = new Set(cards.filter(card => card.summary?.parentElement.open));
@@ -691,6 +747,7 @@
     matches = cards.filter(card => {
       if (collection && collectionOnly.checked && !collection.has(card.node.id)) return false;
       if ((references.value !== 'all' && card.linked !== (references.value === 'linked')) ||
+          !wordingMatches(card.sameWording, wording.value) ||
           (host.value && !card.hosts.includes(host.value)) ||
           (text && !core.findLiteralRange(card.text, needle, card.prepared))) return false;
       let passages = 0;
@@ -733,6 +790,7 @@
       query.value = '';
       passageQuery.value = '';
       references.value = 'all';
+      wording.value = 'all';
       host.value = '';
       section.value = '';
       collectionOnly.checked = false;
@@ -753,6 +811,8 @@
     passageQuery.value = core.normalizeText(url.searchParams.get('passage')).slice(0, 200);
     const selected = url.searchParams.get('references');
     references.value = ['linked', 'unlinked'].includes(selected) ? selected : 'all';
+    const sharing = url.searchParams.get('wording');
+    wording.value = Object.hasOwn(wordingNames, sharing) ? sharing : 'all';
     const website = url.searchParams.get('host') || '';
     host.value = [...host.options].some((option) => option.value === website) ? website : '';
     const selectedSection = url.searchParams.get('section') || '';
@@ -763,9 +823,9 @@
   }
 
   form.addEventListener('submit', (event) => { event.preventDefault(); filter(true); });
-  for (const control of [references, host, section]) control.addEventListener('change', () => filter(true));
+  for (const control of [references, wording, host, section]) control.addEventListener('change', () => filter(true));
   document.getElementById('sources-clear').addEventListener('click', () => {
-    query.value = ''; passageQuery.value = ''; references.value = 'all'; host.value = ''; section.value = ''; collectionOnly.checked = false; filter(true); query.focus();
+    query.value = ''; passageQuery.value = ''; references.value = 'all'; wording.value = 'all'; host.value = ''; section.value = ''; collectionOnly.checked = false; filter(true); query.focus();
   });
   more.addEventListener('click', () => {
     const next = shown;

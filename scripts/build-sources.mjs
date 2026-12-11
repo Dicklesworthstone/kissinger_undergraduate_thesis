@@ -18,7 +18,27 @@ export function sourceHost(value) {
   } catch (_) { return null; }
 }
 
-export function renderSources(notes, bibliography = [], scanMatches = {}, citationScans = {}) {
+// Compare the complete transcription text verbatim. Neither links nor visible
+// reference markers identify a missing citation, even for identical wording.
+export function groupWording(notes) {
+  const groups = new Map();
+  for (const note of notes) {
+    if (!note.text.trim()) continue;
+    if (!groups.has(note.text)) groups.set(note.text, []);
+    groups.get(note.text).push(note);
+  }
+  return groups;
+}
+
+function wordingLinks(note, group = []) {
+  if (group.length < 2) return '';
+  const peers = group.filter(other => other.id !== note.id);
+  const links = peers.map(other =>
+    `<li><a href="#${escapeHtml(encodeURIComponent(other.id))}" data-wording-linked="${other.linked}"><code>[^${escapeHtml(other.label)}]</code></a> · ${other.linked ? 'Explicitly cited' : 'Unlinked'}</li>`);
+  return `<details class="source-wording"><summary>Identical wording in ${peers.length} other ${peers.length === 1 ? 'note' : 'notes'}</summary><p>These notes have the same complete text. Each retains its own source links and citations. Matching wording alone cannot establish a missing reference.</p><ul>${links.join('')}</ul></details>`;
+}
+
+export function renderSources(notes, bibliography = [], scanMatches = {}, citationScans = {}, wording = groupWording(notes)) {
   const linked = notes.filter((note) => note.linked).length;
   const bibliographyMatches = matchBibliographyLinks(notes, bibliography);
   const hosts = [...new Set(notes.flatMap((note) => note.links.map((link) => sourceHost(link.href))).filter(Boolean))].sort();
@@ -43,7 +63,7 @@ export function renderSources(notes, bibliography = [], scanMatches = {}, citati
   <header><h2><a href="#${escapeHtml(encodeURIComponent(note.id))}">Source note <code>[^${escapeHtml(note.label)}]</code></a></h2><span class="source-kind">${note.linked ? 'Referenced in the text' : 'Unlinked source note'}</span></header>
   <div class="source-body">${note.html}</div>
   <p class="source-location"><a href="${escapeHtml(href(note.id))}">Open this note in the thesis</a>${websites.length ? `<span>Source websites: ${websites.map(escapeHtml).join(', ')}</span>` : ''}</p>
-  ${references}${scanHtml}${renderBibliographyLinks(bibliographyMatches.get(note.id))}
+  ${references}${wordingLinks(note, wording.get(note.text))}${scanHtml}${renderBibliographyLinks(bibliographyMatches.get(note.id))}
 </article>`;
   }).join('\n');
   return `<!doctype html>
@@ -80,6 +100,8 @@ export function renderSources(notes, bibliography = [], scanMatches = {}, citati
       <div><label for="sources-passage">Words in the citing passage</label><input id="sources-passage" name="passage" type="search" maxlength="200" placeholder="A phrase from the thesis" autocomplete="off"></div>
       <div><label for="sources-references">Reference status</label><select id="sources-references" name="references"><option value="all">All source notes</option><option value="linked">Referenced in the text</option><option value="unlinked">Unlinked notes</option></select></div>
       <div><label for="sources-host">Source website</label><select id="sources-host" name="host"><option value="">All websites</option>${hosts.map((host) => `<option value="${escapeHtml(host)}">${escapeHtml(host)}</option>`).join('')}</select></div>
+      <div><label for="sources-wording">Note wording</label><select id="sources-wording" name="wording"><option value="all">All wording</option><option value="repeated">Repeated wording</option><option value="cited">Same wording as another cited note</option><option value="unique">Unique wording</option></select></div>
+      <p class="sources-wording-help">Matches use the complete note text, including case and punctuation. Combine Unlinked notes with Same wording as another cited note to compare their separate records.</p>
       <div class="sources-filter-actions"><button type="submit">Search sources</button><button type="button" id="sources-clear">Clear filters</button></div>
     </form>
     <p id="sources-status" role="status" aria-live="polite">${notes.length} source notes.</p>
@@ -102,10 +124,12 @@ export async function buildSources({ root = ROOT, check = false } = {}) {
   const evidence = JSON.parse(await readFile(path.join(root, 'content/facsimile-notes.json'), 'utf8'));
   const scanMatches = sourceScanMatches(notes, evidence);
   const citationScans = printedCitationScans(notes);
-  const html = renderSources(notes, bibliography, scanMatches, citationScans);
+  const wording = groupWording(notes);
+  const wordingGroups = [...wording.values()].filter(group => group.length > 1).map(group => group.map(note => note.id));
+  const html = renderSources(notes, bibliography, scanMatches, citationScans, wording);
   const json = JSON.stringify({ version: 1, document: 'thesis', title: DOCUMENTS[0].title,
     canonical: 'https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/kissinger_thesis.html',
-    notes: notes.map(({ html: _html, ...note }) => note), scanMatches, citationScans }, null, 2) + '\n';
+    notes: notes.map(({ html: _html, ...note }) => note), scanMatches, citationScans, wordingGroups }, null, 2) + '\n';
   const outputs = new Map([['sources.html', html], ['docs/sources.html', html], ['sources.json', json], ['docs/sources.json', json]]);
   for (const name of ['sources.js', 'sources.css', 'source-collection.js']) outputs.set(`docs/assets/${name}`, await readFile(path.join(root, 'assets', name), 'utf8'));
   const stale = [];

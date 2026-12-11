@@ -23,6 +23,12 @@
 .source-references li + li { margin-top: .85rem; }
 .source-references p { margin: .25rem 0; color: var(--muted); }
 .source-unlinked { color: var(--muted); }
+.sources-wording-help { align-self: center; margin: 0; color: var(--muted); font-size: .85rem; }
+.source-wording { font-size: .85rem; margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .8rem; }
+.source-wording summary { color: var(--accent); cursor: pointer; min-height: 2.25rem; }
+.source-wording p { color: var(--muted); margin: 0 0 .5rem; }
+.source-wording ul { margin: 0; padding-left: 1.3rem; }
+.source-wording li + li { margin-top: .4rem; }
 .source-bibliography { font-size: .85rem; margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .8rem; }
 .source-bibliography summary { color: var(--accent); cursor: pointer; min-height: 2.25rem; }
 .source-bibliography p, .source-bibliography-category { color: var(--muted); }
