@@ -60,6 +60,84 @@ class SourceCollectionTests(unittest.TestCase):
             page.locator(selector).click()
         return Path(downloaded.value.path()).read_text()
 
+    def test_preview_and_sources_share_one_choice_for_repeated_references(self):
+        note = next(item for item in self.catalog()['notes'] if len(item['references']) > 1)
+        first, second = [ref['id'] for ref in note['references'][:2]]
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=mode == 'docs') as (page, _):
+                page.goto(self.urls[mode] + 'kissinger_thesis.html')
+                reference = page.locator(f'sup.footnote-ref a[id="{first}"]')
+                reference.scroll_into_view_if_needed()
+                before = page.evaluate('scrollY')
+                reference.click()
+                toggle = page.locator('#readerNoteCollect')
+                expect(toggle).to_have_attribute('aria-pressed', 'false')
+                toggle.click()
+                expect(toggle).to_have_attribute('aria-pressed', 'true')
+                expect(page.locator('#readerNoteCollection')).to_contain_text('(1)')
+                with page.expect_popup() as opened:
+                    page.locator('#readerNoteCollection').click()
+                sources = opened.value
+                sources.wait_for_load_state('domcontentloaded')
+                self.assertEqual(parse_qs(urlsplit(sources.url).query), {'collection': ['1']})
+                expect(sources.locator('#sources-collection-only')).to_be_checked()
+                self.selected(sources, [note])
+                expect(sources.locator('.source-card:visible')).to_have_count(1)
+                packet = json.loads(self.download(sources, '#sources-collection-json'))
+                self.assertEqual(packet['collection']['notes'], self.backup([note])['notes'])
+                self.assertEqual([ref['id'] for ref in packet['notes'][0]['references']],
+                                 [ref['id'] for ref in note['references']])
+
+                self.button(sources, note).click()
+                expect(toggle).to_have_attribute('aria-pressed', 'false')
+                toggle.click()
+                expect(self.card(sources, note)).to_be_visible()
+                page.keyboard.press('Escape')
+                expect(reference).to_be_focused()
+                self.assertLess(abs(before - page.evaluate('scrollY')), 5)
+                page.reload()
+                page.locator(f'sup.footnote-ref a[id="{second}"]').click()
+                expect(toggle).to_have_attribute('aria-pressed', 'true')
+                toggle.click()
+                expect(sources.locator('.source-card:visible')).to_have_count(0)
+                self.selected(sources, [])
+
+    def test_preview_preserves_unsaved_choices_for_backup_and_retry(self):
+        note = next(item for item in self.catalog()['notes'] if item['references'])
+        marker = note['references'][0]['id']
+        fixture = """
+            window.blockCollection = location.pathname.endsWith('/kissinger_thesis.html');
+            const get = Object.getOwnPropertyDescriptor(window, 'localStorage').get;
+            Object.defineProperty(window, 'localStorage', { get() {
+                if (window.blockCollection) throw new DOMException('Blocked', 'SecurityError');
+                return get.call(window);
+            }});
+        """
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, init=fixture, mobile=True,
+                                                  service_workers='block') as (page, _):
+                page.goto(self.urls[mode] + 'kissinger_thesis.html')
+                reference = page.locator(f'sup.footnote-ref a[id="{marker}"]')
+                reference.click()
+                status = page.locator('#readerNoteCollectionStatus')
+                expect(status).to_contain_text('storage is unavailable')
+                toggle = page.locator('#readerNoteCollect')
+                toggle.click()
+                expect(status).to_contain_text('only in this tab')
+                expect(page.locator('#readerNoteCollection')).not_to_be_visible()
+                page.keyboard.press('Escape')
+                reference.click()
+                expect(toggle).to_have_attribute('aria-pressed', 'true')
+                backup = json.loads(self.download(page, '#readerNoteBackup'))
+                self.assertEqual(backup['format'], 'kissinger-source-collection')
+                self.assertEqual(backup['notes'], self.backup([note])['notes'])
+                page.evaluate('window.blockCollection = false')
+                page.locator('#readerNoteRetry').click()
+                expect(status).not_to_be_visible()
+                expect(page.locator('#readerNoteCollection')).to_be_visible()
+                page.goto(self.urls[mode] + 'sources.html?collection=1')
+                self.selected(page, [note])
+
     def test_collection_survives_pagination_typed_search_and_reload(self):
         notes = self.catalog()['notes']
         chosen = [notes[0], notes[45], notes[-1], notes[-2]]

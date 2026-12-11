@@ -329,7 +329,11 @@ export async function buildReaders({ root = ROOT, check = false } = {}) {
         summaryHref: DOCUMENTS[2].output,
         mindmapHref: `${PREFIX}_mindmap.html`,
         facsimileLink: doc.id === 'thesis' ? '\n          <a href="facsimile.html">Scanned pages</a>' : '',
-        readingRouteAssets: doc.id === 'thesis' ? '<link rel="stylesheet" href="assets/reading-route.css">\n    <script src="assets/reading-route.js" defer></script>' : '',
+        thesisAssets: doc.id === 'thesis' ? [
+          '<link rel="stylesheet" href="assets/reading-route.css">',
+          '<script src="assets/reading-route.js" defer></script>',
+          '<script src="assets/source-collection.js" defer></script>',
+        ].join('\n    ') : '',
         readingRouteOverview: doc.id === 'thesis' ? renderReadingRouteOverview(rendered.authorSelections) : '',
         content: rendered.html,
         toc: rendered.toc,

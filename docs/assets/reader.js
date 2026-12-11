@@ -1515,6 +1515,87 @@
     noteClose.addEventListener('click', () => closeDialog(note.dialog));
     noteFooter.append(noteGoTo, noteSources, noteClose);
     note.body.append(noteContent, noteFooter);
+
+    // Use the same original note identities as Sources. Repeated references
+    // share one choice, regardless of their printed page or footnote number.
+    function prepareSourceCollection(api) {
+      const notes = new Map();
+      for (const node of reader.querySelectorAll('.footnote-item[data-source-note], dt[data-source-note]')) {
+        const id = node.matches('dt') ? node.id : node.querySelector('.source-note-meta[id]')?.id;
+        try { notes.set(id, api.validateNote({ id, label: node.dataset.sourceNote })); }
+        catch { /* Never attach a choice to a missing or mismatched label. */ }
+      }
+      const collection = api.createCollection({ notes: [...notes.values()], storage: () => localStorage });
+      const actions = element('div', 'reader-note-footer');
+      const toggle = button('', 'readerNoteCollect');
+      const view = element('a', 'reader-tool-button');
+      view.id = 'readerNoteCollection';
+      view.href = 'sources.html?collection=1#sources-collection';
+      view.target = '_blank';
+      view.rel = 'noopener';
+      const retry = button('Retry saving', 'readerNoteRetry');
+      const keep = button('Keep my collection changes', 'readerNoteKeep');
+      const backup = button('Back up collection', 'readerNoteBackup');
+      const status = element('p', 'reader-status');
+      status.id = 'readerNoteCollectionStatus';
+      status.setAttribute('role', 'status');
+      actions.append(toggle, view, retry, keep, backup);
+      noteFooter.before(actions, status);
+      let current;
+
+      function render(info, error = '') {
+        const selected = collection.has(current.id);
+        toggle.textContent = selected ? 'Remove from collection' : 'Save to source collection';
+        toggle.setAttribute('aria-pressed', String(selected));
+        // A new tab can only show durable choices. Offer a portable file
+        // directly here if pending additions would be missing from that view.
+        view.hidden = !info.readable || !!info.pending;
+        view.textContent = 'View saved sources (' + info.selected + ') ↗';
+        view.setAttribute('aria-label', 'View saved sources (' + info.selected + ') in a new tab');
+        retry.hidden = info.readable && !info.pending && !info.failure;
+        keep.hidden = !info.conflicts;
+        backup.hidden = !info.pending || !info.selected;
+        const messages = [error];
+        if (info.pending) {
+          messages.push('Collection changes are only in this tab. Retry saving before leaving the reader.');
+          if (info.selected) messages.push('You can also back up your selections and import them in Sources.');
+        } else if (!info.readable) messages.push('Browser storage is unavailable. Changes will stay in this tab.');
+        if (info.conflicts) messages.push('Another tab changed the same sources. Keep my collection changes overwrites those choices.');
+        if (info.unreadable) messages.push('Some existing entries could not be read and were left untouched.');
+        status.textContent = messages.filter(Boolean).join(' ');
+        status.hidden = !status.textContent;
+        if (actions.contains(document.activeElement) && document.activeElement.hidden) toggle.focus({ preventScroll: true });
+      }
+
+      toggle.addEventListener('click', () => {
+        // Honor the action displayed, even if another tab wrote the same
+        // choice just before our storage event arrived.
+        try { render(collection.set(current.id, toggle.getAttribute('aria-pressed') !== 'true')); }
+        catch (error) { render(collection.information(), error.message); }
+      });
+      retry.addEventListener('click', () => render(collection.retry()));
+      keep.addEventListener('click', () => render(collection.retry({ keepLocal: true })));
+      backup.addEventListener('click', () => {
+        try {
+          downloadNotebook(api.serializeBackup(collection.exportBackup()), 'kissinger-source-collection-backup.json', 'application/json');
+        } catch (error) { render(collection.information(), 'Collection backup failed. ' + error.message); }
+      });
+      function refresh() {
+        if (current && note.dialog.open) render(collection.refresh());
+      }
+      window.addEventListener('storage', event => {
+        if (event.key === null || event.key.startsWith(api.PREFIX)) refresh();
+      });
+      window.addEventListener('pageshow', refresh);
+      return (id, label) => {
+        current = notes.get(id);
+        if (current?.label !== label) current = null;
+        actions.hidden = !current;
+        status.hidden = true;
+        if (current) render(collection.refresh());
+      };
+    }
+    let showSourceCollection;
     reader.addEventListener('click', (event) => {
       const link = event.target.closest('a[href^="#"]');
       if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !link.closest('.footnote-ref')) return;
@@ -1538,6 +1619,10 @@
       noteGoTo.dataset.readerTarget = stableTarget.id;
       noteSources.hidden = !stableTarget.id.startsWith('source-note-');
       noteSources.href = `sources.html#${encodeURIComponent(stableTarget.id)}`;
+      if (documentId === 'thesis' && globalThis.SourceCollection) {
+        showSourceCollection ??= prepareSourceCollection(globalThis.SourceCollection);
+        showSourceCollection(stableTarget.id, target.dataset.sourceNote);
+      }
       if (openDialog(note.dialog, link, noteClose)) event.preventDefault();
     });
     noteContent.addEventListener('click', (event) => {
