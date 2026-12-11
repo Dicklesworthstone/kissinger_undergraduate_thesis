@@ -1223,8 +1223,16 @@
       const url = searchURL(target.id);
       // A new search destination replaces any saved quotation identity, even
       // within the same paragraph. Keep the previous destination in history.
-      try { if (url.href !== window.location.href) window.history.pushState(null, '', url); }
-      catch (_) { /* The passage link remains usable in local previews. */ }
+      try {
+        // Only fragment navigation updates the browser's :target. Keep any
+        // accompanying query cleanup in that same history entry.
+        if (url.hash !== window.location.hash) {
+          window.location.hash = url.hash;
+          if (url.href !== window.location.href) window.history.replaceState(null, '', url);
+        } else if (url.href !== window.location.href) {
+          window.history.pushState(null, '', url);
+        }
+      } catch (_) { /* The passage link remains usable in local previews. */ }
       navigateTo(target, dialog);
     }
 
@@ -2909,6 +2917,18 @@
     });
     window.addEventListener('hashchange', () => {
       bookmarkFragment = window.location.hash;
+      // A pasted result URL can navigate within this document while the
+      // search dialog is still open. Reveal the requested passage.
+      if (search.dialog.open) {
+        const target = hashTarget(bookmarkFragment);
+        if (target && reader.contains(target)) {
+          closeDialog(search.dialog, false);
+          if (!new URLSearchParams(window.location.search).has('quote')) {
+            navigateTo(target, null, { restore: true });
+            readingFindNavigation?.select(target.id, { scroll: true });
+          }
+        }
+      }
       userScrollIntentUntil = 0;
       maySavePosition = true;
       updateProgress();

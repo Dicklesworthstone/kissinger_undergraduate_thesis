@@ -185,7 +185,12 @@
       select(fragment());
     }
     view.addEventListener('popstate', restore);
-    view.addEventListener('hashchange', () => select(fragment()));
+    view.addEventListener('hashchange', () => {
+      // A result click or a history traversal already selected its match.
+      // Preserve the queued word scroll and keyboard focus for that frame.
+      const id = fragment();
+      if (indexForTarget(id) !== activeIndex) select(id);
+    });
     view.addEventListener('resize', updateSpace, { passive: true });
     if (view.ResizeObserver) new view.ResizeObserver(updateSpace).observe(bar);
     return { setMatches, select };
