@@ -262,14 +262,41 @@ class BrowserRegressionTests(unittest.TestCase):
                 search.fill("[^2_7]")
                 search.press("Enter")
                 choices = page.locator("#page-lookup-results a")
+                # Both forms of evidence now point to n285 after collation.
+                expect(page.locator("li:target")).to_have_attribute("id", "scan-n285-source-note-2_7")
+                expect(page.locator("#scan-n285-note-2")).to_be_visible()
+                expect(choices).to_have_count(0)
+                search.fill("[^sp-27_2]")
+                search.press("Enter")
                 expect(choices).to_have_count(2)
+                expect(choices.first).to_contain_text("n46 · matching words")
+                expect(choices.last).to_contain_text("n118 · printed note 2")
                 choices.last.click()
-                expect(page.locator("li:target")).to_have_attribute("id", "scan-n286-source-note-2_7")
+                expect(page.locator("li:target")).to_have_attribute("id", "scan-n118-note-2")
                 page.reload()
                 expect(page.locator("li:target")).to_be_visible()
                 page.locator('li:target a[href^="sources.html#"]').click()
-                expect(page.locator("article:target")).to_have_attribute("id", "source-note-2_7")
+                expect(page.locator("article:target")).to_have_attribute("id", "source-note-sp-27_2")
                 expect(page.locator("article:target")).to_be_visible()
+
+    def test_lookup_short_notes_and_notes_without_a_scan(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                page.goto(self.urls[mode] + "facsimile.html")
+                search = page.locator("#page-number")
+                search.fill("[^SP-1F]")
+                search.press("Enter")
+                expect(page.locator("li:target")).to_have_attribute("id", "scan-n59-note-1")
+                expect(page.locator("li:target")).to_be_focused()
+                search.fill("[^arg-1]")
+                search.press("Enter")
+                results = page.locator("#page-lookup-results")
+                expect(results).to_contain_text("no verified scan location")
+                expect(results.locator("a")).to_have_attribute("href", "sources.html#source-note-arg-1")
+                search.fill("[^invented]")
+                search.press("Enter")
+                expect(results).to_contain_text("Unknown source-note label")
+                expect(results.locator("a")).to_have_count(0)
 
     def test_scanned_page_round_trip_without_javascript(self):
         for mode in self.urls:

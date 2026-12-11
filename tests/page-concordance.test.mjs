@@ -136,10 +136,16 @@ test('each collated printed number opens its exact citing occurrence and source 
       const scan = citationScans[ref.id];
       if (!scan) continue;
       const { leaf, number } = scan;
-      assert.ok(rows.get(leaf).includes(`id="scan-n${leaf}-note-${number}" data-printed-note="${number}"><a href="kissinger_thesis.html#${encodeURIComponent(ref.id)}">Note ${number} in the text</a> · <a href="sources.html#${encodeURIComponent(note.id)}">`), ref.id);
+      assert.ok(rows.get(leaf).includes(`id="scan-n${leaf}-note-${number}" data-printed-note="${number}"><a href="kissinger_thesis.html#${encodeURIComponent(ref.id)}">Note ${number} in the text</a> · <a href="sources.html#${encodeURIComponent(note.id)}">Source <code data-citation-label="${note.label}">[^${note.label}]</code>`), ref.id);
       count++;
     }
   }
   assert.equal(count, Object.keys(citationScans).length);
   assert.equal((read('facsimile.html').match(/ data-printed-note="/g) || []).length, count);
+});
+
+test('the scan lookup offers a catalog destination for every original note label', () => {
+  const { notes } = JSON.parse(read('sources.json'));
+  const options = [...read('facsimile.html').matchAll(/<option value="\[\^([^"]+)\]" data-source-id="([^"]+)">/gu)];
+  assert.deepEqual(options.map(([, label, id]) => [label, id]), notes.map(note => [note.label, note.id]));
 });

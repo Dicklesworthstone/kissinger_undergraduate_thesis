@@ -65,7 +65,7 @@ function printedNotes(leaf) {
   const citations = citationsByLeaf.get(leaf);
   if (!citations) return '';
   const items = citations.sort((a, b) => a.number - b.number).map(({ number, referenceId, note }) =>
-    `<li id="scan-n${leaf}-note-${number}" data-printed-note="${number}"><a href="kissinger_thesis.html#${encodeURIComponent(referenceId)}">Note ${number} in the text</a> · <a href="sources.html#${encodeURIComponent(note.id)}">Source <code>[^${esc(note.label)}]</code></a></li>`);
+    `<li id="scan-n${leaf}-note-${number}" data-printed-note="${number}"><a href="kissinger_thesis.html#${encodeURIComponent(referenceId)}">Note ${number} in the text</a> · <a href="sources.html#${encodeURIComponent(note.id)}">Source <code data-citation-label="${esc(note.label)}">[^${esc(note.label)}]</code></a></li>`);
   return `<details><summary>${items.length} verified printed ${items.length === 1 ? 'footnote' : 'footnotes'}</summary><ul>${items.join('')}</ul></details>`;
 }
 function row(entry) {
@@ -89,7 +89,10 @@ main{max-width:64rem;margin:auto;padding:1.5rem clamp(.75rem,3vw,2rem) 4rem}h1,h
 <p>${leaves.filter(row => row.witness).length} of ${leaves.length} scan leaves have a matched passage. ${Object.keys(evidence).length} main-text paragraphs have verified word matches. Expand a row’s additional passages to see their matching words. Every leaf opens its original image on the Internet Archive. Printed numbers are shown where verified. The scan viewer identifies leaves starting at n0.</p>
 <p>${Object.keys(noteMatches).length} source notes have matching words on ${notesByLeaf.size} scan leaves. Expand “matched source notes” to read those words and open the full notes. A match locates the shown words within a note, which may span pages; it does not establish page positions for other selected words. The catalog entry lists explicit references in the transcription without inferring missing citing passages.</p>
 <p>For ${Object.keys(citationScans).length} verified footnotes, the printed number opens its exact marker in the thesis. Look up a citation such as “96, note 2”, or expand the printed footnotes on a page.</p>
-<form id="page-lookup" hidden><label for="page-number">Find a printed page, scan leaf, or source note</label><input id="page-number" name="page" required placeholder="260, III, n267, or [^arg-7]" size="26"> <button type="submit">Go to page</button><div id="page-lookup-results" role="status"></div></form>
+<form id="page-lookup" hidden><label for="page-number">Find a printed page, scan leaf, or source note</label><input id="page-number" name="page" required placeholder="260, III, n267, or [^arg-7]" size="26" list="source-labels" aria-describedby="page-lookup-help"> <button type="submit">Go to page</button>
+<datalist id="source-labels">${sourceNotes.map(note => `<option value="[^${esc(note.label)}]" data-source-id="${esc(note.id)}"></option>`).join('')}</datalist>
+<p id="page-lookup-help">Enter a label such as [^sp-1f] to find verified printed markers and matching words. When they occur on different pages, choose which evidence to inspect.</p>
+<div id="page-lookup-results" role="status"></div></form>
 <p id="comparison-unavailable" hidden role="status">The page comparison could not be opened. The complete scan index and its original-page links remain available below.</p>
 <section id="comparison" aria-labelledby="comparison-title" hidden>
 <h2 id="comparison-title" tabindex="-1">Compare a scanned page</h2>
