@@ -278,10 +278,14 @@ export function renderMarkdown(source, { documentId = 'thesis', mapTree, xhtmlOu
   }
   if (documentId === 'thesis') {
     readingTokens = addChapterFacsimiles(readingTokens);
-    if (pageConcordance && !xhtmlOut) addPrintedCitationLinks(md, sourceNotes);
+    let noteScans = {};
+    if (pageConcordance && !xhtmlOut) {
+      const locations = printedCitationScans(sourceNotes);
+      addPrintedCitationLinks(md, sourceNotes, locations);
+      noteScans = readerSourceScans(env.sourceNoteDefinitions || [], sourceNotes, undefined, locations);
+    }
     if (pageConcordance) readingTokens = addPageConcordance(readingTokens, {
-      xhtmlOut, ...pageConcordance,
-      noteScans: xhtmlOut ? {} : readerSourceScans(env.sourceNoteDefinitions || [], sourceNotes),
+      xhtmlOut, ...pageConcordance, noteScans,
     });
   }
   const outline = documentId === 'outline' && mapTree ? connectOutlineTokens(readingTokens, mapTree) : null;

@@ -1,18 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { comparisonHref, scanChecksum } from './page-concordance.mjs';
 import { sourceReferenceId } from './source-catalog.mjs';
-import { printedCitationScans, sourceScanMatches } from './source-facsimile.mjs';
+import { sourceScanMatches } from './source-facsimile.mjs';
 
 // The reader already has the complete note text. Publish its original identity,
 // allowed block anchors and checksum alongside the same witnesses as Sources.
 // These are whole-note witnesses, not page assignments for selected words.
 export function readerSourceScans(definitions, notes, evidence = JSON.parse(readFileSync(
-  new URL('../content/facsimile-notes.json', import.meta.url), 'utf8'))) {
+  new URL('../content/facsimile-notes.json', import.meta.url), 'utf8')), locations = {}) {
   const matches = sourceScanMatches(notes, evidence);
   const byLabel = new Map(definitions.map(definition => [definition.label, definition.tokens]));
   const result = {};
   for (const note of notes) {
-    if (!matches[note.id]?.length) continue;
+    // A printed number identifies a reference, independently of where the
+    // wording matches. Keep every occurrence even if two share a scan leaf.
+    const markers = (note.references || []).flatMap(({ id }) => {
+      const scan = locations[id];
+      return scan ? [{ referenceId: id, leaf: scan.leaf, number: scan.number }] : [];
+    });
+    if (!matches[note.id]?.length && !markers.length) continue;
     const passages = [...new Set((byLabel.get(note.label) || []).flatMap(token => {
       const id = token.attrGet('id') || token.meta?.passageId;
       return id && (token.attrGet('data-passage') !== null || token.type === 'heading_open' ||
@@ -24,7 +30,8 @@ export function readerSourceScans(definitions, notes, evidence = JSON.parse(read
       label: note.label,
       checksum: scanChecksum(words),
       passages,
-      pages: matches[note.id].map(({ leaf, witness }) => ({ leaf, witness })),
+      pages: (matches[note.id] || []).map(({ leaf, witness }) => ({ leaf, witness })),
+      markers,
     };
   }
   return result;
@@ -32,8 +39,7 @@ export function readerSourceScans(definitions, notes, evidence = JSON.parse(read
 
 // Put the printed location beside the backlink for the occurrence it documents.
 // Exclude editorial navigation from searchable text and saved quotation offsets.
-export function addPrintedCitationLinks(md, notes) {
-  const locations = printedCitationScans(notes);
+export function addPrintedCitationLinks(md, notes, locations) {
   const noteByReference = new Map(notes.flatMap(note => note.references.map(ref => [ref.id, note.id])));
   const backlink = md.renderer.rules.footnote_anchor;
   md.renderer.rules.footnote_anchor = (tokens, index, options, env, renderer) => {

@@ -127,7 +127,8 @@ class NotebookTests(unittest.TestCase):
         catalog = json.loads((smoke.ROOT / "sources.json").read_text())
         notes = {note["id"]: note for note in catalog["notes"]}
         unlinked = next(note["id"] for note in catalog["notes"] if not note["linked"] and note["id"] in catalog["scanMatches"])
-        examples = ["source-note-arg-p4-2", unlinked, "source-note-ka-16_2"]
+        examples = ["source-note-arg-p4-2", unlinked, "source-note-ka-16_2",
+                    "source-note-sp-1f", "source-note-sp-27_2", "source-note-2_7"]
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode, service_workers="block") as (page, _):
                 self.visit(page, mode)
@@ -150,6 +151,19 @@ class NotebookTests(unittest.TestCase):
                     if not scan.evaluate("el => el.open"):
                         scan.locator("summary").click()
                     expect(scan).to_contain_text("complete selection could not be assigned")
+                    for marker in evidence["notes"][note_id]["markers"]:
+                        fragment = f'scan-n{marker["leaf"]}-note-{marker["number"]}'
+                        expect(scan.locator(f'a[href="facsimile.html#{fragment}"]')).to_contain_text("Printed marker")
+                        link = scan.locator(f'a[href*="compare="][href$="#{fragment}"]')
+                        address = urlsplit(link.get_attribute("href"))
+                        self.assertEqual(parse_qs(address.query)["passage"], [note_id])
+                        self.assertNotIn("Private", address.geturl())
+                        if note_id == "source-note-sp-1f":
+                            with page.context.expect_page() as opened:
+                                link.click()
+                            comparison = opened.value
+                            expect(comparison.locator("#comparison-context")).to_have_attribute("data-context-state", "verified")
+                            comparison.close()
                     page.locator("#readerBookmarkSave").click()
                     expect(page.get_by_role("button", name="Edit bookmark: " + note_id, exact=True)).to_be_visible()
                     page.get_by_role("button", name="Copy citation", exact=True).click()
@@ -157,7 +171,13 @@ class NotebookTests(unittest.TestCase):
                     expect(copy).to_be_visible()
                     copied = copy.input_value()
                     self.assertIn("Source note [^" + notes[note_id]["label"] + "]", copied)
-                    self.assertIn(catalog["scanMatches"][note_id][0]["url"], copied)
+                    for match in catalog["scanMatches"].get(note_id, []):
+                        self.assertIn(match["url"], copied)
+                    for marker in evidence["notes"][note_id]["markers"]:
+                        self.assertIn(catalog["citationScans"][marker["referenceId"]]["url"], copied)
+                        self.assertIn("Printed marker for", copied)
+                    if note_id == "source-note-sp-1f":
+                        self.assertNotIn("Matching words", copied)
                     self.assertNotIn("Private note about", copied)
                     self.assertNotIn("continuous word match", copied)
                     page.keyboard.press("Escape")
@@ -193,7 +213,10 @@ class NotebookTests(unittest.TestCase):
                 markdown = Path(downloaded.value.path()).read_text()
                 for note_id in examples:
                     self.assertIn("Private note about " + note_id.replace("_", r"\_"), markdown)
-                    self.assertIn(catalog["scanMatches"][note_id][0]["url"], markdown)
+                    for match in catalog["scanMatches"].get(note_id, []):
+                        self.assertIn(match["url"], markdown)
+                    for marker in evidence["notes"][note_id]["markers"]:
+                        self.assertIn(catalog["citationScans"][marker["referenceId"]]["url"], markdown)
                     self.assertIn("#" + note_id, markdown)
                 self.assertIn("complete selection could not be assigned", markdown)
                 self.assertNotIn("evidence could not be loaded", markdown)

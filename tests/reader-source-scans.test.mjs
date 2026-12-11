@@ -19,12 +19,18 @@ const normalize = text => (text.match(/[A-Za-z0-9]+/g) || []).join(' ').toLowerC
 test('both readers embed every source-note witness with its original identity and allowed blocks', () => {
   const docs = JSON.parse(read('docs/kissinger_thesis.html').match(/id="reader-scan-evidence"[^>]*>(.*?)<\/script>/s)[1]);
   assert.deepEqual(evidence.notes, docs.notes);
-  assert.deepEqual(Object.keys(evidence.notes).sort(), Object.keys(catalog.scanMatches).sort());
-  for (const note of catalog.notes.filter(note => catalog.scanMatches[note.id])) {
+  const supported = catalog.notes.filter(note => catalog.scanMatches[note.id] ||
+    note.references.some(ref => catalog.citationScans[ref.id]));
+  assert.deepEqual(Object.keys(evidence.notes).sort(), supported.map(note => note.id).sort());
+  for (const note of supported) {
     const actual = evidence.notes[note.id];
     assert.equal(actual.label, note.label);
     assert.equal(actual.checksum, scanChecksum(normalize(note.text)));
-    assert.deepEqual(actual.pages, catalog.scanMatches[note.id].map(({ leaf, witness }) => ({ leaf, witness })));
+    assert.deepEqual(actual.pages, (catalog.scanMatches[note.id] || []).map(({ leaf, witness }) => ({ leaf, witness })));
+    assert.deepEqual(actual.markers, note.references.filter(ref => catalog.citationScans[ref.id]).map(ref => {
+      const { leaf, number } = catalog.citationScans[ref.id];
+      return { referenceId: ref.id, leaf, number };
+    }));
     assert.ok(actual.passages.length);
     for (const id of actual.passages) assert.ok(web.includes('id="' + id + '"'), id);
   }
@@ -80,6 +86,39 @@ test('linked and unlinked source-note citations retain evidence without claiming
       assert.ok(markdown.includes(catalog.scanMatches[note.id][0].url));
       assert.ok(markdown.includes('#' + encodeURIComponent(note.id)));
       assert.ok(markdown.includes(quoted ? 'complete selection could not be assigned' : 'note can continue'));
+    }
+  }
+});
+
+test('printed occurrences survive copies and exports independently of matching text', () => {
+  for (const [label, witnessLeaf, markerLeaf] of [['sp-1f', null, 59], ['sp-27_2', 46, 118], ['2_7', 285, 285]]) {
+    const note = catalog.notes.find(note => note.label === label);
+    const anchor = evidence.notes[note.id].passages[0];
+    const lookup = () => ({ text: note.text, sourceNote: note });
+    const reference = note.references.find(ref => catalog.citationScans[ref.id]);
+    const scan = catalog.citationScans[reference.id];
+    for (const quoted of [false, true]) {
+      const record = recordFor(note, anchor, quoted);
+      const citation = scanCitation(record, evidence, lookup, quoted);
+      assert.equal(citation.state, 'matched');
+      assert.equal(citation.exact, false);
+      assert.equal(citation.pages[0]?.leaf ?? null, witnessLeaf);
+      assert.equal(citation.markers.length, 1);
+      assert.equal(citation.markers[0].leaf, markerLeaf);
+      assert.equal(citation.markers[0].passage, note.id);
+      const copy = citationText(record, citation);
+      const markdown = notebookMarkdown([record], new Map([[bookmarkKey(record), citation]]));
+      for (const output of [copy, markdown]) {
+        assert.ok(output.includes('Printed marker for '));
+        assert.ok(output.includes('Printed page ' + scan.page + ', note ' + scan.number));
+        assert.ok(output.includes(scan.url));
+        assert.ok(output.includes('kissinger_thesis.html#' + encodeURIComponent(reference.id)));
+        assert.equal(output.includes('Matching words for '), witnessLeaf !== null);
+        assert.doesNotMatch(output, /undefined|continuous word match/);
+      }
+      assert.doesNotMatch(copy, /Private/);
+      const changed = () => ({ text: note.text, sourceNote: { ...note, text: note.text + ' changed.' } });
+      assert.equal(scanCitation(record, evidence, changed, quoted).state, 'unmatched');
     }
   }
 });

@@ -390,7 +390,7 @@
       if (validAnchor(source.searchParams.get('step'))) query.set('step', source.searchParams.get('step'));
     }
     if (record.quote) query.set('quote', sharedSelector(record.quote.parts));
-    return 'facsimile.html?' + query + '#scan-n' + page.leaf;
+    return 'facsimile.html?' + query + '#' + scanFragment(page);
   }
 
   function readSharedQuotation(reader, selector, firstId, blockSelector) {
@@ -714,6 +714,7 @@
       }
     }
     const candidates = new Map(), verified = new Map(), matched = new Set(), notes = new Map();
+    const markers = [];
     let bodyMatches = false;
     const resolved = record.quote && resolveQuoteParts(record.quote, lookup);
     let exact = !!resolved;
@@ -725,14 +726,18 @@
         const context = source.sourceNote;
         const note = context && evidence.notes?.[context.id];
         const words = context?.text.match(/[A-Za-z0-9]+/g) || [];
-        if (!note?.passages.includes(part.anchor) || note.label !== context.label ||
+        if (!note?.passages.includes(part.anchor) || notes.has(context.id) || note.label !== context.label ||
             quoteChecksum(words.join(' ').toLowerCase()) !== note.checksum) continue;
         notes.set(context.id, { id: context.id, label: context.label });
         for (const { leaf, witness } of note.pages) {
-          if (!candidates.has(leaf)) candidates.set(leaf, {
-            leaf, label: evidence.labels[leaf], witness, passage: context.id,
+          candidates.set(context.id + ':' + leaf, {
+            leaf, label: evidence.labels[leaf], witness, passage: context.id, noteLabel: context.label,
             url: evidence.scanUrl + '/page/n' + leaf + '/mode/1up',
           });
+        }
+        for (const { leaf, number, referenceId } of note.markers || []) {
+          markers.push({ leaf, number, referenceId, label: evidence.labels[leaf],
+            passage: context.id, noteLabel: context.label, url: evidence.scanUrl + '/page/n' + leaf + '/mode/1up' });
         }
         continue;
       }
@@ -755,12 +760,22 @@
       for (const leaf of hits) matched.add(leaf);
     }
     const pages = exact ? [...matched].map(leaf => candidates.get(leaf)) : [...candidates.values()];
-    return { state: pages.length ? 'matched' : 'unmatched', exact, pages,
-      ...(notes.size ? { kind: bodyMatches ? 'mixed' : 'source-note', notes: [...notes.values()] } : {}) };
+    return { state: pages.length || markers.length ? 'matched' : 'unmatched', exact, pages,
+      ...(notes.size ? { kind: bodyMatches ? 'mixed' : 'source-note', notes: [...notes.values()], markers } : {}) };
   }
 
-  function scanPageTitle({ leaf, label }) {
-    return (label ? (/^(?:\d+|[IVX]+)$/.test(label) ? 'Printed page ' + label : label) + ' · ' : '') + 'scan leaf n' + leaf;
+  function scanFragment(page) {
+    return 'scan-n' + page.leaf + (page.referenceId ? '-note-' + page.number : '');
+  }
+
+  function scanPageTitle({ leaf, label, noteLabel, number, referenceId }) {
+    const page = label ? (/^(?:\d+|[IVX]+)$/.test(label) ? 'Printed page ' + label : label) : '';
+    const identity = noteLabel ? (referenceId ? 'Printed marker for ' : 'Matching words for ') + '[^' + noteLabel + '] · ' : '';
+    return identity + page + (referenceId ? ', note ' + number : '') + (page ? ' · ' : '') + 'scan leaf n' + leaf;
+  }
+
+  function printedReferencePath(marker) {
+    return notebookDocuments.thesis.path + '#' + encodeURIComponent(marker.referenceId);
   }
 
   function scanCitationDescription(citation, quoted) {
@@ -770,10 +785,15 @@
     if (citation.state === 'unavailable') return 'Original scan evidence could not be loaded.';
     if (citation.state === 'unmatched') return 'This passage has no verified scan match in this edition.';
     if (citation.exact) return 'All selected words are covered by continuous word matches on the listed scan pages. Check the image for spelling and punctuation.';
-    if (citation.kind === 'source-note') return quoted
-      ? 'These pages contain matching words in the source notes. The complete selection could not be assigned to specific pages.'
-      : 'These pages contain matching words in this source note. A note can continue onto other pages.';
-    if (citation.kind === 'mixed') return 'These pages contain matching words in the selected passages and source notes. The complete selection could not be assigned to specific pages.';
+    if (citation.notes?.length) {
+      const description = [];
+      if (citation.pages.length) description.push(citation.kind === 'mixed'
+        ? 'Word matches refer to the selected paragraphs or whole source notes.'
+        : 'Word matches refer to whole source notes. A note can continue onto other pages.');
+      if (citation.markers?.length) description.push('Printed markers show where a note was cited. The wording may appear elsewhere.');
+      if (quoted) description.push('The complete selection could not be assigned to specific pages.');
+      return description.join(' ');
+    }
     return quoted ? 'These pages contain matching words in the selected paragraphs. The complete selection could not be assigned to specific pages.'
       : 'These pages contain matching words in this paragraph. A paragraph can continue onto other pages.';
   }
@@ -794,6 +814,10 @@
       lines.push('', scanCitationDescription(citation, !!record.quote));
       if (!citation.exact) {
         for (const page of citation.pages) lines.push(scanPageTitle(page) + '. ' + page.url);
+      }
+      for (const marker of citation.markers || []) {
+        lines.push(scanPageTitle(marker) + '. ' + marker.url,
+          'Reference in the thesis. https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/' + printedReferencePath(marker));
       }
     }
     return lines.join('\n');
@@ -823,6 +847,11 @@
             if (!citation.exact) lines.push('> ' + escape(page.witness));
           }
           if (citation.pages.length) lines.push('');
+          for (const marker of citation.markers || []) {
+            lines.push('[' + escape(scanPageTitle(marker)) + '](' + marker.url + ') · ' +
+              '[Reference in the thesis](https://dicklesworthstone.github.io/kissinger_undergraduate_thesis/' +
+              printedReferencePath(marker) + ')', '');
+          }
         }
         const quoted = record.quote ? quoteText(record.quote) : record.excerpt;
         if (record.quote) lines.push('**Saved quotation**', '');
@@ -1888,17 +1917,17 @@
       scanEvidence ??= JSON.parse(document.getElementById('reader-scan-evidence')?.textContent || 'null');
       const lookup = scanSourceLookup(reader, blockSelector, blocks && { blocks });
       const citation = scanCitation(record, scanEvidence, lookup, verifiedQuotation);
-      if (!citation?.pages.length) return;
+      if (citation?.state !== 'matched') return;
       bookmarkScan.hidden = false;
       bookmarkScan.append(element('summary', '', citation.exact ? 'Scan matches for the selected words' :
-        citation.kind === 'source-note' ? 'Original scan matches for source notes' :
+        citation.kind === 'source-note' ? 'Original scan evidence for source notes' :
           'Original scan matches for ' + (record.quote?.parts.length > 1 ? 'these passages' : 'this passage')));
       bookmarkScan.append(element('p', '', scanCitationDescription(citation, !!record.quote)));
       const list = element('ul');
-      for (const page of citation.pages) {
+      for (const page of [...citation.pages, ...(citation.markers || [])]) {
         const item = element('li');
         const link = element('a', '', scanPageTitle(page));
-        link.href = 'facsimile.html#scan-n' + page.leaf;
+        link.href = 'facsimile.html#' + scanFragment(page);
         const image = element('a', '', 'Open image');
         image.href = page.url;
         const compare = element('a', '', 'Compare with transcription');
@@ -1908,7 +1937,13 @@
         compare.rel = 'noopener noreferrer';
         compare.setAttribute('aria-label', 'Compare with transcription (opens in a new tab)');
         item.append(link, ' · ', compare, ' · ', image);
-        if (!citation.exact) item.append(element('p', '', '“' + page.witness + '”'));
+        if (page.referenceId) {
+          const reference = element('a', '', 'Reference in the thesis');
+          reference.href = printedReferencePath(page);
+          reference.target = '_blank';
+          reference.rel = 'noopener noreferrer';
+          item.append(' · ', reference);
+        } else if (!citation.exact) item.append(element('p', '', '“' + page.witness + '”'));
         list.append(item);
       }
       bookmarkScan.append(list);
