@@ -218,3 +218,78 @@ test('UTF-8 file sizes include formatting and round-trip valid non-ASCII progres
   assert.deepEqual([...storage.values], saved);
   assert.equal(api.parseBackup(api.serializeBackup(store.exportBackup())).length, 50);
 });
+
+test('spaced review advances only after a due recall, resets after a lapse and preserves dates in backups', () => {
+  const day = 86400000, repeat = 600000;
+  const storage = memory(), [question] = questions;
+  let time = Date.UTC(2026, 0, 1, 12);
+  const clock = { now: () => time };
+  let store = create(storage, clock);
+  assert.equal(store.dueAt(question), null);
+  store.mark(question, 'review');
+  assert.equal(store.dueAt(question), time + repeat);
+  time += repeat;
+  for (const days of [1, 3, 7, 14, 30, 60, 120, 120]) {
+    store.mark(question, 'understood');
+    const date = time + days * day;
+    assert.equal(store.dueAt(question), date);
+    time = date - 1;
+    store.mark(question, 'understood');
+    assert.equal(store.dueAt(question), date, 'An early mark must not postpone or accelerate a review');
+    const restored = create(memory(), clock);
+    restored.importBackup(api.serializeBackup(store.exportBackup()));
+    store = restored;
+    assert.equal(store.dueAt(question), date, 'A new device retains the actual due time');
+    time = date;
+  }
+  store.mark(question, 'review');
+  assert.equal(store.dueAt(question), time + repeat);
+  time += repeat;
+  store.mark(question, 'understood');
+  assert.equal(store.dueAt(question), time + day);
+  const beforeReset = store.exportBackup();
+  store.mark(question, 'unreviewed');
+  store.importBackup(beforeReset);
+  assert.equal(store.dueAt(question), null);
+});
+
+test('legacy marks start at the first interval and malformed schedules reject an entire import', () => {
+  const storage = memory(), store = create(storage);
+  store.importBackup(backup([record(questions[0], 'understood'), record(questions[1], 'review')]));
+  assert.equal(store.dueAt(questions[0]), 1000 + 86400000);
+  assert.equal(store.dueAt(questions[1]), 1000 + 600000);
+  const other = { ...questions[0], prompt: 'A different edition.' };
+  assert.equal(store.dueAt(other), null);
+  const before = [...storage.values];
+  const scheduled = { ...record(questions[3], 'understood'), reviewedAt: 900, reviewStep: 2 };
+  for (const change of [
+    { reviewStep: -1 }, { reviewStep: 1.5 }, { reviewStep: 8 }, { reviewStep: 0 },
+    { state: 'review' }, { state: 'unreviewed' }, { reviewedAt: 1001 }, { reviewedAt: null },
+    { reviewStep: undefined }, { reviewedAt: undefined },
+  ]) {
+    const incoming = backup([record(questions[2], 'review'), { ...scheduled, ...change }]);
+    assert.throws(() => store.importBackup(JSON.stringify(incoming)), /valid question-progress backup/);
+    assert.deepEqual([...storage.values], before);
+  }
+});
+
+test('a blocked review retains its original due time and a concurrent schedule needs explicit resolution', () => {
+  const storage = memory(), [question] = questions;
+  let time = 1000;
+  const clock = { now: () => time };
+  const first = create(storage, clock);
+  first.mark(question, 'understood');
+  time += 86400000;
+  storage.writeBlocked = true;
+  first.mark(question, 'understood');
+  const date = first.dueAt(question);
+  assert.equal(date, time + 3 * 86400000);
+  storage.writeBlocked = false;
+  time += 60000;
+  const second = create(storage, clock);
+  second.mark(question, 'understood');
+  assert.equal(first.retry().conflicts, 1);
+  assert.equal(create(storage, clock).dueAt(question), date + 60000);
+  assert.equal(first.retry({ keepLocal: true }).pending, 0);
+  assert.equal(create(storage, clock).dueAt(question), date);
+});

@@ -7,6 +7,8 @@
   const LABELS = Object.freeze({ unreviewed: 'Unreviewed', review: 'Review again', understood: 'Understood' });
   const MAX_RECORDS = 5000;
   const MAX_FILE_SIZE = 2 * 1024 * 1024;
+  const DAY = 86400000;
+  const INTERVALS = [10 * 60000, ...[1, 3, 7, 14, 30, 60, 120].map(days => days * DAY)];
   const byteLength = text => new TextEncoder().encode(text).length;
   const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const invalid = () => new Error('This is not a valid question-progress backup. No progress was imported.');
@@ -22,8 +24,39 @@
     identity(record);
     if (record.version !== VERSION || !STATES.includes(record.state) ||
         !Number.isSafeInteger(record.updatedAt) || record.updatedAt < 0 || record.updatedAt >= Number.MAX_SAFE_INTEGER) throw invalid();
-    return { version: VERSION, questionId: record.questionId, prompt: record.prompt,
+    const result = { version: VERSION, questionId: record.questionId, prompt: record.prompt,
       state: record.state, updatedAt: record.updatedAt };
+    // Scheduling is optional in v1. Validate the pair together. Never accept a
+    // free-form due date that could hide a question from the queue indefinitely.
+    if ('reviewStep' in record || 'reviewedAt' in record) {
+      const { reviewStep, reviewedAt } = record;
+      if (!Number.isSafeInteger(reviewStep) || reviewStep < 0 || reviewStep >= INTERVALS.length ||
+          record.state === 'unreviewed' || (record.state === 'review') !== (reviewStep === 0) ||
+          !Number.isSafeInteger(reviewedAt) || reviewedAt < 0 || reviewedAt > record.updatedAt ||
+          reviewedAt + INTERVALS[reviewStep] > 8640000000000000) throw invalid();
+      Object.assign(result, { reviewStep, reviewedAt });
+    }
+    return result;
+  }
+
+  function schedule(record) {
+    if (!record || record.state === 'unreviewed') return null;
+    // Existing v1 assessments start at the first interval for that choice.
+    // Keep review time distinct from the merge clock, which can advance on retry.
+    const step = record.reviewStep ?? (record.state === 'review' ? 0 : 1);
+    const reviewedAt = record.reviewedAt ?? record.updatedAt;
+    return { step, reviewedAt, dueAt: Math.min(8640000000000000, reviewedAt + INTERVALS[step]) };
+  }
+
+  function nextSchedule(previous, selected, time) {
+    if (selected === 'unreviewed') return {};
+    const last = schedule(previous);
+    // A double click or an early reread must neither promote nor postpone a card.
+    if (selected === previous?.state && last && time < last.dueAt) {
+      return { reviewStep: last.step, reviewedAt: last.reviewedAt };
+    }
+    const step = selected === 'review' ? 0 : Math.min((last?.step ?? 0) + 1, INTERVALS.length - 1);
+    return { reviewStep: step, reviewedAt: time };
   }
 
   function validateBackup(value) {
@@ -81,7 +114,11 @@
     let failure = '';
     const serialized = value => value ? JSON.stringify(value) : null;
     const currentRecord = key => pending.get(key)?.record || records.get(key);
-    const timestamp = (...previous) => Math.max(Math.floor(now()), ...previous.map(record => (record?.updatedAt || 0) + 1));
+    const timestamp = (time, ...previous) => Math.max(time, ...previous.map(record => (record?.updatedAt || 0) + 1));
+    // Two tabs can agree on "Understood" while recording different intervals.
+    const differentChoice = (saved, local) => saved?.state !== local.state ||
+      (saved.reviewStep !== undefined && local.reviewStep !== undefined &&
+        (saved.reviewStep !== local.reviewStep || saved.reviewedAt !== local.reviewedAt));
 
     function snapshot() {
       const result = new Map(records);
@@ -92,7 +129,7 @@
     function information() {
       let conflicts = 0;
       for (const [key, value] of pending) {
-        if (serialized(records.get(key)) !== value.baseline && records.get(key)?.state !== value.record.state) conflicts++;
+        if (serialized(records.get(key)) !== value.baseline && differentChoice(records.get(key), value.record)) conflicts++;
       }
       return { readable, unreadable, pending: pending.size, conflicts, failure,
         unavailable: [...snapshot().keys()].filter(key => !current.has(key)).length };
@@ -149,9 +186,9 @@
             pending.delete(key);
             continue;
           }
-          if (!keepLocal && serialized(saved) !== waiting.baseline && saved?.state !== waiting.record.state) continue;
+          if (!keepLocal && serialized(saved) !== waiting.baseline && differentChoice(saved, waiting.record)) continue;
           const record = saved && saved.updatedAt >= waiting.record.updatedAt
-            ? validateRecord({ ...waiting.record, updatedAt: timestamp(saved, waiting.record) }) : waiting.record;
+            ? validateRecord({ ...waiting.record, updatedAt: timestamp(Math.floor(now()), saved, waiting.record) }) : waiting.record;
           source.setItem(prefix + key, JSON.stringify(record));
           records.set(key, record);
           pending.delete(key);
@@ -176,8 +213,11 @@
       if (!currentRecord(key) && snapshot().size >= MAX_RECORDS) {
         throw new Error('The progress record limit was reached. Export a backup before reviewing another question.');
       }
-      const record = validateRecord({ ...question, version: VERSION, state: selected,
-        updatedAt: timestamp(currentRecord(key), records.get(key)) });
+      const previous = currentRecord(key);
+      const time = Math.floor(now());
+      const record = validateRecord({ questionId: question.questionId, prompt: question.prompt,
+        version: VERSION, state: selected, updatedAt: timestamp(time, previous, records.get(key)),
+        ...nextSchedule(previous, selected, time) });
       const proposed = snapshot();
       proposed.set(key, record);
       serializeBackup(backupFor(proposed.values()));
@@ -219,7 +259,11 @@
     }
 
     refresh();
-    return { state, mark, refresh, retry, information, exportBackup, importBackup,
+    function dueAt(question) {
+      return schedule(currentRecord(identity(question)))?.dueAt ?? null;
+    }
+
+    return { state, mark, refresh, retry, information, exportBackup, importBackup, dueAt,
       counts: subset => counts(subset || questions, state) };
   }
 

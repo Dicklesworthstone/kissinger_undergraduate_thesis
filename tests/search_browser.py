@@ -1,7 +1,8 @@
 """Search integration checks for both static publishing roots.
 
 Run: CHROMIUM_EXECUTABLE=/path/to/chromium python3 tests/search_browser.py
-Uses the same local-only browser fixture as browser_smoke.py.
+Uses the same local-only browser fixture as browser_smoke.py. Tests with
+page routes block service workers so every mocked request reaches the fixture.
 """
 
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -73,7 +74,7 @@ class EditionSearchTests(unittest.TestCase):
 
     def test_completed_sources_remain_usable_while_another_source_is_pending(self):
         for mode in self.urls:
-            with self.subTest(mode=mode), self.page(mode) as (page, _):
+            with self.subTest(mode=mode), self.page(mode, service_workers='block') as (page, _):
                 pending = []
                 page.route("**/" + browser_smoke.READERS["summary"], lambda route: pending.append(route))
                 page.goto(self.urls[mode])
@@ -93,7 +94,7 @@ class EditionSearchTests(unittest.TestCase):
 
     def test_failed_source_can_be_retried_without_discarding_other_results(self):
         for mode in self.urls:
-            with self.subTest(mode=mode), self.page(mode) as (page, _):
+            with self.subTest(mode=mode), self.page(mode, service_workers='block') as (page, _):
                 attempts = []
 
                 def source_request(route):
@@ -212,7 +213,7 @@ class EditionSearchTests(unittest.TestCase):
     def test_compound_document_search_can_retry_without_losing_filters(self):
         query = "Kant freedom"
         for mode in self.urls:
-            with self.subTest(mode=mode), self.page(mode) as (page, _):
+            with self.subTest(mode=mode), self.page(mode, service_workers='block') as (page, _):
                 attempts = []
 
                 def source_request(route):
@@ -237,7 +238,7 @@ class EditionSearchTests(unittest.TestCase):
 
     def test_offline_refresh_keeps_modes_and_filters_without_submitting_drafts(self):
         for mode in self.urls:
-            with self.subTest(mode=mode), self.page(mode) as (page, _):
+            with self.subTest(mode=mode), self.page(mode, service_workers='block') as (page, _):
                 requests = []
                 fixture = ["Freedom depends on necessity."]
 
@@ -271,7 +272,7 @@ class EditionSearchTests(unittest.TestCase):
 
     def test_changing_scope_ignores_late_results_from_a_pending_document(self):
         for mode in self.urls:
-            with self.subTest(mode=mode), self.page(mode) as (page, _):
+            with self.subTest(mode=mode), self.page(mode, service_workers='block') as (page, _):
                 pending = []
                 page.route("**/" + browser_smoke.READERS["summary"], lambda route: pending.append(route))
                 page.goto(self.urls[mode] + "index.html?" +

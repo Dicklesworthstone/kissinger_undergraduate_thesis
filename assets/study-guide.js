@@ -45,7 +45,10 @@
   const progressCore = globalThis.StudyProgress;
   const progressPanel = document.querySelector('#study-progress-panel');
   const progressFilter = document.querySelector('#study-progress-filter');
-  const reviewModes = new Set(['all', 'unfinished', 'unreviewed', 'review', 'understood']);
+  const reviewModes = new Set(['all', 'due', 'unfinished', 'unreviewed', 'review', 'understood']);
+  const dueStart = document.querySelector('#study-due-start');
+  const reviewDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  let reviewTimer;
   const progressPrefix = 'kissinger:study-progress:v1:' + location.pathname + ':';
   const questionEntries = entries.filter(entry => entry.type === 'question');
   for (const entry of questionEntries) entry.question = questionDetails(entry);
@@ -92,7 +95,8 @@
       <h3 id="study-practice-review-title">Your assessment</h3>
       <p>Choose how you want to revisit this question. This is a personal assessment, not an automatic grade.</p>
       <div class="study-review-choices" role="group" aria-label="Review this question"><button type="button" data-review-state="unreviewed" aria-pressed="false">Unreviewed</button><button type="button" data-review-state="review" aria-pressed="false">Review again</button><button type="button" data-review-state="understood" aria-pressed="false">Understood</button></div>
-      <p id="study-practice-review-state" role="status"></p><p id="study-practice-set-progress"></p>
+      <p id="study-practice-review-state" role="status"></p><p id="study-practice-due" role="status"></p>
+      <p id="study-practice-set-progress"></p>
       <p id="study-practice-progress-saving" role="status"></p><button id="study-practice-progress-retry" type="button" hidden>Retry saving my choices</button>
     </section>
     <p id="study-practice-saving" role="status"></p>
@@ -142,7 +146,7 @@
       button.textContent = 'Practice from this question';
       button.setAttribute('aria-describedby', badge.id);
       button.addEventListener('click', () => {
-        const questions = matching.filter(candidate => candidate.type === 'question');
+        const questions = practiceOrder(matching.filter(candidate => candidate.type === 'question'), reviewMode);
         openPractice(questions, questions.indexOf(entry));
       });
       row.append(badge, button);
@@ -264,7 +268,7 @@
     practicePane.querySelector('#study-practice-answer-text').replaceChildren();
     practiceVisibility(false);
     render();
-    if (focus) startPractice.focus();
+    if (focus) (startPractice.disabled ? progressFilter || query : startPractice).focus();
   }
 
   function renderPracticeQuestion() {
@@ -371,7 +375,11 @@
   }
 
   startPractice.addEventListener('click', () => {
-    openPractice(matching.filter(entry => entry.type === 'question'));
+    if (reviewMode === 'due') {
+      applyFilters();
+      render();
+    }
+    openPractice(practiceOrder(matching.filter(entry => entry.type === 'question'), reviewMode));
   });
   resume.addEventListener('click', () => {
     if (!sessionOnly) readSavedPlace();
@@ -461,13 +469,23 @@
     }
   }
 
-  function matchingEntries(filters, review = 'all') {
+  function matchingEntries(filters, review = 'all', time = Date.now()) {
     const expression = search.prepareQuery(filters.q, 'all');
     return entries.filter(entry =>
       (filters.type === 'all' || entry.type === filters.type) &&
-      (review === 'all' || (entry.type === 'question' && progressCore.matches(progress.state(entry.question), review))) &&
+      (review === 'all' || (entry.type === 'question' && (review === 'due'
+        ? (progress.dueAt(entry.question) ?? Infinity) <= time
+        : progressCore.matches(progress.state(entry.question), review)))) &&
       (filters.section === 'all' || (filters.section === 'unassigned' ? !entry.sections.length : entry.sections.includes(filters.section))) &&
       expression.terms.every(term => entry.text.includes(term)));
+  }
+
+  // Result cards stay in publication order. Only the due practice queue is
+  // ordered by date, with publication order breaking ties.
+  function practiceOrder(questions, mode) {
+    if (mode !== 'due') return questions;
+    const dates = new Map(questions.map(entry => [entry, progress.dueAt(entry.question)]));
+    return questions.slice().sort((a, b) => dates.get(a) - dates.get(b));
   }
 
   function applyFilters() { matching = matchingEntries(active, reviewMode); }
@@ -487,6 +505,8 @@
     if (active.section !== 'all') status.textContent += ' Section: ' + section.selectedOptions[0].textContent + '.';
     if (active.q) status.textContent += ` Search: “${active.q}”.`;
     empty.hidden = matching.length > 0;
+    empty.textContent = reviewMode === 'due' ? 'No questions are due in this selection. Choose another review filter to study early.'
+      : 'No materials match these filters. Try fewer search terms, choose another section, or clear the filters.';
     more.hidden = practice.length > 0 || count >= matching.length;
     more.textContent = `Show next ${Math.min(PAGE, matching.length - count)} materials`;
     for (const link of document.querySelectorAll('[data-study-section]')) {
@@ -522,10 +542,33 @@
     const filtered = progress.counts(candidates.map(entry => entry.question));
     document.querySelector('#study-progress-total').textContent = `All ${total.total} questions: ${countDescription(total)}.`;
     document.querySelector('#study-progress-matching').textContent = `In your search and section filters: ${filtered.total} questions — ${countDescription(filtered)}.`;
+    const time = Date.now();
+    const selected = new Set(candidates);
+    let due = 0, matchingDue = 0, nextDue = Infinity, nextMatching = Infinity;
     for (const entry of questionEntries) {
       const state = progress.state(entry.question);
-      entry.reviewBadge.textContent = 'Your review: ' + progressCore.LABELS[state];
+      const date = progress.dueAt(entry.question);
+      let schedule = '';
+      if (date !== null && date <= time) {
+        due++;
+        if (selected.has(entry)) matchingDue++;
+        schedule = ' · Due now';
+      } else if (date !== null) {
+        nextDue = Math.min(nextDue, date);
+        if (selected.has(entry)) nextMatching = Math.min(nextMatching, date);
+        schedule = ' · Next review ' + reviewDate.format(date);
+      }
+      entry.reviewBadge.textContent = 'Your review: ' + progressCore.LABELS[state] + schedule;
       entry.reviewBadge.dataset.reviewState = state;
+    }
+    dueStart.disabled = matchingDue === 0;
+    const upcoming = Number.isFinite(nextMatching) ? ' Next review in this selection on ' + reviewDate.format(nextMatching) + '.' : '';
+    document.querySelector('#study-due-summary').textContent = matchingDue + ' due in this selection · ' + due + ' due overall.' + upcoming;
+    // Wake up at the next boundary, including when a page stays open during
+    // a short repeat. Long gaps need more than one browser timer.
+    clearTimeout(reviewTimer);
+    if (Number.isFinite(nextDue)) {
+      reviewTimer = setTimeout(() => updateProgress(progressNotice), Math.min(2147483647, Math.max(1, nextDue - Date.now())));
     }
     const info = progress.information();
     const message = progressStorageMessage(info);
@@ -541,6 +584,11 @@
       button.setAttribute('aria-pressed', String(button.dataset.reviewState === state));
     }
     practicePane.querySelector('#study-practice-review-state').textContent = 'Your assessment: ' + progressCore.LABELS[state] + '.';
+    const date = progress.dueAt(practice[practiceIndex].question);
+    practicePane.querySelector('#study-practice-due').textContent = date === null
+      ? 'Review again schedules a repeat in 10 minutes. Understood starts with a one-day interval.'
+      : date <= time ? 'Due now. Choose an assessment again to schedule your next review.'
+        : 'Next review on ' + reviewDate.format(date) + '. Repeating the same choice early keeps this date.';
     const set = progress.counts(practice.map(entry => entry.question));
     practicePane.querySelector('#study-practice-set-progress').textContent = `This practice set: ${countDescription(set)}. Its question order stays fixed until you return to materials.`;
     practicePane.querySelector('#study-practice-progress-saving').textContent = [progressNotice, message].filter(Boolean).join(' ');
@@ -597,6 +645,19 @@
         updateProgress(`Imported ${result.imported} newer question ${result.imported === 1 ? 'record' : 'records'}; kept ${result.kept} newer, equal, or unsaved local ${result.kept === 1 ? 'choice' : 'choices'}.`);
       } catch (error) { updateProgress(error.message); }
       finally { importButton.disabled = false; file.value = ''; }
+    });
+    dueStart.addEventListener('click', () => {
+      progress.refresh();
+      const questions = matchingEntries(active, 'due');
+      if (!questions.length) { updateProgress(); return; }
+      reviewMode = 'due';
+      active.type = 'question';
+      showControls(); applyFilters(); writeLocation('pushState');
+      visibleLimit = PAGE;
+      openPractice(practiceOrder(questions, reviewMode));
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { progress.refresh(); updateProgress(progressNotice); }
     });
     progressFilter.addEventListener('change', () => {
       reviewMode = reviewModes.has(progressFilter.value) ? progressFilter.value : 'all';

@@ -30,6 +30,64 @@ class StudyProgressTests(unittest.TestCase):
     tearDownClass = classmethod(smoke.BrowserRegressionTests.tearDownClass.__func__)
     page = smoke.BrowserRegressionTests.page
 
+    def test_due_practice_orders_overdue_questions_and_resumes_the_original_set(self):
+        for mode in self.urls:
+            with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):
+                page.goto(self.urls[mode] + 'study-guide.html')
+                now = page.evaluate('Date.now()')
+                upload(page, [record(0, 'review', now - 900000),
+                              record(447, 'understood', now - 3 * 86400000),
+                              record(1, 'understood', now)])
+                expect(page.locator('#study-due-summary')).to_contain_text('2 due in this selection')
+                page.locator('#study-progress-filter').select_option('due')
+                expect(page.locator('.study-card:visible')).to_have_count(2)
+                self.assertNotIn('due', page.url)
+                page.locator('#study-due-start').click()
+                expect(page.locator('#study-practice-prompt')).to_have_text(QUESTIONS[447]['prompt'])
+                expect(page.locator('#study-practice-due')).to_contain_text('Due now')
+                page.locator('button[data-review-state="understood"]').click()
+                expect(page.locator('#study-practice-due')).to_contain_text('Next review')
+                expect(page.locator('#study-practice-position')).to_contain_text('1 of 2')
+                page.reload()
+                page.locator('#study-practice-resume').click()
+                expect(page.locator('#study-practice-prompt')).to_have_text(QUESTIONS[447]['prompt'])
+                page.locator('#study-practice-next').click()
+                expect(page.locator('#study-practice-prompt')).to_have_text(QUESTIONS[0]['prompt'])
+                page.locator('button[data-review-state="review"]').click()
+                page.locator('#study-practice-next').click()
+                expect(page.locator('#study-progress-filter')).to_have_value('due')
+                expect(page.locator('#study-due-start')).to_be_disabled()
+                expect(page.locator('#study-empty')).to_contain_text('No questions are due')
+                expect(page.locator('#study-progress-filter')).to_be_focused()
+                with page.expect_download() as download:
+                    page.locator('#study-progress-export').click()
+                data = json.loads(Path(download.value.path()).read_text())
+                saved = {entry['prompt']: entry for entry in data['records']}
+                self.assertEqual(saved[QUESTIONS[447]['prompt']]['reviewStep'], 2)
+                self.assertEqual(saved[QUESTIONS[0]['prompt']]['reviewStep'], 0)
+
+    def test_due_filter_wakes_when_a_short_repeat_matures_and_keeps_search_scope(self):
+        with self.page('root') as (page, _):
+            page.clock.install()
+            page.goto(self.urls['root'] + 'study-guide.html')
+            page.locator('#study-practice-start').click()
+            page.locator('button[data-review-state="review"]').click()
+            page.locator('#study-practice-close').click()
+            page.locator('#study-progress-filter').select_option('due')
+            expect(page.locator('#study-due-start')).to_be_disabled()
+            page.clock.fast_forward(600001)
+            expect(page.locator('#study-due-start')).to_be_enabled()
+            expect(page.locator('.study-card:visible')).to_have_count(1)
+            page.locator('#study-query').fill('no-question-has-this-text')
+            page.locator('#study-query').press('Enter')
+            expect(page.locator('#study-due-start')).to_be_disabled()
+            expect(page.locator('#study-due-summary')).to_contain_text('0 due in this selection · 1 due overall')
+            page.locator('#study-clear').click()
+            page.locator('#study-due-start').click()
+            expect(page.locator('#study-practice-prompt')).to_have_text(QUESTIONS[0]['prompt'])
+            expect(page.locator('#study-practice-position')).to_contain_text('1 of 1')
+            self.assertNotIn('due', page.url)
+
     def test_review_counts_filters_and_finished_sets_keep_all_question_progress(self):
         for mode in self.urls:
             with self.subTest(mode=mode), self.page(mode, mobile=True) as (page, _):

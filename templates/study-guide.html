@@ -37,7 +37,7 @@
       <div class="study-filter-fields">
         <div><label for="study-section">Topical thesis section</label><select id="study-section"><option value="all">All materials</option><option value="unassigned">No supplied thesis route</option>{{sectionOptions}}</select></div>
         <div><label for="study-type">Study material</label><select id="study-type"><option value="all">All types</option><option value="question">Questions</option><option value="synthesis">Synthesis</option><option value="outline">Outline &amp; map</option></select></div>
-        <div id="study-progress-field" hidden><label for="study-progress-filter">Question review</label><select id="study-progress-filter"><option value="all">All review states</option><option value="unfinished">Not yet understood</option><option value="unreviewed">Unreviewed</option><option value="review">Review again</option><option value="understood">Understood</option></select></div>
+        <div id="study-progress-field" hidden><label for="study-progress-filter">Question review</label><select id="study-progress-filter"><option value="all">All review states</option><option value="due">Due for review</option><option value="unfinished">Not yet understood</option><option value="unreviewed">Unreviewed</option><option value="review">Review again</option><option value="understood">Understood</option></select></div>
         <button type="submit">Find materials</button><button type="button" id="study-clear">Clear filters</button>
       </div>
       <p id="study-search-help">Matches every space-separated term, in any order. A section includes its subsections. Generated answer text is available through each question’s answer link.</p>
@@ -47,6 +47,14 @@
       <p>Mark a question <strong>Review again</strong> or <strong>Understood</strong> after considering it. These are your own assessments of the generated study questions, not grades. Moving to another question does not mark it as reviewed.</p>
       <p id="study-progress-total" class="study-progress-counts"></p>
       <p id="study-progress-matching" class="study-progress-counts"></p>
+      <div class="study-progress-actions">
+        <button type="button" id="study-due-start" aria-describedby="study-due-summary" disabled>Practice due questions</button>
+        <p id="study-due-summary" role="status"></p>
+      </div>
+      <details class="study-progress-help"><summary>How review dates work</summary>
+        <p>Review again brings a question back in 10 minutes. Understood schedules it for one day later. Mark it Understood again when due to increase the interval to 3, 7, 14, 30, 60 and then 120 days. Repeating a choice early keeps its date. Unreviewed clears the schedule.</p>
+        <p>Due practice starts with the most overdue question in your search and section. Your progress backup includes review dates. Older marks use their original save time and the first interval for that choice.</p>
+      </details>
       <p class="study-progress-help">Progress stays on this device and is separate from the saved practice place. Review filters stay in this tab; shared study links keep their ordinary search and section filters.</p>
       <div class="study-progress-actions"><button id="study-progress-export" type="button">Export progress backup</button><button id="study-progress-import" type="button">Import progress backup</button><button id="study-progress-retry" type="button" hidden>Retry saving my choices</button></div>
       <input id="study-progress-file" type="file" accept="application/json,.json" hidden>

@@ -75,16 +75,16 @@ class StudyGuideTests(unittest.TestCase):
                 page.goto(self.urls[mode] + 'study-guide.html#' + quote(question['id'], safe=''))
                 page.locator('#' + question['id']).get_by_role('link', name='Read generated answer').click()
                 self.assertEqual(page.url, self.urls[mode] + question['answer'])
-                self.assertEqual(page.locator(':target').count(), 1)
+                expect(page.locator(':target')).to_have_count(1)
                 page.goto(self.urls[mode] + smoke.READERS['thesis'])
                 link = page.locator('.study-guide-link a').first
                 destination = link.get_attribute('href')
                 link.click()
                 self.assertEqual(page.url, self.urls[mode] + destination)
-                self.assertGreater(page.locator('.study-card:visible').count(), 0)
+                expect(page.locator('.study-card:visible').first).to_be_visible()
                 page.locator('.study-card:visible .study-routes a').first.click()
                 self.assertIn(smoke.READERS['thesis'] + '#', page.url)
-                self.assertEqual(page.locator(':target').count(), 1)
+                expect(page.locator(':target')).to_have_count(1)
 
     def test_every_material_remains_readable_without_javascript(self):
         for mode in self.urls:
@@ -199,7 +199,8 @@ class StudyGuideTests(unittest.TestCase):
         first = next(entry for entry in catalog['entries'] if entry['type'] == 'question')
         stale = summary.replace(first['prompt'], 'An unrelated question from a different edition.')
         self.assertNotEqual(summary, stale)
-        with self.page('root') as (page, _):
+        # The fixture must intercept every attempt, including the first failed request.
+        with self.page('root', service_workers='block') as (page, _):
             attempts, pending = [], []
 
             def response(route):
